@@ -1,14 +1,14 @@
-using mooSQL.data;
 using sailflow.assignee;
-using sailflow.data;
 using sailflow.hosting;
+using sailflow.storage;
 using sailflow.utils;
 using SleveenAdmin.Foundation.DI;
-using SleveenAdmin.Sailflow.Entity;
 
 namespace SleveenAdmin.Sailflow.Assignee;
 
-/// <summary>宿主具化：<c>sf_preselect_assignee</c> → <see cref="IPreselectAssigneeStore"/>。</summary>
+/// <summary>
+/// Mode Store：编排预选办理人；SQL 经 <see cref="IPreselectAssigneeStorage"/>（kit 首参）。
+/// </summary>
 [Scoped]
 public class SleveenPreselectAssigneeStore : IPreselectAssigneeStore
 {
@@ -17,25 +17,29 @@ public class SleveenPreselectAssigneeStore : IPreselectAssigneeStore
     public SleveenPreselectAssigneeStore(SailClient sail) =>
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
 
+    IPreselectAssigneeStorage Storage =>
+        _sail.Storages.GetRequired<IPreselectAssigneeStorage>();
+
     public PerformerList Load(string processInstanceId, string activityId)
     {
         var list = new PerformerList();
         if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
             return list;
 
-        var rows = QueryRows(processInstanceId.Trim(), activityId.Trim());
+        var kit = _sail.UseRunSQL();
+        var rows = Storage.ListByActivity(kit, processInstanceId.Trim(), activityId.Trim());
         foreach (var row in rows)
         {
             if (string.IsNullOrWhiteSpace(row.UserId))
                 continue;
             list.Add(new Performer(row.UserId.Trim(), row.UserName ?? row.UserId)
             {
-                GroupId = row.GroupId,
-                GroupName = row.GroupName,
-                GroupRole = row.GroupRole,
-                UnitId = row.UnitId,
-                UnitCode = row.UnitCode,
-                UnitName = row.UnitName,
+                GroupId = EmptyToNull(row.GroupId),
+                GroupName = EmptyToNull(row.GroupName),
+                GroupRole = EmptyToNull(row.GroupRole),
+                UnitId = EmptyToNull(row.UnitId),
+                UnitCode = EmptyToNull(row.UnitCode),
+                UnitName = EmptyToNull(row.UnitName),
                 Weight = row.Weight > 0 ? row.Weight : 1m
             });
         }
@@ -48,44 +52,32 @@ public class SleveenPreselectAssigneeStore : IPreselectAssigneeStore
         if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
             return;
 
-        var pi = processInstanceId.Trim();
-        var aid = activityId.Trim();
-        Clear(pi, aid);
-
-        if (performers == null || performers.Count == 0)
-            return;
-
-        var now = DateTime.Now;
-        var rows = new List<SailPreselectAssigneeEntity>();
+        var rows = new List<AssigneeItemRow>();
         var sort = 0;
-        foreach (var p in performers)
+        if (performers != null)
         {
-            if (p == null || string.IsNullOrWhiteSpace(p.UserId))
-                continue;
-            rows.Add(new SailPreselectAssigneeEntity
+            foreach (var p in performers)
             {
-                Id = Guid.NewGuid().ToString("N"),
-                ProcessInstanceId = pi,
-                ActivityId = aid,
-                UserId = p.UserId.Trim(),
-                UserName = string.IsNullOrWhiteSpace(p.UserName) ? p.UserId.Trim() : p.UserName.Trim(),
-                GroupId = NullIfEmpty(p.GroupId),
-                GroupName = NullIfEmpty(p.GroupName),
-                GroupRole = NullIfEmpty(p.GroupRole),
-                UnitId = NullIfEmpty(p.UnitId),
-                UnitCode = NullIfEmpty(p.UnitCode),
-                UnitName = NullIfEmpty(p.UnitName),
-                Weight = p.Weight > 0 ? p.Weight : 1m,
-                SortNo = sort++,
-                UpdatedAt = now
-            });
+                if (p == null || string.IsNullOrWhiteSpace(p.UserId))
+                    continue;
+                rows.Add(new AssigneeItemRow
+                {
+                    UserId = p.UserId.Trim(),
+                    UserName = string.IsNullOrWhiteSpace(p.UserName) ? p.UserId.Trim() : p.UserName.Trim(),
+                    GroupId = p.GroupId ?? "",
+                    GroupName = p.GroupName ?? "",
+                    GroupRole = p.GroupRole ?? "",
+                    UnitId = p.UnitId ?? "",
+                    UnitCode = p.UnitCode ?? "",
+                    UnitName = p.UnitName ?? "",
+                    Weight = p.Weight > 0 ? p.Weight : 1m,
+                    SortNo = sort++
+                });
+            }
         }
 
-        if (rows.Count == 0)
-            return;
-
-        var repo = _sail.UseRunSQL().useRepo<SailPreselectAssigneeEntity>();
-        repo.InsertRange(rows);
+        var kit = _sail.UseRunSQL();
+        Storage.ReplaceByActivity(kit, processInstanceId.Trim(), activityId.Trim(), rows);
     }
 
     public void Clear(string processInstanceId, string activityId)
@@ -93,10 +85,8 @@ public class SleveenPreselectAssigneeStore : IPreselectAssigneeStore
         if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
             return;
 
-        var pi = processInstanceId.Trim();
-        var aid = activityId.Trim();
-        var repo = _sail.UseRunSQL().useRepo<SailPreselectAssigneeEntity>();
-        repo.Delete(x => x.ProcessInstanceId == pi && x.ActivityId == aid);
+        var kit = _sail.UseRunSQL();
+        Storage.ClearByActivity(kit, processInstanceId.Trim(), activityId.Trim());
     }
 
     /// <summary>清除某实例下全部预选（可选管理能力）。</summary>
@@ -104,21 +94,11 @@ public class SleveenPreselectAssigneeStore : IPreselectAssigneeStore
     {
         if (string.IsNullOrWhiteSpace(processInstanceId))
             return;
-        var pi = processInstanceId.Trim();
-        _sail.UseRunSQL().useRepo<SailPreselectAssigneeEntity>()
-            .Delete(x => x.ProcessInstanceId == pi);
+
+        var kit = _sail.UseRunSQL();
+        Storage.ClearByProcessInstance(kit, processInstanceId.Trim());
     }
 
-    List<SailPreselectAssigneeEntity> QueryRows(string processInstanceId, string activityId)
-    {
-        var clip = _sail.UseRunSQL().useClip();
-        clip.from<SailPreselectAssigneeEntity>(out var t);
-        clip.where(() => t.ProcessInstanceId, processInstanceId);
-        clip.where(() => t.ActivityId, activityId);
-        clip.orderBy(() => t.SortNo);
-        return clip.select(t).queryList()?.ToList() ?? new List<SailPreselectAssigneeEntity>();
-    }
-
-    static string? NullIfEmpty(string? s) =>
-        string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+    static string? EmptyToNull(string? s) =>
+        string.IsNullOrWhiteSpace(s) ? null : s;
 }

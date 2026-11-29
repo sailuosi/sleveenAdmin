@@ -160,10 +160,13 @@ public static class SailHostSchemaInitializer
             .createTable<SailEffectiveSourceEntity>()
             .createTable<SailTodoPortalRecordEntity>()
             .createTable<SailPreselectAssigneeEntity>()
+            .createTable<SailPickedAssigneeEntity>()
             .createTable<SailSurrogateEntity>()
             .createTable<SailProcessIdSeqEntity>()
             .createTable<SailApprovalPhraseEntity>();
         TryCreateIndex(kit, "IX_sf_preselect_pi_act", "sf_preselect_assignee",
+            "process_instance_id", "activity_id");
+        TryCreateIndex(kit, "IX_sf_picked_pi_act", "sf_picked_assignee",
             "process_instance_id", "activity_id");
         TryCreateIndex(kit, "IX_sf_surrogate_grantor", "sf_surrogate",
             "grantor_id", "enabled", "process_id");

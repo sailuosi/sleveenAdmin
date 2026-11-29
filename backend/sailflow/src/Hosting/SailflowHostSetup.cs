@@ -111,8 +111,10 @@ public static class SailflowHostSetup
             client.UseSleveenOrgLookups(configuration);
             // §A：NodePolicy 空人/同人（同人=3 → assignStartResolveType 走管道，如 deptBoss）
             client.UseSleveenNodePolicyAssignee(configuration);
-            // 实例预选：Type=Preselect → sf_preselect_assignee（Store 与 DI Scoped 同实现类，此处用新实例绑同一 SailClient）
-            client.UseSleveenPreselectAssignees(new SleveenPreselectAssigneeStore(client));
+            // 实例预选：IPreselectAssigneeStorage + Type=Preselect Mode Store（sf_preselect_assignee）
+            client.UseSleveenPreselectAssignees();
+            // Pick 自选落库：IPickedAssigneeStorage（sf_picked_assignee；须节点 persistPick=true）
+            client.UseSleveenPickedAssignees();
 
             // 业务表单 → 网关 Conditions（原生 NextStepPrepare）
             client.UseSailBizConditionPrepares();

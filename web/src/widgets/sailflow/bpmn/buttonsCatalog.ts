@@ -61,6 +61,14 @@ export const SAIL_BUTTON_CATALOG: SailButtonDef[] = [
     note: '从当前多人节点移除未办结办理人；不可减最后一人'
   },
   {
+    id: 'TakeOn',
+    displayName: '认领',
+    engine: 'TakeOnProcess',
+    contexts: ['handle'],
+    defaultEnable: true,
+    note: '或签（Race/GroupRace）独占：旁关他人或同组待办，只留自己；不推进。承办同义'
+  },
+  {
     id: 'ChangeAssignee',
     displayName: '改派',
     engine: 'ChangeAssigneeProcess',

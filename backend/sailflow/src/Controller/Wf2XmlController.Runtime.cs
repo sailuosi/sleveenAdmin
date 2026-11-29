@@ -113,6 +113,21 @@ public partial class Wf2XmlController
         }
     }
 
+    /// <summary>POST api/Wf2Xml/TakeOnProcess · 认领/承办（或签独占）</summary>
+    [HttpPost]
+    public async Task<ResponseResult> TakeOnProcess([FromBody] FlowCommandContext runner)
+    {
+        try
+        {
+            SailAuthIdentity.BindRunner(User, runner);
+            return FromExecuted(await _workflowService.TakeOnProcessAsync(runner, HttpContext.RequestAborted));
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult.Error(ex.Message);
+        }
+    }
+
     /// <summary>POST api/Wf2Xml/ChangeAssigneeProcess · 改派（新全集）</summary>
     [HttpPost]
     public async Task<ResponseResult> ChangeAssigneeProcess([FromBody] FlowCommandContext runner)
@@ -739,6 +754,7 @@ public partial class Wf2XmlController
                 }
 
                 ApplyConsultWorkbenchState(dto, task);
+                ApplyTakeOnWorkbenchState(dto, task);
             }
 
             // ExtraJson 运行时：闸控 / 打印 / 摘要；可覆盖退回两维
@@ -1135,8 +1151,46 @@ public partial class Wf2XmlController
 
     static bool IsConsultLockedButton(string? id) =>
         id is "Approve" or "Reject" or "SendBack" or "SignForward" or "RemoveAssignee"
+            or "TakeOn"
             or "ChangeAssignee" or "AddAssignee" or "Urge" or "Transfer" or "Delegate"
             or "Revise" or "Resend" or "Jump" or "Close";
+
+    /// <summary>
+    /// 认领：仅 Leave=Race/GroupRace 且存在同伴打开待办时启用 TakeOn。
+    /// </summary>
+    void ApplyTakeOnWorkbenchState(ApprovalWorkbenchDto dto, TaskViewEntity task)
+    {
+        try
+        {
+            using var kit = _sail.UseRunSQL();
+            var peers = _sail.ManagerFactory.Tasks.ListTakeOnPeersToClose(
+                kit,
+                task.TaskId,
+                out var leaveType);
+            dto.LeaveJudgeType = leaveType;
+            dto.TakeOnPeerCount = peers?.Count ?? 0;
+
+            var allow = TakeOnPeerHelper.IsTakeOnLeaveAllowed(leaveType)
+                        && dto.TakeOnPeerCount > 0
+                        && !AssigneeRoleHelper.IsParticipant(task.AssigneeRole);
+
+            foreach (var b in dto.ButtonsSetting ?? [])
+            {
+                if (!string.Equals(b.Id, "TakeOn", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                b.Enable = allow && b.Enable;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "ApplyTakeOnWorkbenchState failed");
+            foreach (var b in dto.ButtonsSetting ?? [])
+            {
+                if (string.Equals(b.Id, "TakeOn", StringComparison.OrdinalIgnoreCase))
+                    b.Enable = false;
+            }
+        }
+    }
 
     private static ResponseResult FromExecuted(WfExecutedResult wfResult)
     {

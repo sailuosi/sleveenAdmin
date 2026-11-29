@@ -3,6 +3,7 @@ using sailflow.assignee;
 using sailflow.assignee.Hosting;
 using sailflow.assignee.Store;
 using sailflow.hosting;
+using sailflow.storage;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Sailflow.Utility;
 
@@ -37,16 +38,34 @@ public static class SleveenAssigneeSailExtensions
     }
 
     /// <summary>
-    /// 实例预选办理人：注册 Type=<c>Preselect</c> + 宿主表 <c>sf_preselect_assignee</c>。
+    /// 实例预选办理人：注册 <see cref="IPreselectAssigneeStorage"/> + Type=<c>Preselect</c>
+    /// Mode Store（表 <c>sf_preselect_assignee</c>）。
     /// 须在 <see cref="UseSleveenOrgLookups"/> / UseBizAssignees 之后调用。
     /// </summary>
     public static SailClient UseSleveenPreselectAssignees(
         this SailClient client,
-        SleveenPreselectAssigneeStore store)
+        SleveenPreselectAssigneeStore? store = null)
     {
         ArgumentNullException.ThrowIfNull(client);
-        ArgumentNullException.ThrowIfNull(store);
+        if (!client.Storages.TryGet<IPreselectAssigneeStorage>(out _))
+            client.Storages.Register(new SleveenPreselectAssigneeStorage());
+        store ??= new SleveenPreselectAssigneeStore(client);
         return client.UsePreselectAssignees(store);
+    }
+
+    /// <summary>
+    /// Pick 自选落库：注册 <see cref="IPickedAssigneeStorage"/> + Mode Store（表 <c>sf_picked_assignee</c>）。
+    /// 管道仅在节点 Params <c>persistPick=true</c> 时读写；未调用则仍为 <c>NoopPickedAssigneeStore</c>。
+    /// </summary>
+    public static SailClient UseSleveenPickedAssignees(
+        this SailClient client,
+        SleveenPickedAssigneeStore? store = null)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        if (!client.Storages.TryGet<IPickedAssigneeStorage>(out _))
+            client.Storages.Register(new SleveenPickedAssigneeStorage());
+        store ??= new SleveenPickedAssigneeStore(client);
+        return client.UsePickedAssignees(store);
     }
 
     /// <summary>

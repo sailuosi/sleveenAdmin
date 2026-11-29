@@ -239,6 +239,15 @@
           {{ btnLabel('RemoveAssignee') }}
         </el-button>
         <el-button
+          v-if="btnOn('TakeOn') && !consultPending"
+          plain
+          type="primary"
+          :loading="loading"
+          @click="onTakeOn"
+        >
+          {{ btnLabel('TakeOn') }}
+        </el-button>
+        <el-button
           v-if="btnOn('ChangeAssignee') && !consultPending"
           plain
           :loading="loading"
@@ -1299,6 +1308,25 @@ async function onApprove() {
     approveVisible.value = false;
     signPicUrl.value = '';
   }
+}
+
+async function onTakeOn() {
+  if (!props.taskId) return;
+  try {
+    await ElMessageBox.confirm(
+      '认领后将关闭其他（或同组）办理人待办，仅保留您本人。是否继续？',
+      btnLabel('TakeOn'),
+      { type: 'warning', confirmButtonText: '确认认领', cancelButtonText: '取消' }
+    );
+  } catch {
+    return;
+  }
+  const runner: FlowCommandContextPayload = {
+    TaskId: props.taskId,
+    UserId: props.userId,
+    UserName: props.userName
+  };
+  await execButton('TakeOn', runner, '已认领');
 }
 
 async function onRemoveAssignee() {

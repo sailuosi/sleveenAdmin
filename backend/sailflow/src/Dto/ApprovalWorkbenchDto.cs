@@ -71,6 +71,12 @@ public class ApprovalWorkbenchDto
     /// <summary>打开中的沟通参与者数量（ConsultPending 时 &gt; 0）。</summary>
     public int OpenParticipantCount { get; set; }
 
+    /// <summary>当前活动生效 LeaveJudge Type（认领显隐用）。</summary>
+    public string? LeaveJudgeType { get; set; }
+
+    /// <summary>TakeOn 将旁关的同伴打开待办数；&gt;0 且 Leave 为 Race/GroupRace 时认领可见。</summary>
+    public int TakeOnPeerCount { get; set; }
+
     /// <summary>流程 ExtraJson 运行时摘要（闸控 / 打印 / 展示）。</summary>
     public SailProcessExtraRuntimeDto? Extra { get; set; }
 

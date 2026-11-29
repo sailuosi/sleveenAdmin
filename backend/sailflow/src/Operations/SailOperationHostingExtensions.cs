@@ -13,6 +13,7 @@ public static class SailOperationHostingExtensions
         services.AddScoped<ISailOperationHandler, SendBackOperationHandler>();
         services.AddScoped<ISailOperationHandler, SignForwardOperationHandler>();
         services.AddScoped<ISailOperationHandler, RemoveAssigneeOperationHandler>();
+        services.AddScoped<ISailOperationHandler, TakeOnOperationHandler>();
         services.AddScoped<ISailOperationHandler, ChangeAssigneeOperationHandler>();
         services.AddScoped<ISailOperationHandler, AddAssigneeOperationHandler>();
         services.AddScoped<ISailOperationHandler, UrgeOperationHandler>();

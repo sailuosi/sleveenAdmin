@@ -22,6 +22,8 @@ public static class SailButtonsCatalog
         new() { Id = "SendBack", DisplayName = "退回", Enable = true, Engine = "SendBackProcess" },
         new() { Id = "SignForward", DisplayName = "加签", Enable = true, Engine = "SignForwardProcess" },
         new() { Id = "RemoveAssignee", DisplayName = "减签", Enable = true, Engine = "RemoveAssigneeProcess" },
+        // 或签认领/承办：仅 Race/GroupRace 工作台可见
+        new() { Id = "TakeOn", DisplayName = "认领", Enable = true, Engine = "TakeOnProcess" },
         // 管理向：默认关；节点显式启用
         new() { Id = "ChangeAssignee", DisplayName = "改派", Enable = false, Engine = "ChangeAssigneeProcess" },
         // 管理向：扁节点追加普通办理人；也可经加签对话框「普通加人」路由
