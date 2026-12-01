@@ -59,7 +59,7 @@
             shadow="never"
             class="sf-basic-props__card sf-basic-props__card--policy"
           >
-            <template #header><span class="sf-basic-props__h">预警与生命周期</span></template>
+            <template #header><span class="sf-basic-props__h">预警 · 生命周期 · 办结通知</span></template>
             <SailProcessAlertField v-model="model.processAlert" />
           </el-card>
 
@@ -221,7 +221,7 @@ const navItems = computed((): NavItem[] => {
     navLeaf('标题规则', 'sf-bp-title', NAV_TONE.form)
   ];
   if (model.value?.processAlert) {
-    items.push(navLeaf('预警生命周期', 'sf-bp-alert', NAV_TONE.policy));
+    items.push(navLeaf('预警办结', 'sf-bp-alert', NAV_TONE.policy));
   }
   items.push(navLeaf('批示意见区', 'sf-bp-opinion', NAV_TONE.notify));
   return items;

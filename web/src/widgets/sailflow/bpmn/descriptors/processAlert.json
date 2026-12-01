@@ -12,7 +12,12 @@
         { "name": "overdueHours", "isAttr": true, "type": "String" },
         { "name": "lifecycleEnable", "isAttr": true, "type": "String" },
         { "name": "idleDays", "isAttr": true, "type": "String" },
-        { "name": "notifyStarterOnEnd", "isAttr": true, "type": "String" }
+        { "name": "notifyStarterOnEnd", "isAttr": true, "type": "String" },
+        { "name": "notifyHandlersOnEnd", "isAttr": true, "type": "String" },
+        { "name": "notifyCustomUserIds", "isAttr": true, "type": "String" },
+        { "name": "notifyChannels", "isAttr": true, "type": "String" },
+        { "name": "notifySubjectTemplate", "isAttr": true, "type": "String" },
+        { "name": "notifyBodyTemplate", "isAttr": true, "type": "String" }
       ]
     }
   ]

@@ -13,7 +13,16 @@ export type ProcessAlertModel = {
   overdueHours: number;
   lifecycleEnable: boolean;
   idleDays: number;
+  /** 办结通知：发起人 */
   notifyStarterOnEnd: boolean;
+  /** 办结通知：各环节办理人 */
+  notifyHandlersOnEnd: boolean;
+  /** 自定义用户 Id，逗号分隔 */
+  notifyCustomUserIds: string;
+  /** message / email / sms，逗号分隔；空=启用时回落 message */
+  notifyChannels: string;
+  notifySubjectTemplate: string;
+  notifyBodyTemplate: string;
 };
 
 export const DEFAULT_PROCESS_ALERT: ProcessAlertModel = {
@@ -25,7 +34,12 @@ export const DEFAULT_PROCESS_ALERT: ProcessAlertModel = {
   overdueHours: 48,
   lifecycleEnable: false,
   idleDays: 30,
-  notifyStarterOnEnd: false
+  notifyStarterOnEnd: false,
+  notifyHandlersOnEnd: false,
+  notifyCustomUserIds: '',
+  notifyChannels: '',
+  notifySubjectTemplate: '',
+  notifyBodyTemplate: ''
 };
 
 function isTrue(raw: unknown): boolean {
@@ -36,6 +50,18 @@ function isTrue(raw: unknown): boolean {
 function num(raw: unknown, fallback: number): number {
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+function str(raw: unknown): string {
+  return String(raw ?? '').trim();
+}
+
+function hasCompletionNotify(model: ProcessAlertModel): boolean {
+  return (
+    model.notifyStarterOnEnd ||
+    model.notifyHandlersOnEnd ||
+    !!model.notifyCustomUserIds.trim()
+  );
 }
 
 export function readProcessAlert(processBo: ModdleEl | undefined): ProcessAlertModel {
@@ -54,7 +80,12 @@ export function readProcessAlert(processBo: ModdleEl | undefined): ProcessAlertM
     overdueHours: num(ext.overdueHours ?? ext.get?.('overdueHours'), DEFAULT_PROCESS_ALERT.overdueHours),
     lifecycleEnable: isTrue(ext.lifecycleEnable ?? ext.get?.('lifecycleEnable')),
     idleDays: num(ext.idleDays ?? ext.get?.('idleDays'), DEFAULT_PROCESS_ALERT.idleDays),
-    notifyStarterOnEnd: isTrue(ext.notifyStarterOnEnd ?? ext.get?.('notifyStarterOnEnd'))
+    notifyStarterOnEnd: isTrue(ext.notifyStarterOnEnd ?? ext.get?.('notifyStarterOnEnd')),
+    notifyHandlersOnEnd: isTrue(ext.notifyHandlersOnEnd ?? ext.get?.('notifyHandlersOnEnd')),
+    notifyCustomUserIds: str(ext.notifyCustomUserIds ?? ext.get?.('notifyCustomUserIds')),
+    notifyChannels: str(ext.notifyChannels ?? ext.get?.('notifyChannels')),
+    notifySubjectTemplate: str(ext.notifySubjectTemplate ?? ext.get?.('notifySubjectTemplate')),
+    notifyBodyTemplate: str(ext.notifyBodyTemplate ?? ext.get?.('notifyBodyTemplate'))
   };
 }
 
@@ -64,7 +95,10 @@ function isDefaultOff(model: ProcessAlertModel): boolean {
     !model.warnEnable &&
     !model.overdueEnable &&
     !model.lifecycleEnable &&
-    !model.notifyStarterOnEnd
+    !hasCompletionNotify(model) &&
+    !model.notifyChannels.trim() &&
+    !model.notifySubjectTemplate.trim() &&
+    !model.notifyBodyTemplate.trim()
   );
 }
 
@@ -93,7 +127,12 @@ export function writeProcessAlert(
     ),
     lifecycleEnable: model.lifecycleEnable ? 'true' : 'false',
     idleDays: String(Math.max(1, Math.floor(model.idleDays || DEFAULT_PROCESS_ALERT.idleDays))),
-    notifyStarterOnEnd: model.notifyStarterOnEnd ? 'true' : 'false'
+    notifyStarterOnEnd: model.notifyStarterOnEnd ? 'true' : 'false',
+    notifyHandlersOnEnd: model.notifyHandlersOnEnd ? 'true' : 'false',
+    notifyCustomUserIds: model.notifyCustomUserIds.trim(),
+    notifyChannels: model.notifyChannels.trim(),
+    notifySubjectTemplate: model.notifySubjectTemplate.trim(),
+    notifyBodyTemplate: model.notifyBodyTemplate.trim()
   };
   Object.assign(ext, next);
   for (const [k, v] of Object.entries(next)) ext.set?.(k, v);

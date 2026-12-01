@@ -18,13 +18,23 @@ public sealed class SailProcessAlertDto
     public bool LifecycleEnable { get; set; }
     public int IdleDays { get; set; } = 30;
     public bool NotifyStarterOnEnd { get; set; }
+    public bool NotifyHandlersOnEnd { get; set; }
+    public string NotifyCustomUserIds { get; set; } = "";
+    public string NotifyChannels { get; set; } = "";
+    public string NotifySubjectTemplate { get; set; } = "";
+    public string NotifyBodyTemplate { get; set; } = "";
+
+    public bool HasCompletionNotify =>
+        NotifyStarterOnEnd
+        || NotifyHandlersOnEnd
+        || !string.IsNullOrWhiteSpace(NotifyCustomUserIds);
 
     public bool HasAnyWork =>
         string.Equals(RemindMode, "fixed", StringComparison.OrdinalIgnoreCase)
         || WarnEnable
         || OverdueEnable
         || LifecycleEnable
-        || NotifyStarterOnEnd;
+        || HasCompletionNotify;
 }
 
 public static class SailProcessAlertCatalog
@@ -58,7 +68,12 @@ public static class SailProcessAlertCatalog
                 OverdueHours = PosInt(XMLHelper.GetXmlAttribute(node, "overdueHours"), 48),
                 LifecycleEnable = IsTrue(XMLHelper.GetXmlAttribute(node, "lifecycleEnable")),
                 IdleDays = PosInt(XMLHelper.GetXmlAttribute(node, "idleDays"), 30),
-                NotifyStarterOnEnd = IsTrue(XMLHelper.GetXmlAttribute(node, "notifyStarterOnEnd"))
+                NotifyStarterOnEnd = IsTrue(XMLHelper.GetXmlAttribute(node, "notifyStarterOnEnd")),
+                NotifyHandlersOnEnd = IsTrue(XMLHelper.GetXmlAttribute(node, "notifyHandlersOnEnd")),
+                NotifyCustomUserIds = (XMLHelper.GetXmlAttribute(node, "notifyCustomUserIds") ?? "").Trim(),
+                NotifyChannels = (XMLHelper.GetXmlAttribute(node, "notifyChannels") ?? "").Trim(),
+                NotifySubjectTemplate = (XMLHelper.GetXmlAttribute(node, "notifySubjectTemplate") ?? "").Trim(),
+                NotifyBodyTemplate = (XMLHelper.GetXmlAttribute(node, "notifyBodyTemplate") ?? "").Trim()
             };
         }
         catch

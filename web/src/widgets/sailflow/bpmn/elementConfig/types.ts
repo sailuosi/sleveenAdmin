@@ -91,7 +91,7 @@ export type SailBasicPropsModel = {
   /** Process：标题规则（sf:titleRule） */
   titleRuleEnable?: boolean;
   titleRuleTemplate?: string;
-  /** Process：预警与生命周期（sf:processAlert） */
+  /** Process：预警与生命周期 / 办结通知（sf:processAlert） */
   processAlert?: {
     remindMode: 'none' | 'fixed';
     fixedHours: number;
@@ -102,6 +102,11 @@ export type SailBasicPropsModel = {
     lifecycleEnable: boolean;
     idleDays: number;
     notifyStarterOnEnd: boolean;
+    notifyHandlersOnEnd: boolean;
+    notifyCustomUserIds: string;
+    notifyChannels: string;
+    notifySubjectTemplate: string;
+    notifyBodyTemplate: string;
   };
 };
 

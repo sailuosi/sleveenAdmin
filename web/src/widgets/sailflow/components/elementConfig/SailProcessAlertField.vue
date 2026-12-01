@@ -57,10 +57,40 @@
       </div>
     </el-form-item>
 
-    <el-form-item label="结束后通知">
-      <div class="sf-process-alert__row">
-        <el-switch v-model="model.notifyStarterOnEnd" />
-        <span>流程结束后通知发起人</span>
+    <el-form-item label="办结通知">
+      <div class="sf-process-alert__stack">
+        <div class="sf-process-alert__checks">
+          <el-checkbox v-model="model.notifyStarterOnEnd">通知发起人</el-checkbox>
+          <el-checkbox v-model="model.notifyHandlersOnEnd">通知办理人</el-checkbox>
+        </div>
+        <el-input
+          v-model="model.notifyCustomUserIds"
+          clearable
+          placeholder="自定义用户 Id，逗号分隔（可选）"
+        />
+        <div class="sf-process-alert__row">
+          <span class="sf-process-alert__muted">通道</span>
+          <el-checkbox-group v-model="channelChecks" class="sf-process-alert__checks">
+            <el-checkbox value="message">消息</el-checkbox>
+            <el-checkbox value="email">邮件</el-checkbox>
+            <el-checkbox value="sms">短信</el-checkbox>
+          </el-checkbox-group>
+        </div>
+        <p class="sf-process-alert__hint">
+          未勾通道且已开通知时回落「消息」。占位符：{Title} {ProcessName} {StarterName} {EndedAt} 等
+        </p>
+        <el-input
+          v-model="model.notifySubjectTemplate"
+          clearable
+          placeholder="主题模版，空=默认「流程办结：{Title}」"
+        />
+        <el-input
+          v-model="model.notifyBodyTemplate"
+          type="textarea"
+          :rows="2"
+          clearable
+          placeholder="正文模版，空=默认短文案"
+        />
       </div>
     </el-form-item>
   </div>
@@ -79,6 +109,19 @@ const remindChecks = computed({
   set: (vals: string[]) => {
     const last = vals[vals.length - 1];
     model.value.remindMode = last === 'fixed' ? 'fixed' : 'none';
+  }
+});
+
+const channelChecks = computed({
+  get: () =>
+    String(model.value.notifyChannels || '')
+      .split(/[,;|\s]+/)
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean),
+  set: (vals: string[]) => {
+    const order = ['message', 'email', 'sms'];
+    const set = new Set((vals || []).map(v => String(v).trim().toLowerCase()).filter(Boolean));
+    model.value.notifyChannels = order.filter(c => set.has(c)).join(',');
   }
 });
 </script>
@@ -104,6 +147,22 @@ const remindChecks = computed({
 }
 .sf-process-alert__inline {
   margin-top: 8px;
+}
+.sf-process-alert__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.sf-process-alert__muted {
+  color: var(--el-text-color-secondary);
+  white-space: nowrap;
+}
+.sf-process-alert__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.4;
 }
 .sf-process-alert :deep(.el-input-number) {
   width: 72px;
