@@ -118,19 +118,30 @@ public static class SailProductSeed
         string? processDefId = null)
     {
         var repo = kit.useRepo<ProcessEntity>();
-        var existing = repo.GetList(t => t.ProcessId == processId).FirstOrDefault();
+        // 幂等：p_id(ProcessDefId) 是主键；仅按 ProcessId 查会漏掉「已有固定 DefId、ProcessId 为空/不一致」的旧种子行
+        var existing = FindExistingProcess(kit, processId, code, processDefId);
         if (existing != null)
         {
+            var touched = 0;
+            if (string.IsNullOrWhiteSpace(existing.ProcessId) && !string.IsNullOrWhiteSpace(processId))
+            {
+                existing.ProcessId = processId;
+                touched = 1;
+            }
             if (NeedsDiagramRepair(existing.XmlContent))
             {
                 var repaired = ReadSampleText(relativeUnderSamples);
                 if (!string.IsNullOrWhiteSpace(repaired))
                 {
                     existing.XmlContent = repaired;
-                    existing.UpdatedDateTime = DateTime.UtcNow;
-                    repo.Update(existing);
-                    return 1;
+                    touched = 1;
                 }
+            }
+            if (touched > 0)
+            {
+                existing.UpdatedDateTime = DateTime.UtcNow;
+                repo.Update(existing);
+                return 1;
             }
             return 0;
         }
@@ -141,7 +152,6 @@ public static class SailProductSeed
 
         var entity = new ProcessEntity
         {
-            ProcessId = processId,
             ProcessName = name,
             ProcessCode = code,
             Version = "1",
@@ -155,16 +165,47 @@ public static class SailProductSeed
             CreatedDateTime = DateTime.UtcNow,
             UpdatedDateTime = DateTime.UtcNow
         };
+        // ProcessDefId 带 AutoKey：先写固定 DefId，再写 ProcessId，避免 Tag=sail.id 互相覆盖
         if (!string.IsNullOrWhiteSpace(processDefId))
             entity.ProcessDefId = processDefId;
+        entity.ProcessId = processId;
 
         return InsertProcesses(kit, new List<ProcessEntity> { entity });
+    }
+
+    /// <summary>按 DefId → ProcessId → Code+Version 查找已有定义行。</summary>
+    static ProcessEntity? FindExistingProcess(
+        SQLBuilder kit,
+        string processId,
+        string code,
+        string? processDefId)
+    {
+        var repo = kit.useRepo<ProcessEntity>();
+
+        if (!string.IsNullOrWhiteSpace(processDefId))
+        {
+            var byDef = repo.GetList(t => t.ProcessDefId == processDefId).FirstOrDefault();
+            if (byDef != null)
+                return byDef;
+        }
+
+        if (!string.IsNullOrWhiteSpace(processId))
+        {
+            var byPid = repo.GetList(t => t.ProcessId == processId).FirstOrDefault();
+            if (byPid != null)
+                return byPid;
+        }
+
+        if (!string.IsNullOrWhiteSpace(code))
+            return repo.GetList(t => t.ProcessCode == code && t.Version == "1").FirstOrDefault();
+
+        return null;
     }
 
     static int EnsureUatProcess(SQLBuilder kit, string processId, string code, string name, string xml)
     {
         var repo = kit.useRepo<ProcessEntity>();
-        var existing = repo.GetList(t => t.ProcessId == processId).FirstOrDefault();
+        var existing = FindExistingProcess(kit, processId, code, processDefId: null);
 
         if (existing != null)
         {
@@ -179,24 +220,22 @@ public static class SailProductSeed
             return 0;
         }
 
-        return InsertProcesses(kit, new List<ProcessEntity>
+        var entity = new ProcessEntity
         {
-            new()
-            {
-                ProcessId = processId,
-                ProcessName = name,
-                ProcessCode = code,
-                Version = "1",
-                Status = 1,
-                AppType = CategoryCode,
-                XmlFileName = processId + ".bpmn",
-                XmlContent = xml,
-                StartType = 0,
-                EndType = 0,
-                Description = "联调验收专用（可删）",
-                CreatedDateTime = DateTime.UtcNow
-            }
-        });
+            ProcessName = name,
+            ProcessCode = code,
+            Version = "1",
+            Status = 1,
+            AppType = CategoryCode,
+            XmlFileName = processId + ".bpmn",
+            XmlContent = xml,
+            StartType = 0,
+            EndType = 0,
+            Description = "联调验收专用（可删）",
+            CreatedDateTime = DateTime.UtcNow
+        };
+        entity.ProcessId = processId;
+        return InsertProcesses(kit, new List<ProcessEntity> { entity });
     }
 
     /// <summary>无 Shape、或 Bounds 宽高为 0 → 设计器画布空白。</summary>
@@ -259,72 +298,53 @@ public static class SailProductSeed
 
     static int EnsureHelloProcess(SQLBuilder kit)
     {
-        var exists = kit.countBy<ProcessEntity>((c, t) =>
-        {
-            c.where(() => t.ProcessId, HelloProcessId);
-        });
-        if (exists > 0)
+        if (FindExistingProcess(kit, HelloProcessId, HelloProcessCode, processDefId: null) != null)
             return 0;
 
-        return InsertProcesses(kit, new List<ProcessEntity>
+        var entity = new ProcessEntity
         {
-            new()
-            {
-                ProcessId = HelloProcessId,
-                ProcessName = "Sail Seed Hello",
-                ProcessCode = HelloProcessCode,
-                Version = "1",
-                Status = 1,
-                AppType = CategoryCode,
-                XmlFileName = "seed-hello.xml",
-                XmlContent = MinimalHelloBpmn(),
-                StartType = 0,
-                EndType = 0,
-                Description = "最小种子流程（可删）",
-                CreatedDateTime = DateTime.UtcNow
-            }
-        });
+            ProcessName = "Sail Seed Hello",
+            ProcessCode = HelloProcessCode,
+            Version = "1",
+            Status = 1,
+            AppType = CategoryCode,
+            XmlFileName = "seed-hello.xml",
+            XmlContent = MinimalHelloBpmn(),
+            StartType = 0,
+            EndType = 0,
+            Description = "最小种子流程（可删）",
+            CreatedDateTime = DateTime.UtcNow
+        };
+        entity.ProcessId = HelloProcessId;
+        return InsertProcesses(kit, new List<ProcessEntity> { entity });
     }
 
     static int EnsureDemoProcess(SQLBuilder kit)
     {
-        var exists = kit.countBy<ProcessEntity>((c, t) =>
-        {
-            c.where(() => t.ProcessId, DemoProcessId);
-        });
-        if (exists > 0)
-            return 0;
-
-        exists = kit.countBy<ProcessEntity>((c, t) =>
-        {
-            c.where(() => t.ProcessCode, DemoProcessCode);
-        });
-        if (exists > 0)
+        if (FindExistingProcess(kit, DemoProcessId, DemoProcessCode, DemoProcessDefId) != null)
             return 0;
 
         var xml = ReadSeedText("demoflow.bpmn");
         if (string.IsNullOrWhiteSpace(xml))
             return 0;
 
-        return InsertProcesses(kit, new List<ProcessEntity>
+        var entity = new ProcessEntity
         {
-            new()
-            {
-                ProcessDefId = DemoProcessDefId,
-                ProcessId = DemoProcessId,
-                ProcessName = "演示流程",
-                ProcessCode = DemoProcessCode,
-                Version = "1",
-                Status = 1,
-                AppType = CategoryCode,
-                XmlFileName = "demoflow.bpmn",
-                XmlContent = xml,
-                Icon = "",
-                Description = "演示",
-                CreatedDateTime = DateTime.UtcNow,
-                UpdatedDateTime = DateTime.UtcNow
-            }
-        });
+            ProcessName = "演示流程",
+            ProcessCode = DemoProcessCode,
+            Version = "1",
+            Status = 1,
+            AppType = CategoryCode,
+            XmlFileName = "demoflow.bpmn",
+            XmlContent = xml,
+            Icon = "",
+            Description = "演示",
+            CreatedDateTime = DateTime.UtcNow,
+            UpdatedDateTime = DateTime.UtcNow
+        };
+        entity.ProcessDefId = DemoProcessDefId;
+        entity.ProcessId = DemoProcessId;
+        return InsertProcesses(kit, new List<ProcessEntity> { entity });
     }
 
     static int EnsureMeta(SQLBuilder kit, string metaId, string processId, string version)
@@ -366,11 +386,31 @@ public static class SailProductSeed
             Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
             return kit.insertList(rows);
         }
+        catch (Exception ex) when (IsUniqueConstraint(ex))
+        {
+            // 并发/旧库已有同 p_id：视为已种子，不阻断启动
+            return 0;
+        }
         finally
         {
             CultureInfo.CurrentCulture = prev;
             Thread.CurrentThread.CurrentCulture = prev;
         }
+    }
+
+    static bool IsUniqueConstraint(Exception ex)
+    {
+        for (var e = ex; e != null; e = e.InnerException!)
+        {
+            var msg = e.Message ?? "";
+            if (msg.Contains("UNIQUE constraint", StringComparison.OrdinalIgnoreCase)
+                || msg.Contains("UNIQUE KEY", StringComparison.OrdinalIgnoreCase)
+                || msg.Contains("duplicate key", StringComparison.OrdinalIgnoreCase)
+                || msg.Contains("2627") // SQL Server unique violation
+                || msg.Contains("2601"))
+                return true;
+        }
+        return false;
     }
 
     static FormEntity? LoadAskPostForm()

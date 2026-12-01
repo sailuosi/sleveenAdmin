@@ -1,5 +1,12 @@
 export type SelectOpt = { label: string; value: string };
 
+/** 操作模式 selectModel（闭集；BPMN 属性名） */
+export const SELECT_MODEL_OPTIONS: SelectOpt[] = [
+  { label: '固定派发（Fixed）', value: 'Fixed' },
+  { label: '发送人自选（Pick）', value: 'Pick' },
+  { label: '超前预选（Preselect）', value: 'Preselect' }
+];
+
 /**
  * Resolve Type 业务文案（对照 szkfpt BpmTaskCandidateStrategyEnum；value 仍为 Sail string）。
  * 高级/少用策略排后。

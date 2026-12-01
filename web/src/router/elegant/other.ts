@@ -21,6 +21,16 @@ const MOO_VIEW_ALIAS: Record<string, string> = {
   'view.ai_assistant': '_views_ai_assistant'
 };
 
+/** 旧菜单 Component 路径 → 现文件（去掉 builtin 后动态注册依赖此兼容） */
+const SAIL_COMPONENT_PATH_ALIAS: Record<string, string> = {
+  'widgets/sailflow/views/SailProcessListPage.vue':
+    'widgets/sailflow/views/process/Page/Biz_Sail_ProcessList.vue',
+  'widgets/sailflow/views/form/SailFormListPage.vue':
+    'widgets/sailflow/views/form/Page/Biz_Sail_FormList.vue',
+  'widgets/sailflow/views/task/SailTaskCopyPage.vue':
+    'widgets/sailflow/views/task/SailTaskCopytoPage.vue'
+};
+
 /**
  * Map SleveenAdmin `view.xxx` / `layout.base$view.xxx` to elegant-router file keys.
  * elegant-router 1.x keys for `views/foo/bar/index.vue` are `_views_foo_bar` (no `_index`).
@@ -68,6 +78,24 @@ function getMenuChildren(raw: any): any[] {
     if (!raw || typeof raw !== 'object') return [];
     const kids = raw.children ?? raw.Children;
     return Array.isArray(kids) ? kids : [];
+}
+
+/**
+ * 去掉菜单 Component 里多写的 src/ 前缀（复制路径常见）。
+ * 例：src/widgets/a.vue、/src/widgets/a.vue、.\src\widgets\a.vue → widgets/a.vue
+ */
+function stripCopiedSrcPathPrefix(component: string): string {
+    let c = component.trim();
+    // 反复剥前导 ./ 与 / \，再剥 src/ 或 src\
+    for (let i = 0; i < 4; i++) {
+        const next = c
+            .replace(/^\.[/\\]+/, '')
+            .replace(/^[/\\]+/, '')
+            .replace(/^src[/\\]+/i, '');
+        if (next === c) break;
+        c = next;
+    }
+    return c;
 }
 
 //把路由展平
@@ -144,6 +172,22 @@ export function preFormatRoute(route: any) {
     const routeType = Number(route.type ?? route.Type);
     const rawCompEarly = typeof route.component === 'string' ? route.component.trim() : '';
     if (routeType === 1 || /^layout\./i.test(rawCompEarly) || rawCompEarly === 'inner') {
+        const earlyName = String(route.name || '');
+        const earlyPath = String(route.path || '');
+        if (/sail/i.test(earlyName) || /\/sail/i.test(earlyPath) || /sailflow/i.test(rawCompEarly)) {
+            console.warn('[route-404] preFormat skip (dir/layout)', {
+                name: earlyName,
+                path: earlyPath,
+                type: routeType,
+                rawCompEarly,
+                reason:
+                    routeType === 1
+                        ? 'Sm_Type=1 目录'
+                        : /^layout\./i.test(rawCompEarly)
+                          ? 'component 以 layout. 开头'
+                          : 'component=inner'
+            });
+        }
         return null;
     }
 
@@ -171,18 +215,54 @@ export function preFormatRoute(route: any) {
     // 无效路径不注册，避免空 path / 根 path 把整站路由打乱导致启动死循环
     const routePath = String(route.path || '').trim().replace(/\/+$/, '') || '';
     if (!routePath || routePath === '/' || routePath === '/base-layout') {
+        console.warn('[route-404] invalid path skip', {
+            name: route.name,
+            path: route.path,
+            routePath,
+            reason: 'path 空/根/base-layout'
+        });
         return null;
     }
     route.path = routePath.startsWith('/') ? routePath : `/${routePath}`;
 
+    // 设计器等全屏页：菜单未配 layout 时仍走 blank（原 builtin 行为）
+    const SAIL_BLANK_LAYOUT_PATHS = new Set([
+        '/sail/designer',
+        '/sail/designer-vue',
+        '/sail/form-editor',
+        '/sail/process-edit'
+    ]);
+    if (SAIL_BLANK_LAYOUT_PATHS.has(route.path)) {
+        route.layout = 'blank';
+    }
+
+    const dbgName = String(route.name || route.Name || '');
+    const dbgPath = String(route.path || '');
+    const isSailDbg = /sail/i.test(dbgName) || /\/sail/i.test(dbgPath) || /sailflow/i.test(String(component || ''));
+
     // 空 / 未配置 component → 注册为 404 页（仍挂菜单 name，点击可进内容区）
     if (component == null || component === undefined || (typeof component === 'string' && !component.trim())) {
+        console.warn('[route-404] empty component → fallback 404', {
+            name: dbgName,
+            path: dbgPath,
+            rawComponent: route.component ?? route.Component,
+            reason: 'component 为空/空白'
+        });
         component = '_views__builtin_404_404Page';
     }
     if (typeof component == 'string') {
+        const rawBeforeResolve = component;
         const comp = component.trim();
         // 布局占位不是页面，仍跳过注册
         if (comp === 'inner' || /^layout$/i.test(comp)) {
+            if (isSailDbg) {
+                console.warn('[route-404] skip layout placeholder (not registered)', {
+                    name: dbgName,
+                    path: dbgPath,
+                    component: comp,
+                    reason: 'inner/layout 占位，preFormatRoute 返回 null'
+                });
+            }
             return null;
         }
         component = comp;
@@ -197,19 +277,24 @@ export function preFormatRoute(route: any) {
         ) {
             component = REPEAT_REVIEW_VIEW;
         }
-        //支持直接复制的源代码路径 src\widgets\sysext\views\menu\menuPage.vue
-        try {
-            if (component.startsWith('src')) {
-                component = component.substring(3);
-            }
-        }
-        catch (error) {
-            component = '_views__builtin_404_404Page';
+        // 支持从资源管理器 / IDE 复制的源码路径：
+        // src/widgets/...、/src/widgets/...、.\src\widgets\...、src\widgets\...
+        const afterSrcStrip = stripCopiedSrcPathPrefix(component);
+        component = afterSrcStrip;
+        // 统一分隔符后再查旧路径别名
+        const normalizedSlash = component.replaceAll('\\', '/');
+        const aliased = SAIL_COMPONENT_PATH_ALIAS[normalizedSlash];
+        if (aliased) {
+            component = aliased;
         }
 
         //替换反斜杠
         component = component.replaceAll('\\', '_');
         component = component.replaceAll('/', '_');
+        // 若未剥净仍残留 src_ 前缀（如 src_widgets_...）再兜一次
+        if (component.startsWith('src_')) {
+            component = component.substring(4);
+        }
         //_widgets_sysext_views_sys_config_configPage
 
         //配置时，可以是路径格式
@@ -219,17 +304,59 @@ export function preFormatRoute(route: any) {
         if (component.endsWith('.vue')) {
             component = component.substring(0, component.length - 4);
         }
-        if (views[component as RouteFileKey] != void 0) {
-            component = views[component as RouteFileKey];
-        } else if (layouts[component as RouteLayoutKey] != void 0) {
+        const resolvedKey = component;
+        const hitView = views[resolvedKey as RouteFileKey] != void 0;
+        const hitLayout = layouts[resolvedKey as RouteLayoutKey] != void 0;
+        if (hitView) {
+            if (isSailDbg) {
+                console.info('[route-resolve] OK views hit', {
+                    name: dbgName,
+                    path: dbgPath,
+                    raw: rawBeforeResolve,
+                    afterSrcStrip,
+                    aliased: aliased || null,
+                    resolvedKey
+                });
+            }
+            component = views[resolvedKey as RouteFileKey];
+        } else if (hitLayout) {
             // layout 组件不能当页面挂；当作分组跳过
+            console.warn('[route-404] resolved key is layout, skip register', {
+                name: dbgName,
+                path: dbgPath,
+                raw: rawBeforeResolve,
+                resolvedKey,
+                reason: '命中 layouts，不能当页面'
+            });
             return null;
         } else {
+            const sailViewKeys = Object.keys(views).filter(k => /sailflow/i.test(k));
+            const near = sailViewKeys.filter(
+                k =>
+                    k.includes('ProcessList') ||
+                    k.includes('process_Page') ||
+                    resolvedKey.split('_').slice(-2).some(p => p && k.includes(p))
+            );
+            console.warn('[route-404] views key MISS → fallback 404 page component', {
+                name: dbgName,
+                path: dbgPath,
+                title: route.meta?.title || route.Title,
+                rawComponent: rawBeforeResolve,
+                afterSrcStrip,
+                aliased: aliased || null,
+                normalizedSlash,
+                resolvedKey,
+                viewsHasKey: hitView,
+                layoutsHasKey: hitLayout,
+                reason: `views['${resolvedKey}'] 不存在`,
+                nearSailKeys: near.slice(0, 20),
+                sampleSailKeys: sailViewKeys.slice(0, 15),
+                viewsKeyCount: Object.keys(views).length
+            });
             component = views["_views__builtin_404_404Page"];
         }
     }
 
-    //console.log("格式化后的组件",component);
     route.component = component;
     if (!route.meta.title && (route.Title || route.title)) {
         route.meta.title = route.Title || route.title;
@@ -271,7 +398,22 @@ export function transformToVueRoutes(
                     typeof component === 'string'
                         ? views[component as RouteFileKey] || views['_views__builtin_404_404Page']
                         : (component as RawRouteComponent);
+                if (typeof component === 'string') {
+                    const hit = views[component as RouteFileKey] != void 0;
+                    if (!hit) {
+                        console.warn('[route-404] transformToVueRoutes 二次解析仍 miss', {
+                            name: (rest as { name?: string }).name,
+                            path: (rest as { path?: string }).path,
+                            componentKey: component,
+                            reason: 'component 仍是 string 且不在 views'
+                        });
+                    }
+                }
                 if (!resolved) {
+                    console.warn('[route-404] transformToVueRoutes resolved empty', {
+                        name: (rest as { name?: string }).name,
+                        path: (rest as { path?: string }).path
+                    });
                     resolved = views['_views__builtin_404_404Page'];
                 }
                 return {

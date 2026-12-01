@@ -19,7 +19,8 @@ export function useRouterPush(inSetup = true) {
 
     const routerBack = router.back;
 
-    async function pushNotFound() {
+    async function pushNotFound(reason?: string, detail?: Record<string, unknown>) {
+        console.warn('[nav-404] pushNotFound', { reason, ...detail });
         return routerPush({ name: '404' });
     }
 
@@ -28,7 +29,13 @@ export function useRouterPush(inSetup = true) {
 
         // 无此 name 时不抛 No match，进内置 404 页
         if (!router.hasRoute(key as string)) {
-            return pushNotFound();
+            const registered = router.getRoutes().map(r => r.name).filter(Boolean);
+            const sailish = registered.filter(n => /sail/i.test(String(n)));
+            return pushNotFound('router.hasRoute(key)=false', {
+                key,
+                sailRegisteredNames: sailish,
+                registeredCount: registered.length
+            });
         }
 
         const routeLocation: RouteLocationRaw = {
@@ -45,8 +52,30 @@ export function useRouterPush(inSetup = true) {
 
         try {
             return await routerPush(routeLocation);
-        } catch {
-            return pushNotFound();
+        } catch (err) {
+            // 路由 name 已存在，但页面懒加载/组件执行失败也会进这里——不是「找不到路由」
+            const e = err as Error & { cause?: unknown };
+            console.error(
+                '[nav-404] ★ router.push 抛错后被误导向 404（先看下面异常，不是菜单 path 问题）\n',
+                'key =',
+                key,
+                '\nmessage =',
+                e?.message ?? String(err),
+                '\nname =',
+                e?.name,
+                '\nstack =\n',
+                e?.stack,
+                '\ncause =',
+                e?.cause,
+                '\nfull error =',
+                err
+            );
+            return pushNotFound('router.push threw (component/load error, NOT missing route)', {
+                key,
+                errorName: e?.name,
+                errorMessage: e?.message ?? String(err),
+                errorStack: e?.stack
+            });
         }
     }
 
@@ -76,6 +105,33 @@ export function useRouterPush(inSetup = true) {
         meta?.query?.forEach(item => {
             query[item.key] = item.value;
         });
+
+        const path =
+            menuItem?.routePath ||
+            menuItem?.path ||
+            menuItem?.raw?.path ||
+            menuItem?.raw?.Path;
+        const has = router.hasRoute(key as string);
+        console.info('[nav] menu click', {
+            key,
+            hasRoute: has,
+            path,
+            componentPath: menuItem?.componentPath || menuItem?.raw?.component || menuItem?.raw?.Component,
+            title: menuItem?.label || menuItem?.raw?.meta?.title
+        });
+
+        // 菜单名与 builtin 名不一致时（sail_processes vs sail-process-list），
+        // 优先走已注册 name；没有则按菜单 path 进 builtin，避免误进 404
+        if (!has) {
+            if (path && String(path).trim() && String(path).trim() !== '/') {
+                console.warn('[nav] name missing, fallback path push', { key, path });
+                return routerPush({
+                    path: String(path).startsWith('/') ? String(path) : `/${path}`,
+                    query
+                });
+            }
+            return pushNotFound('menu name not registered and no path', { key, menuItem });
+        }
 
         return routerPushByKey(key, { query });
     }

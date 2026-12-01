@@ -7,7 +7,11 @@ import { router } from '@/router';
 import { fetchGetConstantRoutes, fetchGetUserRoutes, fetchIsRouteExist } from '@/service/api';
 import { SetupStoreId } from '@/enum';
 import { createStaticRoutes, getAuthVueRoutes } from '@/router/routes';
-import { ROOT_ROUTE, createBuiltinVueRoutes } from '@/router/routes/builtin';
+import {
+    ROOT_ROUTE,
+    getBuiltinRouteIndex,
+    normalizeBuiltinPath
+} from '@/router/routes/builtin';
 import { getRoutePath } from '@/router/elegant/shared';
 import { getRouteName, formatMenu, normalizeMenuRoutes } from '@/router/elegant/other';
 import { useAuthStore } from '../auth';
@@ -258,43 +262,95 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     }
 
     /**
-     * 内置路由 name 集合
-     * 动态菜单不得同名 addRoute，否则会覆盖 builtin，出现「菜单点开失败、刷新才成功」。
-     */
-    function getBuiltinRouteNameSet() {
-        const names = new Set<string>();
-        const walk = (list: RouteRecordRaw[] | undefined) => {
-            (list || []).forEach(r => {
-                if (r?.name != null) names.add(String(r.name));
-                if (r?.children?.length) walk(r.children as RouteRecordRaw[]);
-            });
-        };
-        walk(createBuiltinVueRoutes() as unknown as RouteRecordRaw[]);
-        return names;
-    }
-
-    /**
      * Add routes to vue router
      *
-     * @param routes Vue routes
+     * 动态菜单不得与 builtin 同名或同 path addRoute（例如办理深链 /sail/task/:pi/:taskId）。
+     * 同 path 时跳过动态页，并给菜单名挂 redirect 别名 → builtin。
      */
     function addRoutesToVueRouter(routes: RouteRecordRaw[]) {
-        const builtinNames = getBuiltinRouteNameSet();
+        const { names: builtinNames, pathToName: builtinPaths } = getBuiltinRouteIndex();
+        const aliases: RouteRecordRaw[] = [];
+        const dbgSkipped: Array<Record<string, unknown>> = [];
+        const dbgAdded: string[] = [];
 
         routes.forEach(route => {
             let nextRoute = route;
             if (route.children?.length) {
-                const children = route.children.filter(c => !c.name || !builtinNames.has(String(c.name)));
+                const children: RouteRecordRaw[] = [];
+                route.children.forEach(c => {
+                    const cName = c.name != null ? String(c.name) : '';
+                    if (cName && builtinNames.has(cName)) {
+                        dbgSkipped.push({
+                            child: cName,
+                            path: c.path,
+                            reason: 'name 已在 builtinNames'
+                        });
+                        return;
+                    }
+
+                    const cPath = normalizeBuiltinPath(c.path);
+                    const builtinName = cPath ? builtinPaths.get(cPath) : undefined;
+                    // 仅当 builtin 仍存在时才跳过动态页；已删的页面类 builtin 不得再吞掉菜单路由
+                    if (builtinName && router.hasRoute(builtinName)) {
+                        dbgSkipped.push({
+                            child: cName,
+                            path: cPath,
+                            builtinName,
+                            reason: 'path 命中仍存在的 builtin，动态页跳过，改 alias'
+                        });
+                        if (cName && cName !== builtinName && !builtinNames.has(cName)) {
+                            aliases.push({
+                                name: cName,
+                                path: `/__builtin_alias/${encodeURIComponent(cName)}`,
+                                redirect: { name: builtinName },
+                                meta: { hideInMenu: true, constant: true }
+                            });
+                        }
+                        return;
+                    }
+                    if (cName) dbgAdded.push(`${cName}@${cPath}`);
+                    children.push(c);
+                });
+
                 if (children.length !== route.children.length) {
-                    if (!children.length) return;
+                    if (!children.length) {
+                        console.warn('[route-reg] layout children all skipped', {
+                            layoutPath: route.path,
+                            skipped: dbgSkipped.slice(-10)
+                        });
+                        return;
+                    }
                     nextRoute = { ...route, children };
                 }
             }
             if (nextRoute.name && builtinNames.has(String(nextRoute.name))) {
+                dbgSkipped.push({ name: nextRoute.name, reason: '父路由 name 在 builtinNames' });
+                return;
+            }
+            // 无可用子路由时不要挂空 layout
+            if (nextRoute.children && nextRoute.children.length === 0) {
+                console.warn('[route-reg] empty children, skip layout', { path: nextRoute.path });
                 return;
             }
             const removeFn = router.addRoute(nextRoute);
             addRemoveRouteFn(removeFn);
+        });
+
+        aliases.forEach(alias => {
+            const aliasName = alias.name != null ? String(alias.name) : '';
+            if (!aliasName || router.hasRoute(aliasName)) return;
+            console.info('[route-reg] alias', { name: aliasName, redirect: alias.redirect });
+            const removeFn = router.addRoute(alias);
+            addRemoveRouteFn(removeFn);
+        });
+
+        const sailAdded = dbgAdded.filter(s => /sail/i.test(s));
+        const sailSkipped = dbgSkipped.filter(s => /sail/i.test(String(s.child || s.name || s.path || '')));
+        console.info('[route-reg] done', {
+            addedSail: sailAdded,
+            skippedSail: sailSkipped,
+            hasSailProcesses: router.hasRoute('sail_processes'),
+            matchProcesses: router.resolve('/sail/processes')
         });
     }
 

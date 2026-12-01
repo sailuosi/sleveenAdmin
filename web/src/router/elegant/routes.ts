@@ -214,6 +214,12 @@ export const routes: AutoRouterRoute[
       component: '_widgets_portaldesign_views_designPage',
     },
     {
+      name: '_widgets_sailflow_views_demo_SailLeaveDetailPage',
+      path: '/widgets/sailflow/views/demo/SailLeaveDetailPage',
+      layout: 'base',
+      component: '_widgets_sailflow_views_demo_SailLeaveDetailPage',
+    },
+    {
       name: '_widgets_sailflow_views_demo_SailLeavePage',
       path: '/widgets/sailflow/views/demo/SailLeavePage',
       layout: 'base',
@@ -250,6 +256,12 @@ export const routes: AutoRouterRoute[
       component: '_widgets_sailflow_views_ops_SailOutboxPage',
     },
     {
+      name: '_widgets_sailflow_views_ops_SailPortalPushLogPage',
+      path: '/widgets/sailflow/views/ops/SailPortalPushLogPage',
+      layout: 'base',
+      component: '_widgets_sailflow_views_ops_SailPortalPushLogPage',
+    },
+    {
       name: '_widgets_sailflow_views_ops_SailReportPage',
       path: '/widgets/sailflow/views/ops/SailReportPage',
       layout: 'base',
@@ -284,6 +296,12 @@ export const routes: AutoRouterRoute[
       path: '/widgets/sailflow/views/process/SailProcessMyPage',
       layout: 'base',
       component: '_widgets_sailflow_views_process_SailProcessMyPage',
+    },
+    {
+      name: '_widgets_sailflow_views_process_SailProcessStartHubPage',
+      path: '/widgets/sailflow/views/process/SailProcessStartHubPage',
+      layout: 'base',
+      component: '_widgets_sailflow_views_process_SailProcessStartHubPage',
     },
     {
       name: '_widgets_sailflow_views_SailAiModelPage',

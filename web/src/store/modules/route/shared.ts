@@ -2,6 +2,7 @@ import type { RouteLocationNormalizedLoaded, RouteRecordRaw, _RouteRecordBase } 
 import type { ElegantConstRoute, LastLevelRouteKey, RouteKey, RouteMap } from '@elegant-router/types';
 import { useSvgIcon } from '@/hooks/common/icon';
 import { resolveRouteLabel } from '@/locales';
+import { resolveBuiltinNameByPath } from '@/router/routes/builtin';
 
 /**
  * Filter auth routes by roles
@@ -128,6 +129,10 @@ function getGlobalMenuByBaseRoute(route: RouteLocationNormalizedLoaded | Elegant
   const { SvgIconVNode } = useSvgIcon();
 
   const { name, path } = route;
+  // 菜单 Name（sail_processes）常与 builtin Name（sail-process-list）不一致但 Path 相同：
+  // 侧栏 key 改走 builtin，避免点菜单进动态重复路由/404
+  const builtinName = resolveBuiltinNameByPath(path as string | undefined);
+  const navName = (builtinName || name) as string;
   const { title, i18nKey, localIcon, iconFontSize, componentPath, menuAddress, isLink } = route.meta ?? {};
   const icon: string = route.meta?.icon || import.meta.env.VITE_MENU_ICON;
 
@@ -142,10 +147,10 @@ function getGlobalMenuByBaseRoute(route: RouteLocationNormalizedLoaded | Elegant
   const routeComponent = typeof (route as any).component === 'string' ? String((route as any).component).trim() : '';
   const resolvedComponentPath = String(componentPath || routeComponent || '').trim() || undefined;
   const menu: App.Global.Menu = {
-    key: name as string,
+    key: navName,
     label,
     i18nKey,
-    routeKey: name as RouteKey,
+    routeKey: navName as RouteKey,
     routePath: path as RouteMap[RouteKey],
     componentPath: resolvedComponentPath,
     menuAddress: (menuAddress || isLink) as string | undefined,

@@ -103,69 +103,6 @@ const builtinRoutes: CustomRoute[] = [
       constant: true
     }
   },
-  // Sailflow：侧栏页用 base-layout；设计器 / 表单设计器 / 办理详情保持 blank 全屏
-  {
-    name: 'sail-process-list',
-    path: '/sail/processes',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: {
-      title: 'Sailflow 流程',
-      constant: false
-    },
-    children: [
-      {
-        name: 'sail-process-list-page',
-        path: '',
-        component: () => import('@sail/views/process/Page/Biz_Sail_ProcessList.vue'),
-        meta: {
-          title: 'Sailflow 流程',
-          constant: false
-        }
-      }
-    ]
-  },
-  {
-    name: 'sail-designer',
-    path: '/sail/designer',
-    component: () => import('@/layouts/blank-layout/index.vue'),
-    meta: {
-      title: 'Sailflow 设计器',
-      constant: false,
-      hideInMenu: true
-    },
-    children: [
-      {
-        name: 'sail-designer-page',
-        path: '',
-        component: () => import('@sail/views/SailDesignerPage.vue'),
-        meta: {
-          title: 'Sailflow 设计器',
-          constant: false
-        }
-      }
-    ]
-  },
-  {
-    name: 'sail-designer-vue',
-    path: '/sail/designer-vue',
-    component: () => import('@/layouts/blank-layout/index.vue'),
-    meta: {
-      title: 'Sailflow 设计器 (Vue)',
-      constant: false,
-      hideInMenu: true
-    },
-    children: [
-      {
-        name: 'sail-designer-vue-page',
-        path: '',
-        component: () => import('@sail/views/SailDesignerVuePage.vue'),
-        meta: {
-          title: 'Sailflow 设计器 (Vue)',
-          constant: false
-        }
-      }
-    ]
-  },
   // 门户设计：列表「设计」入口；blank-layout + 全屏（对齐 minehub Teleport/embedded）
   {
     name: 'portal-design',
@@ -189,328 +126,10 @@ const builtinRoutes: CustomRoute[] = [
       }
     ]
   },
-  {
-    name: 'sail-ruleset',
-    path: '/sail/rulesets',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: {
-      title: 'Sailflow 规则集',
-      constant: false
-    },
-    children: [
-      {
-        name: 'sail-ruleset-page',
-        path: '',
-        component: () => import('@sail/views/SailRuleSetPage.vue'),
-        meta: {
-          title: 'Sailflow 规则集',
-          constant: false
-        }
-      }
-    ]
-  },
-  {
-    name: 'sail-ai-models',
-    path: '/sail/ai-models',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: {
-      title: 'Sailflow AI 模型',
-      constant: false
-    },
-    children: [
-      {
-        name: 'sail-ai-models-page',
-        path: '',
-        component: () => import('@sail/views/SailAiModelPage.vue'),
-        meta: {
-          title: 'Sailflow AI 模型',
-          constant: false
-        }
-      }
-    ]
-  },
-  {
-    name: 'sail-knowledge',
-    path: '/sail/knowledge',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: {
-      title: 'Sailflow 知识库',
-      constant: false
-    },
-    children: [
-      {
-        name: 'sail-knowledge-page',
-        path: '',
-        component: () => import('@sail/views/SailKnowledgeBasePage.vue'),
-        meta: {
-          title: 'Sailflow 知识库',
-          constant: false
-        }
-      }
-    ]
-  },
-  // S1 办理闭环：待办 / 已办 / 发起 / 我的流程 / 详情
-  {
-    name: 'sail-task-todo',
-    path: '/sail/task-todo',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '我的待办', constant: false },
-    children: [
-      {
-        name: 'sail-task-todo-page',
-        path: '',
-        component: () => import('@sail/views/task/SailTaskTodoPage.vue'),
-        meta: { title: '我的待办', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-task-done',
-    path: '/sail/task-done',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '我的已办', constant: false },
-    children: [
-      {
-        name: 'sail-task-done-page',
-        path: '',
-        component: () => import('@sail/views/task/SailTaskDonePage.vue'),
-        meta: { title: '我的已办', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-process-create',
-    path: '/sail/process-create',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '发起流程', constant: false },
-    children: [
-      {
-        name: 'sail-process-create-page',
-        path: '',
-        component: () => import('@sail/views/process/SailProcessCreatePage.vue'),
-        meta: { title: '发起流程', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-process-my',
-    path: '/sail/process-my',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '我的流程', constant: false },
-    children: [
-      {
-        name: 'sail-process-my-page',
-        path: '',
-        component: () => import('@sail/views/process/SailProcessMyPage.vue'),
-        meta: { title: '我的流程', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'SailProcessInstanceDetail',
-    path: '/sail/process-detail',
-    // 与待办等同壳 base-layout：从列表 router.push 时切 blank 易首屏白屏，刷新才正常
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '流程详情', constant: false, hideInMenu: true },
-    children: [
-      {
-        name: 'sail-process-detail-page',
-        path: '',
-        component: () => import('@sail/views/process/SailProcessDetailPage.vue'),
-        meta: { title: '流程详情', constant: false, hideInMenu: true }
-      }
-    ]
-  },
-  {
-    name: 'sail-forms',
-    path: '/sail/forms',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '流程表单', constant: false },
-    children: [
-      {
-        name: 'sail-forms-page',
-        path: '',
-        component: () => import('@sail/views/form/Page/Biz_Sail_FormList.vue'),
-        meta: { title: '流程表单', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-form-editor',
-    path: '/sail/form-editor',
-    component: () => import('@/layouts/blank-layout/index.vue'),
-    meta: { title: '表单设计器', constant: false, hideInMenu: true },
-    children: [
-      {
-        name: 'sail-form-editor-page',
-        path: '',
-        component: () => import('@sail/views/form/SailFormEditorPage.vue'),
-        meta: { title: '表单设计器', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-task-copyto',
-    path: '/sail/task-copyto',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '抄送我的', constant: false },
-    children: [
-      {
-        name: 'sail-task-copyto-page',
-        path: '',
-        component: () => import('@sail/views/task/SailTaskCopytoPage.vue'),
-        meta: { title: '抄送我的', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-surrogate',
-    path: '/sail/surrogate',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '我的委托', constant: false },
-    children: [
-      {
-        name: 'sail-surrogate-page',
-        path: '',
-        component: () => import('@sail/views/task/SailSurrogatePage.vue'),
-        meta: { title: '我的委托', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-approval-phrases',
-    path: '/sail/approval-phrases',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '我的常用语', constant: false },
-    children: [
-      {
-        name: 'sail-approval-phrases-page',
-        path: '',
-        component: () => import('@sail/views/task/SailApprovalPhrasePage.vue'),
-        meta: { title: '我的常用语', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-task-manager',
-    path: '/sail/task-manager',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '任务管理', constant: false },
-    children: [
-      {
-        name: 'sail-task-manager-page',
-        path: '',
-        component: () => import('@sail/views/task/SailTaskManagerPage.vue'),
-        meta: { title: '任务管理', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-process-manager',
-    path: '/sail/process-manager',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '流程实例管理', constant: false },
-    children: [
-      {
-        name: 'sail-process-manager-page',
-        path: '',
-        component: () => import('@sail/views/process/SailProcessManagerPage.vue'),
-        meta: { title: '流程实例管理', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-outbox',
-    path: '/sail/outbox',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '回调死信', constant: false },
-    children: [
-      {
-        name: 'sail-outbox-page',
-        path: '',
-        component: () => import('@sail/views/ops/SailOutboxPage.vue'),
-        meta: { title: '回调死信', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-templates',
-    path: '/sail/templates',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '流程模板库', constant: false },
-    children: [
-      {
-        name: 'sail-templates-page',
-        path: '',
-        component: () => import('@sail/views/SailTemplateGalleryPage.vue'),
-        meta: { title: '流程模板库', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-leave',
-    path: '/sail/leave',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '请假样例', constant: false },
-    children: [
-      {
-        name: 'sail-leave-page',
-        path: '',
-        component: () => import('@sail/views/demo/SailLeavePage.vue'),
-        meta: { title: '请假样例', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-report',
-    path: '/sail/report',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '流程报表', constant: false },
-    children: [
-      {
-        name: 'sail-report-page',
-        path: '',
-        component: () => import('@sail/views/ops/SailReportPage.vue'),
-        meta: { title: '流程报表', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-categories',
-    path: '/sail/categories',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '流程分类', constant: false },
-    children: [
-      {
-        name: 'sail-categories-page',
-        path: '',
-        component: () => import('@sail/views/ops/SailCategoryPage.vue'),
-        meta: { title: '流程分类', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-process-edit',
-    path: '/sail/process-edit',
-    component: () => import('@/layouts/blank-layout/index.vue'),
-    meta: {
-      title: '流程编辑',
-      constant: false,
-      hideInMenu: true
-    },
-    children: [
-      {
-        name: 'sail-process-edit-page',
-        path: '',
-        component: () => import('@sail/views/model/form/SailProcessEditPage.vue'),
-        meta: {
-          title: '流程编辑',
-          constant: false
-        }
-      }
-    ]
-  },
-  /** 门户深链：业务 id 放 path（saiflow §7） */
+  /**
+   * Sailflow 仅保留待办办理深链（业务 id 在 path）。
+   * 侧栏/配置类页面一律走动态菜单，避免与 SysMenu 同 path 不同名冲突。
+   */
   {
     name: 'sail-task-deeplink',
     path: '/sail/task/:processInstanceId/:taskId',
@@ -524,49 +143,6 @@ const builtinRoutes: CustomRoute[] = [
         meta: { title: '流程办理', constant: false, hideInMenu: true }
       }
     ]
-  },
-  /** S4 请假短路由详情（formCustomViewPath=/sail/leave/detail） */
-  {
-    name: 'sail-leave-detail',
-    path: '/sail/leave/detail',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '请假详情', constant: false, hideInMenu: true },
-    children: [
-      {
-        name: 'sail-leave-detail-page',
-        path: '',
-        component: () => import('@sail/views/demo/SailLeaveDetailPage.vue'),
-        meta: { title: '请假详情', constant: false, hideInMenu: true }
-      }
-    ]
-  },
-  {
-    name: 'sail-process-start',
-    path: '/sail/process-start',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '流程发起', constant: false },
-    children: [
-      {
-        name: 'sail-process-start-page',
-        path: '',
-        component: () => import('@sail/views/process/SailProcessStartHubPage.vue'),
-        meta: { title: '流程发起', constant: false }
-      }
-    ]
-  },
-  {
-    name: 'sail-portal-push',
-    path: '/sail/portal-push',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '门户推送日志', constant: false },
-    children: [
-      {
-        name: 'sail-portal-push-page',
-        path: '',
-        component: () => import('@sail/views/ops/SailPortalPushLogPage.vue'),
-        meta: { title: '门户推送日志', constant: false }
-      }
-    ]
   }
   // 原 ...ccflowRoute / ...nflowRoute 已移除：widgets/ccflow、nflow 未入仓，属死引用（任务3 R5）
 ];
@@ -576,4 +152,44 @@ export function createBuiltinVueRoutes() {
   return builtinRoutes;
   //移除魔法，直接配置
   //return transformToVueRoutes(builtinRoutes, layouts, views);
+}
+
+/** Normalize path for builtin ↔ dynamic menu collision checks */
+export function normalizeBuiltinPath(path: string | undefined | null): string {
+  if (path == null) return '';
+  const p = String(path).trim().replace(/\/+$/, '');
+  if (!p || p === '/') return '';
+  return p.startsWith('/') ? p : `/${p}`;
+}
+
+/**
+ * Builtin route index: names + absolute path → top-level name.
+ * 动态菜单与 builtin 同 path 时跳过动态注册，侧栏改走 builtin（如办理深链）。
+ * 不缓存：避免 HMR / 删路由后仍按旧 path 吞掉动态菜单。
+ */
+export function getBuiltinRouteIndex() {
+  const names = new Set<string>();
+  const pathToName = new Map<string, string>();
+
+  const walk = (list: CustomRoute[] | undefined) => {
+    (list || []).forEach(r => {
+      if (r?.name != null) names.add(String(r.name));
+      const p = normalizeBuiltinPath(r?.path as string | undefined);
+      // Index absolute, non-param paths once (parent owns /sail/processes; child path '' skipped)
+      if (p && r?.name != null && !p.includes(':') && !pathToName.has(p)) {
+        pathToName.set(p, String(r.name));
+      }
+      if (r?.children?.length) walk(r.children as CustomRoute[]);
+    });
+  };
+
+  walk(builtinRoutes);
+  return { names, pathToName };
+}
+
+/** Resolve builtin route name by menu/route path, if any */
+export function resolveBuiltinNameByPath(path: string | undefined | null): string | undefined {
+  const p = normalizeBuiltinPath(path);
+  if (!p) return undefined;
+  return getBuiltinRouteIndex().pathToName.get(p);
 }
