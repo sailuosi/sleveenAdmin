@@ -75,7 +75,7 @@ export {
   spaceFromDrag,
 } from './commands/spaceTool.js';
 export type { SpaceToolPayload } from './commands/spaceTool.js';
-export { panViewbox, zoomViewbox, fitViewport } from './viewbox.js';
+export { panViewbox, zoomViewbox, fitViewport, syncViewportSize } from './viewbox.js';
 export { alignElements, distributeElements } from './align.js';
 export type { AlignMode } from './align.js';
 export { snapDelta, snapAlignAxis } from './snap.js';

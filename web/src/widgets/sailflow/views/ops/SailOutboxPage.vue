@@ -3,12 +3,14 @@
     <template #toolbar>
       <div class="sf-formcard-toolbar">
         <el-select v-model="status" style="width: 130px" @change="load">
-          <el-option label="Dead" value="Dead" />
-          <el-option label="Pending" value="Pending" />
-          <el-option label="Failed" value="Failed" />
-          <el-option label="Succeeded" value="Succeeded" />
+          <el-option
+            v-for="opt in statusOptions"
+            :key="opt.value"
+            :label="opt.label"
+            :value="opt.value"
+          />
         </el-select>
-        <el-input v-model="processCode" clearable placeholder="ProcessCode" style="width: 160px" />
+        <el-input v-model="processCode" clearable placeholder="流程编码" style="width: 160px" />
         <el-button :loading="loading" @click="load">刷新</el-button>
         <el-button
           type="warning"
@@ -24,7 +26,7 @@
     </template>
     <div class="sf-outbox-body">
       <el-alert
-        :title="`当前状态「${status}」共 ${rows.length} 条（上限 Limit）`"
+        :title="`当前状态「${statusLabel(status)}」共 ${rows.length} 条（最多 200 条）`"
         type="info"
         show-icon
         :closable="false"
@@ -40,30 +42,30 @@
         @selection-change="onSel"
       >
         <el-table-column type="selection" width="48" />
-        <el-table-column label="OutboxId" min-width="160" show-overflow-tooltip>
+        <el-table-column label="死信编号" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">{{
             field(row, 'HookOutboxId', 'hookOutboxId', 'Id', 'id')
           }}</template>
         </el-table-column>
-        <el-table-column label="Kind" width="90">
-          <template #default="{ row }">{{ field(row, 'Kind', 'kind') }}</template>
+        <el-table-column label="类型" width="100">
+          <template #default="{ row }">{{ kindLabel(field(row, 'Kind', 'kind')) }}</template>
         </el-table-column>
-        <el-table-column label="Handler" min-width="140" show-overflow-tooltip>
+        <el-table-column label="处理器" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">{{ field(row, 'HandlerName', 'handlerName') }}</template>
         </el-table-column>
-        <el-table-column label="Event" min-width="120" show-overflow-tooltip>
+        <el-table-column label="事件" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ field(row, 'EventType', 'eventType') }}</template>
         </el-table-column>
-        <el-table-column label="ProcessCode" width="120" show-overflow-tooltip>
+        <el-table-column label="流程编码" width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ field(row, 'ProcessCode', 'processCode') }}</template>
         </el-table-column>
-        <el-table-column label="Attempt" width="80">
+        <el-table-column label="重试次数" width="90">
           <template #default="{ row }">{{ field(row, 'Attempt', 'attempt') }}</template>
         </el-table-column>
-        <el-table-column label="LastError" min-width="200" show-overflow-tooltip>
+        <el-table-column label="最近错误" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">{{ field(row, 'LastError', 'lastError') }}</template>
         </el-table-column>
-        <el-table-column label="Updated" width="170">
+        <el-table-column label="更新时间" width="170">
           <template #default="{ row }">{{ field(row, 'UpdatedAt', 'updatedAt') }}</template>
         </el-table-column>
         <el-table-column label="操作" width="100" fixed="right">
@@ -106,6 +108,33 @@ const rows = ref<Record<string, unknown>[]>([]);
 const status = ref('Dead');
 const processCode = ref('');
 const selectedIds = ref<string[]>([]);
+
+/** 接口仍传英文状态值；界面展示中文 */
+const statusOptions = [
+  { value: 'Dead', label: '死信' },
+  { value: 'Pending', label: '待处理' },
+  { value: 'Failed', label: '失败' },
+  { value: 'Succeeded', label: '成功' }
+] as const;
+
+const kindLabels: Record<string, string> = {
+  Hook: '回调',
+  hook: '回调',
+  Portal: '门户',
+  portal: '门户',
+  Notify: '通知',
+  notify: '通知'
+};
+
+function statusLabel(code: string) {
+  return statusOptions.find(o => o.value === code)?.label ?? code;
+}
+
+function kindLabel(raw: unknown) {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  return kindLabels[s] ?? s;
+}
 
 function field(row: Record<string, unknown>, ...keys: string[]) {
   return pickField(row, ...keys) ?? '';
@@ -152,7 +181,7 @@ async function onResetOne(row: Record<string, unknown>) {
       ElMessage.error(data?.Message || data?.message || '重试失败');
       return;
     }
-    ElMessage.success('已重回 Pending');
+    ElMessage.success('已重回待处理');
     load();
   } catch (e: unknown) {
     ElMessage.error(e instanceof Error ? e.message : String(e));
@@ -165,10 +194,10 @@ async function onResetBatch() {
   try {
     const data = await resetOutboxDeadBatch(selectedIds.value);
     if ((data?.Status ?? data?.status) === -1) {
-      ElMessage.error(data?.Message || data?.message || '批量失败');
+      ElMessage.error(data?.Message || data?.message || '批量重试失败');
       return;
     }
-    ElMessage.success(data?.Message || data?.message || '已重试');
+    ElMessage.success(data?.Message || data?.message || '已提交重试');
     load();
   } catch (e: unknown) {
     ElMessage.error(e instanceof Error ? e.message : String(e));
@@ -179,7 +208,7 @@ async function onResetBatch() {
 
 async function onResetAll() {
   try {
-    await ElMessageBox.confirm('将当前死信全部重置为 Pending？', '全部重试', { type: 'warning' });
+    await ElMessageBox.confirm('将当前死信全部重置为待处理？', '全部重试', { type: 'warning' });
   } catch {
     return;
   }
@@ -187,10 +216,10 @@ async function onResetAll() {
   try {
     const data = await resetAllOutboxDead(500);
     if ((data?.Status ?? data?.status) === -1) {
-      ElMessage.error(data?.Message || data?.message || '失败');
+      ElMessage.error(data?.Message || data?.message || '全部重试失败');
       return;
     }
-    ElMessage.success(data?.Message || data?.message || '完成');
+    ElMessage.success(data?.Message || data?.message || '已全部提交重试');
     status.value = 'Dead';
     load();
   } catch (e: unknown) {

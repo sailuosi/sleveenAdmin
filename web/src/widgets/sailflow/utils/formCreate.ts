@@ -11,8 +11,23 @@ import {
   type SailFieldMode
 } from './fieldModes';
 
+/** 解析 fc-designer 实例（兼容 ref / 未安装时给出明确错误） */
+export function resolveDesignerApi(designerRef: { value?: any } | any) {
+  const v = isRef(designerRef) ? designerRef.value : designerRef;
+  if (!v || typeof v !== 'object') return null;
+  if (typeof v.setOption === 'function' && typeof v.setRule === 'function') return v;
+  const internal = (v as { $?: { exposed?: any; setupState?: any } }).$;
+  const exposed = internal?.exposed || internal?.setupState;
+  if (exposed && typeof exposed.setOption === 'function' && typeof exposed.setRule === 'function') {
+    return exposed;
+  }
+  return null;
+}
+
 export const encodeConf = (designerRef: { value?: any }) => {
-  return formCreate.toJson(designerRef.value.getOption());
+  const api = resolveDesignerApi(designerRef);
+  if (!api?.getOption) throw new Error('表单设计器未就绪（请确认已 installSailflow）');
+  return formCreate.toJson(api.getOption());
 };
 
 export const decodeConf = (conf: string) => {
@@ -25,7 +40,9 @@ export const decodeConf = (conf: string) => {
 };
 
 export const encodeFields = (designerRef: { value?: any }) => {
-  const rule = designerRef.value.getRule() || [];
+  const api = resolveDesignerApi(designerRef);
+  if (!api?.getRule) throw new Error('表单设计器未就绪（请确认已 installSailflow）');
+  const rule = api.getRule() || [];
   const fields: string[] = [];
   rule.forEach((item: any) => {
     fields.push(formCreate.toJson(item));
@@ -68,9 +85,31 @@ export const setConfAndFields = (
   conf: string,
   fields: string[] | string
 ) => {
-  designerRef.value.setOption(decodeConf(conf));
-  designerRef.value.setRule(decodeFields(fields));
+  const api = resolveDesignerApi(designerRef);
+  if (!api?.setOption || !api?.setRule) {
+    throw new Error('表单设计器未就绪：fc-designer 未注册或尚未挂载（请确认 main 已调用 installSailflow）');
+  }
+  api.setOption(decodeConf(conf));
+  api.setRule(decodeFields(fields));
 };
+
+/** 等待设计器就绪后再回填（弹窗内 nextTick 有时不够） */
+export async function setConfAndFieldsWhenReady(
+  designerRef: { value?: any },
+  conf: string,
+  fields: string[] | string,
+  tries = 30
+) {
+  for (let i = 0; i < tries; i++) {
+    const api = resolveDesignerApi(designerRef);
+    if (api?.setOption && api?.setRule) {
+      setConfAndFields(designerRef, conf, fields);
+      return;
+    }
+    await new Promise(r => setTimeout(r, 50));
+  }
+  setConfAndFields(designerRef, conf, fields);
+}
 
 export const setConfAndFields2 = (
   detailPreview: any,

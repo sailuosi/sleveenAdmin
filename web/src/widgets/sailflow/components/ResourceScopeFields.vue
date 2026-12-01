@@ -14,17 +14,28 @@
       <el-text v-else>{{ authTypeLabel }}</el-text>
     </el-form-item>
     <el-form-item v-if="authType === 'UNIT'" label="所属单位" required>
-      <el-select
-        :model-value="authId || ''"
-        filterable
-        clearable
-        placeholder="选择所属单位"
-        style="width: 100%"
-        :disabled="lockOrg"
-        @change="onAuthIdChange"
+      <hrselect
+        v-if="!lockOrg"
+        max-height="50vh"
+        width="280px"
+        @select="onOrgSelect"
       >
-        <el-option v-for="u in unitOptions" :key="u.id" :label="u.label" :value="u.id" />
-      </el-select>
+        <el-input
+          :model-value="displayOrgName"
+          placeholder="选择所属单位"
+          readonly
+          clearable
+          style="width: 100%"
+          @clear="onOrgClear"
+        />
+      </hrselect>
+      <el-input
+        v-else
+        :model-value="displayOrgName"
+        placeholder="选择所属单位"
+        disabled
+        style="width: 100%"
+      />
     </el-form-item>
     <el-form-item v-if="authType === 'PUBLIC' || authType === 'TEMPLATE'" label="共享单位">
       <el-select
@@ -46,6 +57,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import hrselect from '@s/views/org/hrselect.vue';
 import { getUnitScopeContext } from '@sail/api/unitScope';
 import { unpackSailResult } from '@sail/utils/sailResult';
 
@@ -78,6 +90,7 @@ const authId = defineModel<string>('authId', { default: '' });
 const authCode = defineModel<string>('authCode', { default: '' });
 
 const context = ref<UnitContextLite | null>(props.unitContext || null);
+const selectedOrgName = ref('');
 
 const canRender = computed(() => !!context.value || props.existing || !!authType.value);
 
@@ -99,6 +112,14 @@ const unitOptions = computed(() => {
   }).filter((u) => u.id);
 });
 
+const displayOrgName = computed(() => {
+  if (selectedOrgName.value) return selectedOrgName.value;
+  const id = String(authId.value || '');
+  if (!id) return '';
+  const hit = unitOptions.value.find((u) => u.id === id);
+  return hit?.label || '';
+});
+
 const allowedUnitIds = computed(() => {
   const raw = String(authCode.value || '').trim();
   if (!raw) return [] as string[];
@@ -115,12 +136,22 @@ const allowedUnitIds = computed(() => {
 
 function onAuthTypeChange(v: string) {
   authType.value = v;
-  if (v !== 'UNIT') authId.value = '';
+  if (v !== 'UNIT') {
+    authId.value = '';
+    selectedOrgName.value = '';
+  }
   if (v === 'UNIT') authCode.value = '';
 }
 
-function onAuthIdChange(v: string) {
-  authId.value = v || '';
+function onOrgSelect(tar: any) {
+  const id = String(tar?.HR_OrganizeOID || tar?.UCML_OrganizeOID || '').trim();
+  authId.value = id;
+  selectedOrgName.value = String(tar?.OrgName || tar?.O_OrgName || tar?.O_OrgNo || id);
+}
+
+function onOrgClear() {
+  authId.value = '';
+  selectedOrgName.value = '';
 }
 
 function onAllowedChange(ids: string[]) {
@@ -138,6 +169,16 @@ async function ensureContext() {
   }
 }
 
+function syncNameFromOptions() {
+  const id = String(authId.value || '');
+  if (!id) {
+    selectedOrgName.value = '';
+    return;
+  }
+  const hit = unitOptions.value.find((u) => u.id === id);
+  if (hit) selectedOrgName.value = hit.label;
+}
+
 watch(
   () => props.unitContext,
   (v) => {
@@ -152,6 +193,25 @@ watch(
   },
   { immediate: true }
 );
+
+watch(
+  () => authId.value,
+  (id, prev) => {
+    if (!id) {
+      selectedOrgName.value = '';
+      return;
+    }
+    if (id === prev) return;
+    // 外部改 AuthId 时重解析；onOrgSelect 会在本 watch 之后再写名称
+    const hit = unitOptions.value.find((u) => u.id === id);
+    selectedOrgName.value = hit?.label || '';
+  },
+  { immediate: true }
+);
+
+watch(unitOptions, () => {
+  if (authId.value && !selectedOrgName.value) syncNameFromOptions();
+});
 
 onMounted(() => {
   void ensureContext();

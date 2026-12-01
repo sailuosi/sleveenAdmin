@@ -34,6 +34,12 @@ export type FlowCommandContextPayload = {
   StartUnitId?: string;
   StartUnitCode?: string;
   StartUnitName?: string;
+  /** 办理缓急 0无…4特提 → 新待办 Task.Hurry */
+  Hurry?: number;
+  /** 提醒内容 → 新待办 Task.Tips（≤500） */
+  Tips?: string;
+  /** 行扩展 querystring（含 remindWay）→ 新待办 Task.RowPara */
+  RowPara?: string;
   [key: string]: unknown;
 };
 
@@ -350,24 +356,6 @@ export function getTaskActivityList(data: { ProcessId?: string; Version?: string
   });
 }
 
-/** POST api/WfCopyto/Create */
-export function createProcessCopyto(data: Record<string, unknown>) {
-  return request({
-    url: '/api/WfCopyto/Create',
-    method: 'post',
-    data
-  });
-}
-
-/** POST api/WfCopyto/MyPage */
-export function queryMyCopytoPage(data: { UserId?: string; PageIndex?: number; PageSize?: number }) {
-  return request({
-    url: '/api/WfCopyto/MyPage',
-    method: 'post',
-    data
-  });
-}
-
 /** POST api/Wf2Xml/GetInstanceOpsPanel · 实例运维面板 */
 export function getInstanceOpsPanel(data: { ProcessInstanceId: string }) {
   return request({
@@ -426,6 +414,24 @@ export function adminSendBackProcess(data: FlowCommandContextPayload) {
 export function adminWithdrawProcess(data: FlowCommandContextPayload) {
   return request({
     url: '/api/Wf2Xml/AdminWithdrawProcess',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/WfCopyto/Create */
+export function createProcessCopyto(data: Record<string, unknown>) {
+  return request({
+    url: '/api/WfCopyto/Create',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/WfCopyto/MyPage */
+export function queryMyCopytoPage(data: { UserId?: string; PageIndex?: number; PageSize?: number }) {
+  return request({
+    url: '/api/WfCopyto/MyPage',
     method: 'post',
     data
   });

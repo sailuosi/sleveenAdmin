@@ -4,14 +4,13 @@
       <div class="sf-leave-page__title">请假样例</div>
       <div class="sf-leave-page__actions">
         <el-button :loading="loading" @click="load">刷新</el-button>
-        <el-button @click="router.push('/sail/templates')">模板库</el-button>
         <el-button @click="router.push('/sail/task-todo')">待办</el-button>
         <el-button type="primary" @click="openCreate">新建请假</el-button>
       </div>
     </header>
     <main class="sf-leave-page__main">
       <el-alert
-        title="业务只认 StartProcess + 结束态 Hook 回写 Status（通过=2 / 驳回=3 / 关闭=4）；不引 NFlow EventBus。"
+        title="S4：BusinessType=leave → Resolve → FormBiz 起单；终态 Hook 回写 Status；驳回改单后办理栏 Resend。禁止业务 Complete。"
         type="info"
         show-icon
         :closable="false"
@@ -30,15 +29,16 @@
         </el-table-column>
         <el-table-column prop="ProcessInstanceId" label="流程实例" width="110" />
         <el-table-column prop="CreatedAt" label="创建时间" width="170" />
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
+            <el-button link type="primary" @click="goBiz(row)">业务详情</el-button>
             <el-button
               v-if="row.ProcessInstanceId"
               link
               type="primary"
-              @click="goDetail(row)"
+              @click="goFlow(row)"
             >
-              办理详情
+              流程
             </el-button>
           </template>
         </el-table-column>
@@ -46,12 +46,18 @@
     </main>
 
     <el-dialog v-model="createVisible" title="新建请假" width="520px" destroy-on-close>
-      <el-form label-width="90px">
-        <el-form-item label="流程定义" required>
+      <el-form label-width="100px">
+        <el-form-item label="业务标识">
+          <el-input model-value="leave" disabled />
+        </el-form-item>
+        <el-form-item v-if="resolvedLabel" label="生效流程">
+          <span>{{ resolvedLabel }}</span>
+        </el-form-item>
+        <el-form-item v-else label="流程兜底">
           <el-select
             v-model="draft.ProcessId"
             filterable
-            placeholder="选择已启用的流程（可用 AskforLeave 模板创建）"
+            placeholder="未发布 leave 时可选手选启用流程"
             style="width: 100%"
             @change="onProcessPick"
           >
@@ -88,8 +94,16 @@
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { createLeave, leaveStatusLabel, queryLeave, type LeaveRow } from '@sail/api/leave';
+import {
+  createLeave,
+  LEAVE_BUSINESS_TYPE,
+  LEAVE_DETAIL_PATH,
+  leaveStatusLabel,
+  queryLeave,
+  type LeaveRow
+} from '@sail/api/leave';
 import { createProcessByTemplate, getProcessListSimple } from '@sail/api/process';
+import { resolveStartDefinition } from '@sail/api/unitScope';
 import { useSailCurrentUser } from '@sail/adapters/currentUser';
 import { pickField, unpackSailResult } from '@sail/utils/sailResult';
 
@@ -104,6 +118,7 @@ const err = ref('');
 const rows = ref<LeaveRow[]>([]);
 const processes = ref<Record<string, unknown>[]>([]);
 const createVisible = ref(false);
+const resolvedLabel = ref('');
 const draft = reactive({
   ProcessId: '',
   Version: '1',
@@ -130,6 +145,27 @@ function statusType(status?: number) {
   }
 }
 
+async function tryResolve() {
+  resolvedLabel.value = '';
+  draft.ProcessId = '';
+  try {
+    const raw = await resolveStartDefinition({ BusinessType: LEAVE_BUSINESS_TYPE });
+    const data = unpackSailResult(raw);
+    if ((data as { Status?: number })?.Status === -1) return false;
+    const entity = (pickField(data, 'Entity', 'entity') || data) as Record<string, unknown>;
+    const pid = String(pickField(entity, 'ProcessId', 'processId') || '');
+    const ver = String(pickField(entity, 'Version', 'version') || '1');
+    if (!pid) return false;
+    draft.ProcessId = pid;
+    draft.Version = ver;
+    const src = String(pickField(entity, 'Source', 'source') || '');
+    resolvedLabel.value = `${pid} · v${ver}${src ? `（${src}）` : ''}`;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function loadProcesses() {
   const data = await getProcessListSimple();
   const list = data?.Entity ?? data?.entity ?? data;
@@ -137,9 +173,7 @@ async function loadProcesses() {
   processes.value = all.filter(
     (p: Record<string, unknown>) => Number(field(p, 'Status', 'status')) === 1
   );
-  if (!processes.value.length && all.length) {
-    processes.value = all;
-  }
+  if (!processes.value.length && all.length) processes.value = all;
 }
 
 async function load() {
@@ -164,39 +198,43 @@ async function load() {
 
 function onProcessPick(processId: string) {
   const p = processes.value.find(
-    x => String(field(x, 'ProcessId', 'processId')) === processId
+    (x) => String(field(x, 'ProcessId', 'processId')) === processId
   );
   draft.Version = String(field(p || {}, 'Version', 'version') || '1');
 }
 
 async function openCreate() {
-  await loadProcesses();
-  if (!processes.value.length) {
-    try {
-      ElMessage.info('暂无流程，正在从 AskforLeave 模板创建…');
-      const data = await createProcessByTemplate('AskforLeave');
-      if ((data?.Status ?? data?.status) === -1) {
-        ElMessage.error(data?.Message || '模板创建失败');
-        return;
-      }
-      await loadProcesses();
-    } catch (e: unknown) {
-      ElMessage.error(e instanceof Error ? e.message : String(e));
-      return;
-    }
-  }
-  draft.ProcessId = String(field(processes.value[0] || {}, 'ProcessId', 'processId'));
-  onProcessPick(draft.ProcessId);
   draft.Days = 1;
   draft.Reason = '';
   draft.StartDate = '';
   draft.EndDate = '';
+  const ok = await tryResolve();
+  if (!ok) {
+    await loadProcesses();
+    if (!processes.value.length) {
+      try {
+        ElMessage.info('未解析到 leave 发布版，正在从 AskforLeave 模板创建…');
+        const data = await createProcessByTemplate('AskforLeave');
+        if ((data?.Status ?? data?.status) === -1) {
+          ElMessage.error(data?.Message || '模板创建失败');
+          return;
+        }
+        await loadProcesses();
+      } catch (e: unknown) {
+        ElMessage.error(e instanceof Error ? e.message : String(e));
+        return;
+      }
+    }
+    draft.ProcessId = String(field(processes.value[0] || {}, 'ProcessId', 'processId'));
+    onProcessPick(draft.ProcessId);
+    ElMessage.warning('请在流程编辑中设置 BusinessType=leave 并启用发布，以便走 Resolve');
+  }
   createVisible.value = true;
 }
 
 async function onCreate() {
-  if (!draft.ProcessId) {
-    ElMessage.warning('请选择流程');
+  if (!resolvedLabel.value && !draft.ProcessId) {
+    ElMessage.warning('请先发布 leave 或选择流程');
     return;
   }
   if (draft.Days <= 0) {
@@ -212,8 +250,9 @@ async function onCreate() {
       Reason: draft.Reason,
       StartDate: draft.StartDate || undefined,
       EndDate: draft.EndDate || undefined,
-      ProcessId: draft.ProcessId,
-      Version: draft.Version
+      BusinessType: LEAVE_BUSINESS_TYPE,
+      ProcessId: resolvedLabel.value ? undefined : draft.ProcessId,
+      Version: resolvedLabel.value ? undefined : draft.Version
     });
     if ((data?.Status ?? data?.status) === -1) {
       ElMessage.error(data?.Message || data?.message || '发起失败');
@@ -229,7 +268,11 @@ async function onCreate() {
   }
 }
 
-function goDetail(row: LeaveRow) {
+function goBiz(row: LeaveRow) {
+  router.push({ path: LEAVE_DETAIL_PATH, query: { id: String(row.Id) } });
+}
+
+function goFlow(row: LeaveRow) {
   router.push({
     path: '/sail/process-detail',
     query: { processInstanceId: String(row.ProcessInstanceId) }

@@ -17,6 +17,9 @@ export type PreselectPerformerDto = {
 export type PreselectTargetDto = {
   ActivityId: string;
   ActivityName: string;
+  MinSelect?: number;
+  MaxSelect?: number | null;
+  AllowPreselectFrom?: string[];
   Required?: boolean;
   AllowMulti?: boolean;
   ParamsJson?: string | null;
@@ -65,6 +68,9 @@ export function getPreselectAssignees(processInstanceId: string, activityId: str
 /** POST api/WfPreselect/Replace */
 export function replacePreselectAssignees(data: {
   ProcessInstanceId: string;
+  WriterActivityId: string;
+  ProcessId?: string;
+  Version?: string;
   Performers: Record<string, PreselectPerformerDto[]>;
 }) {
   return request({

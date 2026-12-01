@@ -238,6 +238,12 @@ export const routes: AutoRouterRoute[
       component: '_widgets_sailflow_views_form_SailFormEditorPage',
     },
     {
+      name: '_widgets_sailflow_views_form_SailFormListPage',
+      path: '/widgets/sailflow/views/form/SailFormListPage',
+      layout: 'base',
+      component: '_widgets_sailflow_views_form_SailFormListPage',
+    },
+    {
       name: '_widgets_sailflow_views_model_form_SailProcessEditPage',
       path: '/widgets/sailflow/views/model/form/SailProcessEditPage',
       layout: 'base',
@@ -284,6 +290,12 @@ export const routes: AutoRouterRoute[
       path: '/widgets/sailflow/views/process/SailProcessDetailPage',
       layout: 'base',
       component: '_widgets_sailflow_views_process_SailProcessDetailPage',
+    },
+    {
+      name: '_widgets_sailflow_views_process_SailProcessListPage',
+      path: '/widgets/sailflow/views/process/SailProcessListPage',
+      layout: 'base',
+      component: '_widgets_sailflow_views_process_SailProcessListPage',
     },
     {
       name: '_widgets_sailflow_views_process_SailProcessManagerPage',

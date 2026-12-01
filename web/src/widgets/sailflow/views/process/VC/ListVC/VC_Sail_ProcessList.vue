@@ -20,36 +20,47 @@
                 :flex="flex" v-loading="loading" query :maxLine="1"
                 v-model:queryConditions="queryRowCondtions" @update:focusRow="setFocusRow"
                 :orderCol="true" :stripe="true" empty-text="暂无流程（可先调 Probe/init-db）">
-                <vccol field="op" caption="操作" width="320px" type="text" disabled align="center" headerAlign="center">
+                <vccol field="op" caption="操作" width="280px" type="text" disabled align="center" headerAlign="center">
                     <template #default="cellp">
-                        <el-link type="primary" @click="goEdit(cellp.row)" style="margin-right: 10px;">修改</el-link>
-                        <el-link @click="goCopy(cellp.row)" style="margin-right: 10px;">复制</el-link>
-                        <el-link @click="openAssignee(cellp.row)" style="margin-right: 10px;">审批人</el-link>
-                        <el-link type="primary" @click="goDesigner(cellp.row)" style="margin-right: 10px;">设计</el-link>
-                        <el-link type="primary" @click="goDesignerVue(cellp.row)" style="margin-right: 10px;">Vue设计</el-link>
-                        <el-link
-                            v-if="Number(field(cellp.row, 'Status', 'status')) !== 1"
-                            type="success"
-                            style="margin-right: 10px;"
-                            @click="setUsing(cellp.row, 1)"
-                        >启用</el-link>
-                        <el-link
-                            v-else
-                            type="warning"
-                            style="margin-right: 10px;"
-                            @click="setUsing(cellp.row, 0)"
-                        >停用</el-link>
-                        <el-link style="margin-right: 10px;" @click="onUpgrade(cellp.row)">升级</el-link>
-                        <el-link type="danger" @click="removeRow(cellp.row)">删除</el-link>
+                        <template v-if="canWriteRow(cellp.row)">
+                            <el-link @click="goCopy(cellp.row)" style="margin-right: 10px;">复制</el-link>
+                            <el-link @click="openAssignee(cellp.row)" style="margin-right: 10px;">审批人</el-link>
+                            <el-link type="primary" @click="goDesignerVue(cellp.row)" style="margin-right: 10px;">设计</el-link>
+                            <el-link
+                                v-if="Number(field(cellp.row, 'Status', 'status')) !== 1"
+                                type="success"
+                                style="margin-right: 10px;"
+                                @click="setUsing(cellp.row, 1)"
+                            >启用</el-link>
+                            <el-link
+                                v-else
+                                type="warning"
+                                style="margin-right: 10px;"
+                                @click="setUsing(cellp.row, 0)"
+                            >停用</el-link>
+                            <el-link @click="onUpgrade(cellp.row)">升级</el-link>
+                        </template>
+                        <template v-else>
+                            <el-tag size="small" type="info" style="margin-right: 8px;">公共只读</el-tag>
+                            <el-link type="primary" @click="goDesignerVue(cellp.row)" style="margin-right: 10px;">设计</el-link>
+                            <el-link type="primary" @click="goCreateUnitDraft(cellp.row)">创建单位草稿</el-link>
+                        </template>
                     </template>
                 </vccol>
-                <vccol field="ProcessName" caption="名称" min-width="160px" type="text">
-                    <template #default="cellp">{{ field(cellp.row, 'ProcessName', 'processName') }}</template>
+                <vccol field="ProcessName" caption="名称" min-width="160px" type="text" align="left" headerAlign="left">
+                    <template #default="cellp">
+                        <el-link
+                            v-if="canWriteRow(cellp.row)"
+                            type="primary"
+                            @click="goEdit(cellp.row)"
+                        >{{ field(cellp.row, 'ProcessName', 'processName') }}</el-link>
+                        <span v-else>{{ field(cellp.row, 'ProcessName', 'processName') }}</span>
+                    </template>
                 </vccol>
-                <vccol field="ProcessCode" caption="编码" width="140px" type="text">
+                <vccol field="ProcessCode" caption="编码" width="240px" type="text" align="left" headerAlign="left">
                     <template #default="cellp">{{ field(cellp.row, 'ProcessCode', 'processCode') }}</template>
                 </vccol>
-                <vccol field="Version" caption="版本" width="80px" type="text">
+                <vccol field="Version" caption="版本" width="80px" type="text" align="center" headerAlign="center">
                     <template #default="cellp">{{ field(cellp.row, 'Version', 'version') }}</template>
                 </vccol>
                 <vccol field="Status" caption="状态" width="90px" type="text" align="center" headerAlign="center">
@@ -64,13 +75,16 @@
                         {{ field(cellp.row, 'AuthType', 'authType') || '待分配' }}
                     </template>
                 </vccol>
-                <vccol field="ProcessId" caption="ProcessId" min-width="180px" type="text">
-                    <template #default="cellp">{{ field(cellp.row, 'ProcessId', 'processId') }}</template>
+                <vccol field="AppType" caption="分类" width="120px" type="text" align="left" headerAlign="left">
+                    <template #default="cellp">{{ categoryLabel(cellp.row) }}</template>
+                </vccol>
+                <vccol field="Description" caption="描述" min-width="180px" type="text" align="left" headerAlign="left">
+                    <template #default="cellp">{{ field(cellp.row, 'Description', 'description') }}</template>
                 </vccol>
             </vclist>
             <ImportProcessDialog ref="importDialogRef" @imported="getlist" />
             <TemplateGalleryDialog ref="templateDialogRef" @created="getlist" />
-            <SailProcessEditDialog ref="editDialogRef" @saved="getlist" />
+            <SailProcessEditDialog ref="editDialogRef" @saved="getlist" @deleted="getlist" />
             <SailDesignerVueDialog ref="designerVueDialogRef" @saved="getlist" />
             <AssigneeConfigDrawer ref="assigneeDrawerRef" />
         </template>
@@ -92,6 +106,7 @@ import SailProcessEditDialog from '@sail/components/SailProcessEditDialog.vue'
 import SailDesignerVueDialog from '@sail/components/SailDesignerVueDialog.vue'
 import AssigneeConfigDrawer from '@sail/components/AssigneeConfigDrawer.vue'
 import { getProcessListSimple } from '@sail/api/process'
+import { listCategories } from '@sail/api/category'
 import { unpackSailResult } from '@sail/utils/sailResult'
 
 const props = defineProps({
@@ -102,6 +117,7 @@ const props = defineProps({
     pageSize: { type: Number, default: 30 },
     workspace: { type: String, default: '' },
     filterUnitId: { type: String, default: null },
+    isPlatformAdmin: { type: Boolean, default: false },
 })
 
 const router = useRouter()
@@ -117,6 +133,49 @@ const templateDialogRef = ref(null)
 const editDialogRef = ref(null)
 const designerVueDialogRef = ref(null)
 const assigneeDrawerRef = ref(null)
+/** AppType(code) → 分类名称 */
+const categoryNameByCode = ref(/** @type {Record<string, string>} */ ({}))
+
+/** 单位管理员对 PUBLIC/TEMPLATE 只读；平台管理员可写全部。 */
+function canWriteRow(row) {
+    if (props.isPlatformAdmin) return true
+    const authType = String(field(row, 'AuthType', 'authType') || '').toUpperCase()
+    if (authType === 'PUBLIC' || authType === 'TEMPLATE') return false
+    return true
+}
+
+function categoryLabel(row) {
+    const code = String(field(row, 'AppType', 'appType') || '').trim()
+    if (!code) return '—'
+    return categoryNameByCode.value[code] || code
+}
+
+async function loadCategories() {
+    try {
+        const raw = await listCategories(props.filterUnitId || undefined)
+        const data = unpackSailResult(raw)
+        const list = data?.Entity || data?.entity || data || []
+        const map = {}
+        for (const c of Array.isArray(list) ? list : []) {
+            const code = String(pickField(c, 'Code', 'code') || '').trim()
+            if (!code) continue
+            map[code] = String(pickField(c, 'Name', 'name') || code)
+        }
+        categoryNameByCode.value = map
+    } catch {
+        categoryNameByCode.value = {}
+    }
+}
+
+function goCreateUnitDraft(row) {
+    router.push({
+        path: '/sail/templates',
+        query: {
+            copyFrom: String(field(row, 'ProcessId', 'processId')),
+            version: String(field(row, 'Version', 'version') || '1')
+        }
+    })
+}
 
 const listpara = computed(() => ({
     pageSize: queryParams.value.pageSize,
@@ -195,16 +254,6 @@ function goCopy(row) {
     })
 }
 
-function goDesigner(row) {
-    router.push({
-        path: '/sail/designer',
-        query: {
-            processId: String(field(row, 'ProcessId', 'processId')),
-            version: String(field(row, 'Version', 'version') || '1')
-        }
-    })
-}
-
 function goDesignerVue(row) {
     designerVueDialogRef.value?.open({
         processId: String(field(row, 'ProcessId', 'processId')),
@@ -253,32 +302,16 @@ async function onUpgrade(row) {
     }
 }
 
-const removeRow = (row) => {
-    const name = field(row, 'ProcessName', 'processName')
-    alertIsOK(`确认删除流程「${name}」？（逻辑删除，列表不再显示）`, (e) => {
-        if (e === "yes") {
-            props.api.removeSailProcess(row).then((data) => {
-                if ((data?.Status ?? data?.status) === -1) {
-                    ElMessage.error(data?.Message || data?.message || '删除失败')
-                    return
-                }
-                getlist()
-                ElMessage.success('已删除')
-            }).catch((err) => {
-                ElMessage.error(err?.message || String(err))
-            })
-        }
-    }, "删除流程")
-}
-
 function setFocusRow() {}
 
 watch(() => props.filterUnitId, () => {
     queryParams.value.pageNum = 1
+    void loadCategories()
     getlist()
 })
 
 onMounted(() => {
+    void loadCategories()
     if (props.autoLoad) getlist()
 })
 </script>

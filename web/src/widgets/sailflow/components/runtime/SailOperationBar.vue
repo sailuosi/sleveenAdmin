@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-op-bar" :class="{ 'sf-op-bar--header': isHeader }">
     <div class="sf-op-bar__actions">
       <template v-if="canHandle && isParticipant">

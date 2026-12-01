@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div v-loading="loading" class="sf-leave-biz">
     <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-leave-biz__alert" />
     <el-empty v-else-if="!row" description="未加载到请假单" :image-size="64" />

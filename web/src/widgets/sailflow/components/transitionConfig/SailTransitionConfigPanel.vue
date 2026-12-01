@@ -1,7 +1,7 @@
 <template>
   <div class="sf-transition-config">
-    <el-form label-position="top" size="default">
-      <el-card shadow="never" class="sf-transition-config__card">
+    <el-form label-width="110px" size="default">
+      <el-card shadow="never" class="sf-transition-config__card sf-transition-config__card--meta">
         <template #header><span class="sf-transition-config__h">基本信息</span></template>
         <el-form-item label="连接线名称">
           <el-input v-model="model.name" clearable placeholder="可选显示名" />
@@ -23,7 +23,7 @@
         </el-row>
       </el-card>
 
-      <el-card shadow="never" class="sf-transition-config__card">
+      <el-card shadow="never" class="sf-transition-config__card sf-transition-config__card--flow">
         <template #header><span class="sf-transition-config__h">流转条件</span></template>
         <el-form-item label="流转类型">
           <el-radio-group v-model="model.flowType">
@@ -53,7 +53,7 @@
         />
       </el-card>
 
-      <el-card shadow="never" class="sf-transition-config__card">
+      <el-card shadow="never" class="sf-transition-config__card sf-transition-config__card--behavior">
         <template #header><span class="sf-transition-config__h">转移行为</span></template>
         <el-form-item label="接收者类型">
           <el-select v-model="model.recieverType" style="width: 100%">
@@ -115,7 +115,7 @@ defineOptions({ name: 'SailTransitionConfigPanel' });
 
 const model = defineModel<SailTransitionConfigModel>({ required: true });
 
-defineEmits<{
+const emit = defineEmits<{
   'edit-expression': [];
 }>();
 
@@ -130,24 +130,106 @@ const hasGatewayExtras = computed(() => {
 
 <style scoped>
 .sf-transition-config {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  --sf-tc-accent: #2f6fed;
+  --sf-tc-title: #1a3a6b;
+  --sf-tc-bg: #eef2f6;
   max-height: min(72vh, 640px);
   overflow: auto;
-  padding-right: 4px;
+  padding: 10px 2px 12px;
+  background: var(--sf-tc-bg);
+  box-sizing: border-box;
+}
+.sf-transition-config > :deep(.el-form) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sf-transition-config :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+.sf-transition-config :deep(.el-form-item:last-child) {
+  margin-bottom: 0;
+}
+.sf-transition-config :deep(.el-form-item__label) {
+  line-height: 1.35;
+  white-space: normal;
+  height: auto;
+  align-items: flex-start;
+  padding-top: 8px;
+}
+.sf-transition-config :deep(.el-form-item__content) {
+  min-width: 0;
 }
 .sf-transition-config__card {
-  border-radius: 8px;
+  --sf-tc-card-bg: #ffffff;
+  --sf-tc-card-border: rgba(15, 35, 70, 0.06);
+  --sf-tc-card-accent: var(--sf-tc-accent);
+  --sf-tc-card-title: var(--sf-tc-title);
+  --el-card-padding: 12px 14px 14px;
+  border: 1px solid var(--sf-tc-card-border);
+  border-radius: 6px;
+  background: var(--sf-tc-card-bg);
+  box-shadow: 0 1px 2px rgba(15, 35, 70, 0.04);
+}
+/* 基本信息：淡蓝 */
+.sf-transition-config__card--meta {
+  --sf-tc-card-bg: #f3f7fc;
+  --sf-tc-card-border: rgba(47, 111, 237, 0.12);
+  --sf-tc-card-accent: #3b82f6;
+  --sf-tc-card-title: #1e3a5f;
+}
+/* 流转条件：淡绿 */
+.sf-transition-config__card--flow {
+  --sf-tc-card-bg: #f1faf4;
+  --sf-tc-card-border: rgba(22, 163, 74, 0.14);
+  --sf-tc-card-accent: #16a34a;
+  --sf-tc-card-title: #14532d;
+}
+/* 转移行为：淡橙 */
+.sf-transition-config__card--behavior {
+  --sf-tc-card-bg: #fff8f1;
+  --sf-tc-card-border: rgba(234, 88, 12, 0.14);
+  --sf-tc-card-accent: #ea580c;
+  --sf-tc-card-title: #9a3412;
+}
+.sf-transition-config__card :deep(.el-card__header) {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding: 10px 14px 6px;
+  border-bottom: none;
+  background: transparent;
+}
+.sf-transition-config__card :deep(.el-card__body) {
+  padding: 4px 14px 12px;
 }
 .sf-transition-config__h {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding-left: 10px;
   font-weight: 600;
   font-size: 14px;
+  line-height: 1.3;
+  color: var(--sf-tc-card-title);
+}
+.sf-transition-config__h::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--sf-tc-card-accent);
+  transform: translateY(-50%);
 }
 .sf-transition-config__hint {
   margin-top: 4px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
+  line-height: 1.4;
+  width: 100%;
 }
 .sf-transition-config .mt {
   margin-top: 8px;

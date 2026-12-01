@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-diagram-viewer" v-loading="isLoading">
     <div ref="canvasEl" class="sf-diagram-viewer__canvas" />
     <el-empty

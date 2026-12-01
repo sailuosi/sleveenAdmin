@@ -74,24 +74,14 @@
     >
       <el-form label-width="96px">
         <el-form-item label="代理人" required>
-          <el-select
-            v-model="form.agentId"
-            filterable
-            remote
-            clearable
-            placeholder="搜索用户"
-            style="width: 100%"
-            :remote-method="searchUsers"
-            :loading="userLoading"
-            @change="onAgentPick"
-          >
-            <el-option
-              v-for="u in userOptions"
-              :key="u.UserId"
-              :label="`${u.UserName}（${u.UserId}）`"
-              :value="u.UserId"
-            />
-          </el-select>
+          <SailScopePicker
+            v-model="agentPerformers"
+            :multiple="false"
+            variant="box"
+            placeholder="姓名/编号/层级，空格多条件"
+            :seed-users="agentSeed"
+            @update:model-value="onAgentPerformers"
+          />
         </el-form-item>
         <el-form-item label="流程范围">
           <el-select
@@ -132,13 +122,13 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import formcard from '@/ui/panels/formcard.vue';
 import flexpan from '@/ui/common/flexpan.vue';
 import vclist from '@/ui/common/vclist/vclist.vue';
 import vccol from '@/ui/common/vclist/vccol.vue';
-import { loadHostCandidateUsers } from '@sail/adapters/hostUsers';
+import SailScopePicker from '@sail/components/runtime/SailScopePicker.vue';
 import { getProcessListSimple } from '@sail/api/process';
 import {
   deleteSurrogate,
@@ -151,13 +141,12 @@ defineOptions({ name: 'SailSurrogatePage' });
 
 const loading = ref(false);
 const saving = ref(false);
-const userLoading = ref(false);
 const mlist = ref([]);
 const total = ref(0);
 const filterEnabled = ref(null);
 const queryParams = ref({ pageSize: 20, pageNum: 1 });
 const editVisible = ref(false);
-const userOptions = ref([]);
+const agentPerformers = ref([]);
 const processOptions = ref([]);
 const processNameMap = ref({});
 
@@ -169,6 +158,18 @@ const form = reactive({
   enabled: 1,
   range: null
 });
+
+const agentSeed = computed(() =>
+  form.agentId
+    ? [{ UserId: form.agentId, UserName: form.agentName || form.agentId, Account: form.agentId }]
+    : []
+);
+
+function onAgentPerformers(list) {
+  const p = Array.isArray(list) ? list[0] : null;
+  form.agentId = p?.UserId || '';
+  form.agentName = p?.UserName || form.agentId;
+}
 
 function processLabel(pid) {
   if (!pid) return '全部流程';
@@ -222,20 +223,6 @@ async function loadProcesses() {
   }
 }
 
-async function searchUsers(keyword) {
-  userLoading.value = true;
-  try {
-    userOptions.value = await loadHostCandidateUsers(keyword, 50);
-  } finally {
-    userLoading.value = false;
-  }
-}
-
-function onAgentPick(uid) {
-  const u = userOptions.value.find(x => x.UserId === uid);
-  form.agentName = u?.UserName || uid || '';
-}
-
 function openEdit(row) {
   if (row) {
     form.id = row.id || row.Id || '';
@@ -246,9 +233,9 @@ function openEdit(row) {
     const s = row.startAt || row.StartAt;
     const e = row.endAt || row.EndAt;
     form.range = s || e ? [s ? new Date(s) : null, e ? new Date(e) : null] : null;
-    if (form.agentId) {
-      userOptions.value = [{ UserId: form.agentId, UserName: form.agentName, Account: form.agentId }];
-    }
+    agentPerformers.value = form.agentId
+      ? [{ UserId: form.agentId, UserName: form.agentName || form.agentId }]
+      : [];
   } else {
     form.id = '';
     form.agentId = '';
@@ -256,9 +243,9 @@ function openEdit(row) {
     form.processId = '';
     form.enabled = 1;
     form.range = null;
+    agentPerformers.value = [];
   }
   editVisible.value = true;
-  if (!userOptions.value.length) searchUsers('');
 }
 
 async function onSave() {

@@ -1,7 +1,15 @@
 <template>
   <div class="sail-org-filter">
-    <el-input v-model="filterText" clearable placeholder="筛选组织" size="small" class="sail-org-filter__input" />
+    <el-input
+      v-if="useScopedTree"
+      v-model="filterText"
+      clearable
+      placeholder="筛选组织"
+      size="small"
+      class="sail-org-filter__input"
+    />
     <el-tree
+      v-if="useScopedTree"
       ref="treeRef"
       class="sail-org-filter__tree"
       :data="treeData"
@@ -12,11 +20,18 @@
       default-expand-all
       @node-click="onClick"
     />
+    <hrtree
+      v-else
+      ref="hrTreeRef"
+      class="sail-org-filter__tree"
+      @nodeclick="onHrNodeClick"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import hrtree from '@s/views/org/hrtree.vue';
 
 defineOptions({ name: 'SailOrgFilterTree' });
 
@@ -30,6 +45,9 @@ const emit = defineEmits<{ select: [unitId: string | null] }>();
 
 const filterText = ref('');
 const treeRef = ref();
+const hrTreeRef = ref();
+
+const useScopedTree = computed(() => (props.orgs || []).some((o) => !!o?.id));
 
 const treeData = computed(() => buildTree(props.orgs || []));
 
@@ -44,6 +62,11 @@ function filterNode(value: string, data: { label?: string }) {
 
 function onClick(data: { id?: string }) {
   emit('select', data?.id ? String(data.id) : null);
+}
+
+function onHrNodeClick(tar: any) {
+  const id = String(tar?.HR_OrganizeOID || tar?.UCML_OrganizeOID || '').trim();
+  emit('select', id || null);
 }
 
 /** 扁平 → 树；无父或父不在集合内的为根（与后端种子清 Parent 一致） */
@@ -70,7 +93,9 @@ function buildTree(list: OrgFlat[]) {
 
 defineExpose({
   clear() {
-    treeRef.value?.setCurrentKey?.(null);
+    if (useScopedTree.value) {
+      treeRef.value?.setCurrentKey?.(null);
+    }
     emit('select', null);
   }
 });

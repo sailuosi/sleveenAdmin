@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-mention-ta" :class="{ 'is-focused': focused }">
     <div
       ref="backdropRef"

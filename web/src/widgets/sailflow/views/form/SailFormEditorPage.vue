@@ -47,7 +47,12 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { NextLoading } from '/@/utils/loading';
 import { getForm, saveForm } from '@sail/api/form';
-import { encodeConf, encodeFields, setConfAndFields } from '@sail/utils/formCreate';
+import {
+  encodeConf,
+  encodeFields,
+  resolveDesignerApi,
+  setConfAndFieldsWhenReady
+} from '@sail/utils/formCreate';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 import ResourceScopeFields from '@sail/components/ResourceScopeFields.vue';
 
@@ -123,10 +128,11 @@ async function load() {
     meta.AuthCode = '';
     await nextTick();
     try {
-      designer.value?.setOption?.({});
-      designer.value?.setRule?.([]);
+      await setConfAndFieldsWhenReady(designer, '{}', '[]');
     } catch {
-      /* ignore */
+      const api = resolveDesignerApi(designer);
+      api?.setOption?.({});
+      api?.setRule?.([]);
     }
     return;
   }
@@ -146,7 +152,7 @@ async function load() {
     meta.AuthId = String(pickField(entity, 'AuthId', 'authId') || '');
     meta.AuthCode = String(pickField(entity, 'AuthCode', 'authCode') || '');
     await nextTick();
-    setConfAndFields(
+    await setConfAndFieldsWhenReady(
       designer,
       String(pickField(entity, 'Conf', 'conf') || '{}'),
       String(pickField(entity, 'FieldsJson', 'fieldsJson') || '[]')

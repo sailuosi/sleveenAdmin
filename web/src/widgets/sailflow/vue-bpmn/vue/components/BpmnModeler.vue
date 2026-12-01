@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import {
   addBendpoint,
   alignElements,
@@ -36,6 +36,7 @@ import {
   selectAllIds,
   snapAlignAxis,
   spaceFromDrag,
+  syncViewportSize,
   zoomViewbox,
   type AlignMode,
   type Bounds,
@@ -94,7 +95,34 @@ const overlays = ref<Record<string, { html: string; position: { top?: number; ri
 const canvasRef = ref<{
   worldToHost: (x: number, y: number) => Point;
   getClientSize?: () => { width: number; height: number };
+  svgRef?: { value?: SVGSVGElement | null };
 } | null>(null);
+const canvasHostRef = ref<HTMLElement | null>(null);
+
+const MIN_VIEWPORT = 40;
+const ZOOM_FIT_RETRIES = 12;
+let zoomFitRaf = 0;
+let resizeObserver: ResizeObserver | null = null;
+/** 是否已用真实客户区成功 fit 过（首次有效尺寸再补一次） */
+let hasFittedWithRealViewport = false;
+
+function readClientSize(): { width: number; height: number } {
+  const fromCanvas = canvasRef.value?.getClientSize?.();
+  if (fromCanvas && fromCanvas.width >= MIN_VIEWPORT && fromCanvas.height >= MIN_VIEWPORT) {
+    return fromCanvas;
+  }
+  const host = canvasHostRef.value;
+  if (host) {
+    const w = host.clientWidth || host.getBoundingClientRect().width || 0;
+    const h = host.clientHeight || host.getBoundingClientRect().height || 0;
+    if (w >= MIN_VIEWPORT && h >= MIN_VIEWPORT) return { width: w, height: h };
+  }
+  return { width: 0, height: 0 };
+}
+
+function isValidViewport(size: { width: number; height: number }) {
+  return size.width >= MIN_VIEWPORT && size.height >= MIN_VIEWPORT;
+}
 
 function mapPoint(x: number, y: number): Point {
   return canvasRef.value?.worldToHost(x, y) ?? { x, y };
@@ -203,6 +231,7 @@ async function importXML(xml: string) {
     connectSourceId.value = null;
     replaceOpen.value = false;
     editingId.value = null;
+    hasFittedWithRealViewport = false;
     emit('import.done');
     return { warnings: result.warnings };
   } catch (err) {
@@ -227,6 +256,8 @@ function createDiagram() {
   connectSourceId.value = null;
   replaceOpen.value = false;
   editingId.value = null;
+  hasFittedWithRealViewport = false;
+  zoomFit();
 }
 
 function select(id: string, additive: boolean) {
@@ -394,13 +425,44 @@ function zoom(delta: number) {
   store.replaceState(zoomViewbox(store.getState(), delta));
 }
 
-function zoomFit() {
-  const size = canvasRef.value?.getClientSize?.();
-  const viewport =
-    size && size.width >= 40 && size.height >= 40
-      ? { width: size.width, height: size.height }
-      : undefined;
-  store.replaceState(fitViewport(store.getState(), { viewport, padding: 48, maxScale: 1 }));
+function applyZoomFit(viewport: { width: number; height: number }) {
+  store.replaceState(
+    fitViewport(store.getState(), { viewport, padding: 48, maxScale: 1 }),
+  );
+  hasFittedWithRealViewport = true;
+}
+
+/** 对齐 bpmn-js：客户区未就绪时 rAF 重试，避免回退 1000×600 后被 SVG 拉伸放大 */
+function zoomFit(retries = ZOOM_FIT_RETRIES) {
+  if (zoomFitRaf) {
+    cancelAnimationFrame(zoomFitRaf);
+    zoomFitRaf = 0;
+  }
+  const size = readClientSize();
+  if (isValidViewport(size)) {
+    applyZoomFit(size);
+    return;
+  }
+  if (retries <= 0) {
+    // 仍无真实尺寸：不要用默认 1000×600 fit（会拉伸）；等 ResizeObserver
+    return;
+  }
+  zoomFitRaf = requestAnimationFrame(() => {
+    zoomFitRaf = 0;
+    zoomFit(retries - 1);
+  });
+}
+
+function syncCanvasViewportSize(thenFitIfNeeded = false) {
+  const size = readClientSize();
+  if (!isValidViewport(size)) return;
+  const next = syncViewportSize(store.getState(), size);
+  if (next !== store.getState()) {
+    store.replaceState(next);
+  }
+  if (thenFitIfNeeded && !hasFittedWithRealViewport) {
+    applyZoomFit(size);
+  }
 }
 
 function alignSelection(mode: AlignMode) {
@@ -631,10 +693,32 @@ function replaceElement(id: string, target: string) {
   store.commandStack.execute(createReplaceElementCommand({ id, target }), commandCtx());
 }
 
+function bindCanvasResizeObserver() {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  const host = canvasHostRef.value;
+  if (!host || typeof ResizeObserver === 'undefined') return;
+  resizeObserver = new ResizeObserver(() => {
+    syncCanvasViewportSize(true);
+  });
+  resizeObserver.observe(host);
+}
+
 onMounted(async () => {
+  await nextTick();
+  bindCanvasResizeObserver();
   if (props.xml) {
     await importXML(props.xml);
   }
+});
+
+onBeforeUnmount(() => {
+  if (zoomFitRaf) {
+    cancelAnimationFrame(zoomFitRaf);
+    zoomFitRaf = 0;
+  }
+  resizeObserver?.disconnect();
+  resizeObserver = null;
 });
 
 defineExpose({
@@ -678,7 +762,13 @@ defineExpose({
 </script>
 
 <template>
-  <div class="vb-modeler" :class="{ 'is-readonly': readonly }">
+  <div
+    class="vb-modeler"
+    :class="{
+      'is-readonly': readonly,
+      'is-no-properties': readonly || !showPropertiesPanel
+    }"
+  >
     <BpmnPalette
       v-if="!readonly"
       :active-tool="state.activeTool"
@@ -686,7 +776,7 @@ defineExpose({
       @tool="onTool"
       @create="onCreate"
     />
-    <div class="vb-canvas-host">
+    <div ref="canvasHostRef" class="vb-canvas-host">
       <BpmnCanvas
         ref="canvasRef"
         :state="state"

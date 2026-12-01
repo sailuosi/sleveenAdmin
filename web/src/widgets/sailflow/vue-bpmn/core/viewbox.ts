@@ -117,3 +117,36 @@ export function fitViewport(
     },
   };
 }
+
+/**
+ * 把 viewbox.width/height 同步为当前画布 CSS 客户区，保持世界中心与 scale。
+ * 用于 ResizeObserver：避免基准仍是 1000×600 而 SVG 实际更大导致内容被拉伸放大。
+ */
+export function syncViewportSize(
+  state: DiagramSnapshot,
+  viewport: { width: number; height: number },
+): DiagramSnapshot {
+  const vpW = Math.max(1, viewport.width);
+  const vpH = Math.max(1, viewport.height);
+  const v = state.viewbox;
+  if (Math.abs(v.width - vpW) < 0.5 && Math.abs(v.height - vpH) < 0.5) {
+    return state;
+  }
+  const scale = Math.max(0.2, Math.min(4, v.scale || 1));
+  const oldWorldW = v.width / scale;
+  const oldWorldH = v.height / scale;
+  const cx = v.x + oldWorldW / 2;
+  const cy = v.y + oldWorldH / 2;
+  const worldW = vpW / scale;
+  const worldH = vpH / scale;
+  return {
+    ...state,
+    viewbox: {
+      x: cx - worldW / 2,
+      y: cy - worldH / 2,
+      width: vpW,
+      height: vpH,
+      scale,
+    },
+  };
+}

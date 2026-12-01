@@ -34,7 +34,8 @@ const checks = [
   ['extensionElements', xml.includes('extensionElements')],
   ['AssigneeResolve', xml.includes('AssigneeResolve')],
   ['LeaveJudge', xml.includes('LeaveJudge')],
-  ['ApproverPick', xml.includes('ApproverPick')],
+  ['selectModel', xml.includes('selectModel')],
+  ['Pick', xml.includes('Pick')],
 ];
 
 let failed = 0;

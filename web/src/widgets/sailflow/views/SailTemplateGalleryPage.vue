@@ -73,10 +73,23 @@
       </p>
     </main>
 
-    <el-dialog v-model="copyVisible" title="创建单位流程草稿" width="420px">
+    <el-dialog v-model="copyVisible" title="创建单位流程草稿" width="460px">
       <el-form label-width="100px">
-        <el-form-item label="目标单位Id" required>
-          <el-input v-model="copyUnitId" placeholder="SysOrg / 人力单位 Id" />
+        <el-form-item label="目标单位" required>
+          <el-select
+            v-model="copyUnitId"
+            filterable
+            clearable
+            placeholder="选择单位"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="u in unitOptions"
+              :key="u.id"
+              :label="u.label"
+              :value="u.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="流程名称">
           <el-input v-model="copyName" />
@@ -92,15 +105,16 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import formcard from '@/ui/panels/formcard.vue';
 import { createProcessByTemplate, getProcessListSimple } from '@sail/api/process';
-import { copyProcessToUnit } from '@sail/api/unitScope';
+import { copyProcessToUnit, getUnitScopeContext } from '@sail/api/unitScope';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 
 defineOptions({ name: 'SailTemplateGalleryPage' });
 
+const route = useRoute();
 const router = useRouter();
 const tab = ref<'catalog' | 'std' | 'biz'>('catalog');
 const creating = ref(false);
@@ -111,6 +125,24 @@ const copying = ref(false);
 const copyUnitId = ref('');
 const copyName = ref('');
 const copySource = ref<Record<string, unknown> | null>(null);
+const unitOptions = ref<Array<{ id: string; label: string }>>([]);
+
+async function loadUnitOptions() {
+  try {
+    const raw = await getUnitScopeContext();
+    const data = unpackSailResult(raw);
+    const entity = (pickField(data, 'Entity', 'entity') || data) as Record<string, unknown>;
+    const orgs = (pickField(entity, 'orgs', 'units') || []) as Array<Record<string, unknown>>;
+    unitOptions.value = (orgs || [])
+      .map((o) => ({
+        id: String(o.id ?? o.Id ?? ''),
+        label: String(o.label ?? o.name ?? o.Name ?? o.id ?? '')
+      }))
+      .filter((o) => o.id);
+  } catch {
+    unitOptions.value = [];
+  }
+}
 
 const STD_TEMPLATES = [
   { name: 'Blank', label: '空白' },
@@ -171,7 +203,7 @@ function openCopy(row: Record<string, unknown>) {
 
 async function doCopy() {
   if (!copySource.value || !copyUnitId.value.trim()) {
-    ElMessage.warning('请填写目标单位 Id');
+    ElMessage.warning('请选择目标单位');
     return;
   }
   copying.value = true;
@@ -232,8 +264,21 @@ async function pick(templateName: string) {
   }
 }
 
-onMounted(() => {
-  loadCatalog();
+onMounted(async () => {
+  await Promise.all([loadCatalog(), loadUnitOptions()]);
+  const copyFrom = String(route.query.copyFrom || '').trim();
+  if (copyFrom) {
+    const ver = String(route.query.version || '1');
+    const hit =
+      catalog.value.find(
+        (r) => String(r.ProcessId || r.processId || '') === copyFrom
+      ) || {
+        ProcessId: copyFrom,
+        Version: ver,
+        ProcessName: '公共流程'
+      };
+    openCopy(hit);
+  }
 });
 </script>
 

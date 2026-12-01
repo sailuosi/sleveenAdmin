@@ -18,6 +18,7 @@
       :edit-version="editVersion"
       @close="visible = false"
       @saved="emit('saved')"
+      @deleted="onDeleted"
     />
   </el-dialog>
 </template>
@@ -29,7 +30,7 @@ import SailProcessEditPage from '@sail/views/model/form/SailProcessEditPage.vue'
 
 defineOptions({ name: 'SailProcessEditDialog' });
 
-const emit = defineEmits<{ saved: [] }>();
+const emit = defineEmits<{ saved: []; deleted: [] }>();
 
 type EditType = 'create' | 'update' | 'copy';
 
@@ -66,6 +67,11 @@ function onClosed() {
   editProcessId.value = '';
   editVersion.value = '1';
   pageKey.value = '';
+}
+
+function onDeleted() {
+  visible.value = false;
+  emit('deleted');
 }
 
 defineExpose({ open });

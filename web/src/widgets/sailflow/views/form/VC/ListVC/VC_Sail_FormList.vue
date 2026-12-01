@@ -45,21 +45,21 @@
                         <span class="sf-form-icon">📄</span>
                     </template>
                 </vccol>
-                <vccol field="FormName" caption="名称" min-width="160px" type="text">
+                <vccol field="FormName" caption="名称" min-width="160px" type="text" align="left" headerAlign="left">
                     <template #default="cellp">{{ field(cellp.row, 'FormName', 'formName') }}</template>
                 </vccol>
-                <vccol field="FormCode" caption="编码" min-width="120px" type="text">
+                <vccol field="FormCode" caption="编码" min-width="120px" type="text" align="left" headerAlign="left">
                     <template #default="cellp">{{ field(cellp.row, 'FormCode', 'formCode') }}</template>
                 </vccol>
                 <vccol field="AuthType" caption="归属" width="100px" type="text" align="center" headerAlign="center">
                     <template #default="cellp">{{ field(cellp.row, 'AuthType', 'authType') || '待分配' }}</template>
                 </vccol>
-                <vccol field="CreatorName" caption="创建人" width="110px" type="text">
+                <vccol field="CreatorName" caption="创建人" width="110px" type="text" align="left" headerAlign="left">
                     <template #default="cellp">
                         {{ field(cellp.row, 'CreatorName', 'creatorName') || field(cellp.row, 'Creator', 'creator') || '—' }}
                     </template>
                 </vccol>
-                <vccol field="Version" caption="版本" width="80px" type="text">
+                <vccol field="Version" caption="版本" width="80px" type="text" align="center" headerAlign="center">
                     <template #default="cellp">{{ field(cellp.row, 'Version', 'version') || '1' }}</template>
                 </vccol>
             </vclist>

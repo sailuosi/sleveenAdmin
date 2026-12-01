@@ -7,6 +7,8 @@ export type ProcessEditFormModel = {
   category?: string;
   icon: string;
   description: string;
+  /** 流程说明（富文本 HTML） */
+  instructionHtml: string;
   visible: boolean;
   startUserType: number;
   startUserIds: string[];
@@ -45,7 +47,7 @@ export type ProcessEditFormModel = {
   printTemplateSetting: { enable: boolean; template: string };
   /** 流程级退回覆盖；空=节点 NodePolicy 优先 */
   sendBackTarget: '' | 'Prev' | 'Starter' | 'History';
-  resubmitMode: '' | 'ForwardNormal' | 'ReturnToSender';
+  resubmitMode: '' | 'ForwardNormal' | 'ReturnToSender' | 'UserChoose';
 };
 
 export type HttpTriggerSetting = {
@@ -66,6 +68,7 @@ export function createEmptyProcessEditForm(): ProcessEditFormModel {
     category: undefined,
     icon: '',
     description: '',
+    instructionHtml: '',
     visible: true,
     startUserType: 0,
     startUserIds: [],
@@ -172,5 +175,7 @@ export function applyExtraJson(model: ProcessEditFormModel, extraJson: unknown) 
     sbt === 'Prev' || sbt === 'Starter' || sbt === 'History' ? sbt : '';
   const rsm = String(extra.resubmitMode || '').trim();
   model.resubmitMode =
-    rsm === 'ForwardNormal' || rsm === 'ReturnToSender' ? rsm : '';
+    rsm === 'ForwardNormal' || rsm === 'ReturnToSender' || rsm === 'UserChoose'
+      ? rsm
+      : '';
 }

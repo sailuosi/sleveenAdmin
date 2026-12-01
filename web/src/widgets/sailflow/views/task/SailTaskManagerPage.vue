@@ -41,11 +41,26 @@
               <el-link type="primary" @click="goDetail(row)">查看</el-link>
             </template>
           </vccol>
-          <vccol field="appName" caption="应用" min-width="140px" type="text" />
-          <vccol field="activityName" caption="节点" min-width="120px" type="text" />
-          <vccol field="signName" caption="办理人" width="120px" type="text" />
-          <vccol field="appInstanceId" caption="业务单号" min-width="140px" type="text" />
-          <vccol field="createdDateTime" caption="到达时间" width="168px" type="datetime" />
+          <vccol field="Title" caption="应用" min-width="140px" type="text" align="left" headerAlign="left">
+            <template #default="{ row }">
+              {{ row?.Title || row?.ProcessName || row?.BizChannel || '-' }}
+            </template>
+          </vccol>
+          <vccol field="ActivityName" caption="节点" min-width="120px" type="text" align="left" headerAlign="left" />
+          <vccol field="SignDisplayName" caption="办理人" width="130px" type="text" disabled align="left" headerAlign="left">
+            <template #default="{ row }">
+              <div>{{ assigneeName(row) }}</div>
+              <div v-if="assigneeDept(row)" class="sf-person-dept">{{ assigneeDept(row) }}</div>
+            </template>
+          </vccol>
+          <vccol field="StarterDisplayName" caption="发起人" width="120px" type="text" disabled align="left" headerAlign="left">
+            <template #default="{ row }">
+              <div>{{ starterName(row) }}</div>
+              <div v-if="starterDept(row)" class="sf-person-dept">{{ starterDept(row) }}</div>
+            </template>
+          </vccol>
+          <vccol field="BizPK" caption="业务单号" min-width="140px" type="text" align="left" headerAlign="left" />
+          <vccol field="ActiveAt" caption="到达时间" width="168px" type="datetime" align="left" headerAlign="left" />
         </vclist>
       </template>
     </flexpan>
@@ -60,8 +75,22 @@ import flexpan from '@/ui/common/flexpan.vue';
 import vclist from '@/ui/common/vclist/vclist.vue';
 import vccol from '@/ui/common/vclist/vccol.vue';
 import { querySailTodoList } from '@sail/api/workbench';
+import { personDept, personName } from '@sail/utils/personDisplay';
 
 defineOptions({ name: 'SailTaskManagerPage' });
+
+function assigneeName(row) {
+  return personName(row, 'SignDisplayName', 'SignName');
+}
+function assigneeDept(row) {
+  return personDept(row, 'SignDeptName');
+}
+function starterName(row) {
+  return personName(row, 'StarterDisplayName', 'CreatedUserName');
+}
+function starterDept(row) {
+  return personDept(row, 'StarterDeptName');
+}
 
 const router = useRouter();
 const loading = ref(false);
@@ -79,8 +108,8 @@ const getlist = () => {
     mine: false
   })
     .then(res => {
-      mlist.value = res?.records || res?.Records || res?.Items || [];
-      total.value = res?.total ?? res?.Total ?? 0;
+      mlist.value = res?.Records || res?.records || res?.Items || [];
+      total.value = res?.Total ?? res?.total ?? 0;
     })
     .catch(err => {
       mlist.value = [];
@@ -101,8 +130,8 @@ function goDetail(row) {
   router.push({
     path: '/sail/process-detail',
     query: {
-      taskId: String(row?.taskId ?? row?.TaskId ?? row?.id ?? row?.Id ?? ''),
-      processInstanceId: String(row?.processInstanceId || row?.ProcessInstanceId || '')
+      taskId: String(row?.TaskId || row?.Id || ''),
+      processInstanceId: String(row?.ProcessInstanceId || '')
     }
   });
 }
@@ -111,6 +140,11 @@ onMounted(getlist);
 </script>
 
 <style scoped>
+.sf-person-dept {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.2;
+}
 .sf-formcard-toolbar {
   display: flex;
   gap: 8px;

@@ -63,6 +63,7 @@ declare module "@elegant-router/types" {
     "_widgets_sailflow_views_demo_SailLeavePage": "/widgets/sailflow/views/demo/SailLeavePage";
     "_widgets_sailflow_views_form_Page_Biz_Sail_FormList": "/widgets/sailflow/views/form/Page/Biz_Sail_FormList";
     "_widgets_sailflow_views_form_SailFormEditorPage": "/widgets/sailflow/views/form/SailFormEditorPage";
+    "_widgets_sailflow_views_form_SailFormListPage": "/widgets/sailflow/views/form/SailFormListPage";
     "_widgets_sailflow_views_model_form_SailProcessEditPage": "/widgets/sailflow/views/model/form/SailProcessEditPage";
     "_widgets_sailflow_views_ops_SailCategoryPage": "/widgets/sailflow/views/ops/SailCategoryPage";
     "_widgets_sailflow_views_ops_SailOutboxPage": "/widgets/sailflow/views/ops/SailOutboxPage";
@@ -71,6 +72,7 @@ declare module "@elegant-router/types" {
     "_widgets_sailflow_views_process_Page_Biz_Sail_ProcessList": "/widgets/sailflow/views/process/Page/Biz_Sail_ProcessList";
     "_widgets_sailflow_views_process_SailProcessCreatePage": "/widgets/sailflow/views/process/SailProcessCreatePage";
     "_widgets_sailflow_views_process_SailProcessDetailPage": "/widgets/sailflow/views/process/SailProcessDetailPage";
+    "_widgets_sailflow_views_process_SailProcessListPage": "/widgets/sailflow/views/process/SailProcessListPage";
     "_widgets_sailflow_views_process_SailProcessManagerPage": "/widgets/sailflow/views/process/SailProcessManagerPage";
     "_widgets_sailflow_views_process_SailProcessMyPage": "/widgets/sailflow/views/process/SailProcessMyPage";
     "_widgets_sailflow_views_process_SailProcessStartHubPage": "/widgets/sailflow/views/process/SailProcessStartHubPage";

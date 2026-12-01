@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <formcard title="流程实例管理" width="" flex stretch>
     <template #toolbar>
       <div class="sf-formcard-toolbar">
@@ -138,9 +138,7 @@ const opsVisible = ref(false);
 const opsProcessInstanceId = ref('');
 
 function rowId(row) {
-  // 列表 Enrich 后多为 PascalCase；若经 camelCase 序列化则用 pickField 兜底
-  const id = pickField(row, 'ProcessInstanceId', 'processInstanceId', 'Id', 'id');
-  return String(id || '').trim();
+  return String(row?.ProcessInstanceId || row?.Id || '');
 }
 
 function canForceEnd(row) {

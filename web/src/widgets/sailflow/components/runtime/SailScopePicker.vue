@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-scope-picker">
     <el-alert
       v-if="kind === 'error'"

@@ -95,3 +95,23 @@ onBeforeUnmount(() => {
   designerEvents.off('transitionconfig:open', open);
 });
 </script>
+
+<style>
+/* append-to-body：需非 scoped 才能命中弹层 */
+.sf-transition-config-dialog.el-dialog {
+  overflow: hidden;
+}
+.sf-transition-config-dialog .el-dialog__header {
+  margin-right: 0;
+  padding: 14px 16px 10px;
+}
+.sf-transition-config-dialog .el-dialog__body {
+  padding: 0 12px 8px;
+  background: #eef2f6;
+}
+.sf-transition-config-dialog .el-dialog__footer {
+  padding: 10px 16px 14px;
+  background: #fff;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+</style>

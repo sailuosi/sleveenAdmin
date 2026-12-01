@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-sel-perf" :class="{ 'sf-sel-perf--groups': enableGroups }">
     <div class="sf-sel-perf__head">
       <span class="sf-sel-perf__title">已选办理人（{{ modelValue.length }}）</span>

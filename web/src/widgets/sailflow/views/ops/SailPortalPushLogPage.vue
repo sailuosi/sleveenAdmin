@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <formcard title="门户推送日志" width="" flex stretch>
     <template #toolbar>
       <div class="sf-formcard-toolbar">

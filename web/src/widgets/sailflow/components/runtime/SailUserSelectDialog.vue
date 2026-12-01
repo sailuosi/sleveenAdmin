@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-user-select" :class="{ 'sf-user-select--box': variant === 'box' }">
     <template v-if="variant === 'box'">
       <div class="sf-user-select__box-row">

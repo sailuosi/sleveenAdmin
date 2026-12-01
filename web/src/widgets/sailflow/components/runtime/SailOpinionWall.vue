@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div v-if="enabled && groups.length" class="sf-opinion-wall">
     <div class="sf-opinion-wall__head">
       <span>批示意见</span>

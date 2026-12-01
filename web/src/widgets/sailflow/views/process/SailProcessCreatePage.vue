@@ -81,27 +81,43 @@
 
         <el-form label-width="100px" @submit.prevent>
           <template v-if="nextNodes.length">
-            <el-form-item label="下一节点">
-              <el-radio-group v-model="nextActivityId">
-                <el-radio v-for="n in nextNodes" :key="nodeId(n)" :value="nodeId(n)">
-                  {{ nodeName(n) }}
-                </el-radio>
-              </el-radio-group>
+            <el-form-item label="后继活动" required>
+              <div class="sf-create-succ">
+                <div
+                  v-for="n in nextNodes"
+                  :key="nodeId(n)"
+                  class="sf-create-succ__block"
+                >
+                  <el-checkbox
+                    :model-value="nextActivityId === nodeId(n)"
+                    @change="(v: string | number | boolean) => setNextNode(nodeId(n), !!v)"
+                  >
+                    <span
+                      class="sf-create-succ__name"
+                      :class="{ 'is-on': nextActivityId === nodeId(n) }"
+                    >
+                      {{ nodeName(n) }}
+                    </span>
+                  </el-checkbox>
+                  <div
+                    v-if="nextActivityId === nodeId(n)"
+                    class="sf-create-succ__pick"
+                  >
+                    <SailScopePicker
+                      v-model="nextPerformers"
+                      variant="box"
+                      :required="needsManualPick"
+                      :scope-type="nextScope.scopeType"
+                      :scope-params="nextScope.scopeParams"
+                      :seed-users="nextScope.seedUsers"
+                      :context="startScopeContext"
+                      :target-activity-id="nextActivityId"
+                    />
+                  </div>
+                </div>
+              </div>
             </el-form-item>
-            <el-form-item v-if="nextActivityId" label="下一办理人" :required="needsManualPick">
-              <SailCandidatePicker
-                v-model="nextUserIds"
-                :required="needsManualPick"
-                :selector-type="selectedSelectorType"
-                :selector-params="selectedSelectorParams"
-                :candidate-mode="selectedCandidateMode"
-                :inline-users="roleTreeUsers"
-                :candidate-filter="selectedCandidateFilter"
-                :query-context="candidateQueryContext"
-                @users-change="onPickerUsers"
-              />
-            </el-form-item>
-            <el-form-item v-if="nextUserIds.length" label="组别/身份">
+            <el-form-item v-if="nextPerformers.length" label="组别/身份">
               <div class="sf-create-group-row">
                 <el-input v-model="nextGroupId" clearable placeholder="GroupId" />
                 <el-select v-model="nextGroupRole" clearable placeholder="GroupRole" style="width: 160px">
@@ -114,7 +130,7 @@
                 </el-select>
               </div>
             </el-form-item>
-            <el-form-item v-if="nextUserIds.length" label="单位 Unit*">
+            <el-form-item v-if="nextPerformers.length" label="单位 Unit*">
               <div class="sf-create-group-row">
                 <el-input v-model="nextUnitId" clearable placeholder="UnitId" />
                 <el-input v-model="nextUnitCode" clearable placeholder="UnitCode" />
@@ -135,6 +151,30 @@
             :process-id="String(pickField(selected, 'ProcessId', 'processId') || '')"
             :version="String(pickField(selected, 'Version', 'version') || '1')"
           />
+          <el-form-item label="办理缓急">
+            <el-select v-model="startHurry" style="width: 160px" placeholder="无">
+              <el-option v-for="o in HURRY_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="提醒方式">
+            <el-select v-model="startRemindWays" multiple clearable style="width: 100%" placeholder="可选">
+              <el-option
+                v-for="o in REMIND_WAY_OPTIONS"
+                :key="o.value"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="提醒内容">
+            <el-input
+              v-model="startTips"
+              maxlength="500"
+              show-word-limit
+              clearable
+              placeholder="下一办理人打开待办时可见"
+            />
+          </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="submitting" :disabled="!selected" @click="submit">
               提交发起
@@ -148,7 +188,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import formcard from '@/ui/panels/formcard.vue';
 import { getProcessListSimple } from '@sail/api/process';
@@ -159,12 +199,24 @@ import { resolveStartDefinition } from '@sail/api/unitScope';
 import { useSailCurrentUser } from '@sail/adapters/currentUser';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 import { formValuesToConditions } from '@sail/utils/formCreate';
+import {
+  HURRY_OPTIONS,
+  REMIND_WAY_KEY,
+  REMIND_WAY_OPTIONS,
+  mergeRowPara
+} from '@sail/utils/rowPara';
 import SailFormRender from '@sail/components/runtime/SailFormRender.vue';
-import SailCandidatePicker from '@sail/components/runtime/SailCandidatePicker.vue';
+import SailScopePicker from '@sail/components/runtime/SailScopePicker.vue';
 import SailPreselectPanel from '@sail/components/preselect/SailPreselectPanel.vue';
+import {
+  applyGroupUnitToPerformers,
+  type SailPerformer
+} from '@sail/types/performer';
+import { resolveNextNodeScope } from '@sail/utils/nextNodeScope';
 
 defineOptions({ name: 'SailProcessCreatePage' });
 
+const route = useRoute();
 const router = useRouter();
 const { userId, userName } = useSailCurrentUser();
 const loadingList = ref(false);
@@ -180,6 +232,9 @@ const selected = ref<Record<string, unknown> | null>(null);
 const preselectRef = ref<InstanceType<typeof SailPreselectPanel> | null>(null);
 const appName = ref('');
 const appInstanceId = ref('');
+const startHurry = ref(0);
+const startTips = ref('');
+const startRemindWays = ref<string[]>([]);
 const selectedFormId = ref('');
 const formConf = ref('');
 const formFieldsJson = ref('');
@@ -188,7 +243,7 @@ const formValues = ref<Record<string, unknown>>({});
 const formRef = ref<InstanceType<typeof SailFormRender> | null>(null);
 const nextNodes = ref<Record<string, unknown>[]>([]);
 const nextActivityId = ref('');
-const nextUserIds = ref<string[]>([]);
+const nextPerformers = ref<SailPerformer[]>([]);
 const nextGroupId = ref('');
 const nextGroupRole = ref('');
 const nextUnitId = ref('');
@@ -198,11 +253,21 @@ const startUnitId = ref('');
 const startUnitCode = ref('');
 const startUnitName = ref('');
 const groupRoleOptions = ['Organizer', 'Leader', 'DeputyLeader', 'Member'] as const;
-const pickerUsers = ref<Record<string, unknown>[]>([]);
 
 const selectedNextNode = computed(() =>
   nextNodes.value.find(n => nodeId(n) === nextActivityId.value)
 );
+const nextScope = computed(() =>
+  resolveNextNodeScope(selectedNextNode.value as Record<string, unknown> | undefined)
+);
+const startScopeContext = computed(() => {
+  if (!selected.value) return {};
+  return {
+    processId: String(pickField(selected.value, 'ProcessId', 'processId') || ''),
+    version: String(pickField(selected.value, 'Version', 'version') || '1'),
+    activityId: nextActivityId.value
+  };
+});
 /** 接口预载 Users（≤100 / bound） */
 const roleTreeUsers = computed(() => {
   const n = selectedNextNode.value;
@@ -213,36 +278,6 @@ const roleTreeUsers = computed(() => {
 const selectedCandidateMode = computed(() =>
   String(pickField(selectedNextNode.value || {}, 'CandidateMode', 'candidateMode') || '')
 );
-const selectedSelectorType = computed(() =>
-  String(
-    pickField(selectedNextNode.value || {}, 'CandidateSelectorType', 'candidateSelectorType') || ''
-  )
-);
-const selectedSelectorParams = computed(() =>
-  String(
-    pickField(
-      selectedNextNode.value || {},
-      'CandidateSelectorParams',
-      'candidateSelectorParams'
-    ) || ''
-  )
-);
-const selectedCandidateFilter = computed(() => {
-  const n = selectedNextNode.value;
-  if (!n) return null;
-  return (pickField(n, 'CandidateFilter', 'candidateFilter') || null) as {
-    RoleIds?: string[];
-    roleIds?: string[];
-  } | null;
-});
-const candidateQueryContext = computed(() => {
-  if (!selected.value) return null;
-  return {
-    ProcessId: String(pickField(selected.value, 'ProcessId', 'processId') || ''),
-    Version: String(pickField(selected.value, 'Version', 'version') || '1'),
-    ActivityId: nextActivityId.value
-  };
-});
 /** anyselect/search 必须显式选人；无 Mode 时兼容旧接口（Users 空） */
 const needsManualPick = computed(() => {
   if (!nextActivityId.value) return false;
@@ -251,22 +286,27 @@ const needsManualPick = computed(() => {
   if (!m) return roleTreeUsers.value.length === 0;
   return false;
 });
-const candidateUsers = computed(() => {
-  const raw = pickerUsers.value.length ? pickerUsers.value : roleTreeUsers.value;
-  return raw.filter(u => !!userKey(u));
-});
-function onPickerUsers(list: Record<string, unknown>[]) {
-  pickerUsers.value = list || [];
-}
 
 watch(nextActivityId, () => {
-  nextUserIds.value = [];
+  nextPerformers.value = [];
   nextGroupId.value = '';
   nextGroupRole.value = '';
   nextUnitId.value = '';
   nextUnitCode.value = '';
   nextUnitName.value = '';
 });
+
+function setNextNode(id: string, checked: boolean) {
+  if (checked) {
+    nextActivityId.value = id;
+    return;
+  }
+  if (nextNodes.value.length <= 1) {
+    nextActivityId.value = id;
+    return;
+  }
+  if (nextActivityId.value === id) nextActivityId.value = '';
+}
 
 function nodeId(n: Record<string, unknown>) {
   return String(pickField(n, 'ActivityId', 'activityId') || '');
@@ -280,10 +320,6 @@ function userKey(u: Record<string, unknown>) {
     pickField(u, 'Account', 'account', 'UserCode', 'userCode', 'UserId', 'userId', 'Id', 'id') || ''
   );
 }
-function userLabel(u: Record<string, unknown>) {
-  return String(pickField(u, 'UserName', 'userName', 'RealName', 'realName', 'Name', 'name') || userKey(u));
-}
-
 function field(row: Record<string, unknown>, ...keys: string[]) {
   return pickField(row, ...keys) ?? '';
 }
@@ -298,7 +334,7 @@ function procLabel(p: Record<string, unknown>) {
 async function loadNextNodes(processId: string, version: string) {
   nextNodes.value = [];
   nextActivityId.value = '';
-  nextUserIds.value = [];
+  nextPerformers.value = [];
   nextGroupId.value = '';
   nextGroupRole.value = '';
   try {
@@ -336,7 +372,7 @@ async function onSelectProcess() {
   formTitle.value = '';
   nextNodes.value = [];
   nextActivityId.value = '';
-  nextUserIds.value = [];
+  nextPerformers.value = [];
   if (!selected.value) return;
   appName.value = String(
     pickField(selected.value, 'ProcessName', 'processName') ||
@@ -359,8 +395,12 @@ async function onSelectProcess() {
     const formId = String(pickField(meta, 'FormId', 'formId') || '');
     const customPath = String(pickField(meta, 'FormCustomCreatePath', 'formCustomCreatePath') || '');
     if (formType === 20 && customPath) {
-      ElMessage.info(`业务表单路由：${customPath}`);
-      await loadNextNodes(pid, ver);
+      const path = customPath.startsWith('/') ? customPath : `/${customPath}`;
+      ElMessage.success(`跳转业务发起页：${path}`);
+      router.push({
+        path,
+        query: { processId: pid, version: ver, businessType: String(pickField(meta, 'BusinessType', 'businessType') || '') }
+      });
       return;
     }
     if (formId) {
@@ -445,6 +485,20 @@ async function refreshAll() {
   err.value = '';
   try {
     await Promise.all([loadProcesses(), loadForms()]);
+    // 发起大厅深链：仅预选，不改本页其它交互（S1b / D3）
+    const qPid = String(route.query.processId || '').trim();
+    if (qPid) {
+      const qVer = String(route.query.version || '1').trim() || '1';
+      const hit =
+        processes.value.find(p => procKey(p) === `${qPid}@${qVer}`) ||
+        processes.value.find(p => String(pickField(p, 'ProcessId', 'processId')) === qPid);
+      if (hit) {
+        selectedKey.value = procKey(hit);
+        const qUnit = String(route.query.unitId || '').trim();
+        if (qUnit) startUnitId.value = qUnit;
+        await onSelectProcess();
+      }
+    }
   } catch (e: unknown) {
     err.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -469,9 +523,9 @@ async function submit() {
       ElMessage.warning('未能加载下一节点，请刷新后重试');
       return;
     }
-    // R4/R6：ApproverPick 等无角色候选人时必须显式选人（引擎不再默认塞发起人）
-    if (needsManualPick.value && !nextUserIds.value.length) {
-      ElMessage.warning(candidateUsers.value.length ? '请选择下一办理人' : '暂无候选人，无法发起');
+    // R4/R6：selectModel=Pick 等无角色候选人时必须显式选人（引擎不再默认塞发起人）
+    if (needsManualPick.value && !nextPerformers.value.length) {
+      ElMessage.warning('请选择下一办理人');
       return;
     }
     const preselectErr = preselectRef.value?.validate?.() ?? null;
@@ -500,36 +554,35 @@ async function submit() {
       Conditions: conditions,
       StartUnitId: startUnitId.value.trim() || undefined,
       StartUnitCode: startUnitCode.value.trim() || undefined,
-      StartUnitName: startUnitName.value.trim() || undefined
+      StartUnitName: startUnitName.value.trim() || undefined,
+      Hurry: Number(startHurry.value) || 0
     };
-    if (nextActivityId.value && nextUserIds.value.length) {
-      const gid = nextGroupId.value.trim();
-      const role = nextGroupRole.value.trim();
-      const unitId = nextUnitId.value.trim();
-      const unitCode = nextUnitCode.value.trim();
-      const unitName = nextUnitName.value.trim();
+    const tips = startTips.value.trim().slice(0, 500);
+    if (tips) payload.Tips = tips;
+    if (startRemindWays.value.length) {
+      payload.RowPara = mergeRowPara(null, {
+        [REMIND_WAY_KEY]: startRemindWays.value.join(',')
+      });
+    }
+    if (nextActivityId.value && nextPerformers.value.length) {
+      const patched = applyGroupUnitToPerformers(nextPerformers.value, {
+        groupId: nextGroupId.value,
+        groupRole: nextGroupRole.value,
+        unitId: nextUnitId.value,
+        unitCode: nextUnitCode.value,
+        unitName: nextUnitName.value
+      });
       payload.NextActivityPerformers = {
-        [nextActivityId.value]: nextUserIds.value.map(uid => {
-          const u = candidateUsers.value.find(x => userKey(x) === uid);
-          const p: {
-            UserId: string;
-            UserName: string;
-            GroupId?: string;
-            GroupRole?: string;
-            UnitId?: string;
-            UnitCode?: string;
-            UnitName?: string;
-          } = {
-            UserId: uid,
-            UserName: u ? userLabel(u) : uid
-          };
-          if (gid) p.GroupId = gid;
-          if (role) p.GroupRole = role;
-          if (unitId) p.UnitId = unitId;
-          if (unitCode) p.UnitCode = unitCode;
-          if (unitName) p.UnitName = unitName;
-          return p;
-        })
+        [nextActivityId.value]: patched.map(p => ({
+          UserId: p.UserId,
+          UserName: p.UserName || p.UserId,
+          Weight: p.Weight != null && p.Weight > 0 ? p.Weight : 1,
+          ...(p.GroupId ? { GroupId: p.GroupId } : {}),
+          ...(p.GroupRole ? { GroupRole: p.GroupRole } : {}),
+          ...(p.UnitId ? { UnitId: p.UnitId } : {}),
+          ...(p.UnitCode ? { UnitCode: p.UnitCode } : {}),
+          ...(p.UnitName ? { UnitName: p.UnitName } : {})
+        }))
       };
       payload.NextPerformerType = 0; // Specific
     }
@@ -624,5 +677,18 @@ onMounted(refreshAll);
 .sf-create-form-slot :deep(.sf-form-render) {
   flex: 1;
   min-width: 0;
+}
+.sf-create-succ {
+  width: 100%;
+}
+.sf-create-succ__block + .sf-create-succ__block {
+  margin-top: 8px;
+}
+.sf-create-succ__name.is-on {
+  color: var(--el-color-primary);
+  font-weight: 500;
+}
+.sf-create-succ__pick {
+  margin: 6px 0 0 22px;
 }
 </style>

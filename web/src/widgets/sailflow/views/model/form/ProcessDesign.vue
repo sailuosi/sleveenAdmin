@@ -34,7 +34,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElNotification } from 'element-plus';
 import { queryProcessFile } from '@sail/api/process';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 import SailDesignerVuePage from '@sail/views/SailDesignerVuePage.vue';
@@ -78,7 +78,15 @@ async function refreshFlag(toast = true) {
     const xml = String(pickField(r.entity, 'XmlContent', 'xmlContent') || '').trimEnd();
     model.value.hasBpmn = xml.includes('<process') || xml.includes('<bpmn');
     if (toast) {
-      ElMessage.success(model.value.hasBpmn ? '已检测到流程图' : '仍为初始模板');
+      ElNotification({
+        title: model.value.hasBpmn ? '已检测到流程图' : '仍为初始模板',
+        message: model.value.hasBpmn
+          ? '当前流程定义已包含有效 BPMN'
+          : '当前仍为初始模板，可在设计器中继续编辑',
+        type: model.value.hasBpmn ? 'success' : 'info',
+        position: 'bottom-right',
+        duration: 3200
+      });
     }
   } catch (e: unknown) {
     ElMessage.error(e instanceof Error ? e.message : String(e));

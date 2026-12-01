@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <!-- @deprecated 请使用 SailScopePicker / SailUserSelectDialog -->
   <SailUserSelectDialog
     v-model="inner"

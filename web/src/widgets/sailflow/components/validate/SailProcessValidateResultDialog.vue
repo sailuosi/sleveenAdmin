@@ -123,12 +123,14 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 4px 2px 8px;
 }
 .sf-validate-dialog__item {
   padding: 10px 12px;
-  border: 1px solid var(--el-border-color-lighter);
+  border: 1px solid rgba(47, 111, 237, 0.1);
   border-radius: 6px;
-  background: var(--el-fill-color-blank);
+  background: #f3f7fc;
+  box-shadow: 0 1px 2px rgba(15, 35, 70, 0.04);
 }
 .sf-validate-dialog__item-head {
   display: flex;
@@ -151,5 +153,24 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: var(--el-text-color-secondary);
   line-height: 1.45;
+}
+</style>
+
+<style>
+.sf-validate-dialog.el-dialog {
+  overflow: hidden;
+}
+.sf-validate-dialog .el-dialog__header {
+  margin-right: 0;
+  padding: 14px 16px 10px;
+}
+.sf-validate-dialog .el-dialog__body {
+  padding: 8px 12px 8px;
+  background: #eef2f6;
+}
+.sf-validate-dialog .el-dialog__footer {
+  padding: 10px 16px 14px;
+  background: #fff;
+  border-top: 1px solid var(--el-border-color-lighter);
 }
 </style>

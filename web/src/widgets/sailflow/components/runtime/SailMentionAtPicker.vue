@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <el-popover
     :visible="open"
     placement="bottom-start"

@@ -32,6 +32,7 @@
           <el-select v-model="model.resubmitMode" clearable placeholder="节点优先" style="width: 260px">
             <el-option label="返送退回人 ReturnToSender" value="ReturnToSender" />
             <el-option label="沿出边正常发送 ForwardNormal" value="ForwardNormal" />
+            <el-option label="办理人自选（通过+返送） UserChoose" value="UserChoose" />
           </el-select>
         </div>
       </div>
@@ -98,6 +99,13 @@
     <el-form-item>
       <template #label><b>标题设置</b></template>
       <div>
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="优先使用流程设计器齿轮弹窗中的「标题规则」（写入 BPMN XML）。此处为兼容旧配置的回落项。"
+          style="margin-bottom: 8px"
+        />
         <el-radio-group v-model="model.titleSetting.enable">
           <div class="sf-extra-radios">
             <el-radio :value="false">系统默认（展示流程名称）</el-radio>

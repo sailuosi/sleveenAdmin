@@ -4,7 +4,7 @@
       <el-alert
         type="info"
         :closable="false"
-        title="仅 UNIT 流程可配；可用策略：users / role / unitMap / jobRelative / deptBoss"
+        :title="`仅 UNIT 流程可配；可用策略：${strategies.join(' / ')}`"
         style="margin-bottom: 12px"
       />
       <el-empty v-if="!nodes.length" description="未解析到用户任务节点" />
@@ -12,7 +12,6 @@
         <div class="sf-assignee-node__title">{{ n.ActivityName || n.ActivityId }}</div>
         <el-select v-model="n.Strategy" style="width: 100%; margin-bottom: 8px">
           <el-option v-for="s in strategies" :key="s" :label="s" :value="s" />
-          <el-option label="（半残预留）script" value="script" disabled />
         </el-select>
         <el-input
           v-model="n.ConfigJson"
@@ -42,7 +41,7 @@ const loading = ref(false);
 const saving = ref(false);
 const processId = ref('');
 const version = ref('1');
-const strategies = ref<string[]>(['users', 'role', 'unitMap', 'jobRelative', 'deptBoss']);
+const strategies = ref<string[]>(['users', 'role', 'unitMap', 'jobRelative', 'deptBoss', 'DeptMembers']);
 const nodes = ref<Array<{ ActivityId: string; ActivityName: string; Strategy: string; ConfigJson?: string }>>([]);
 
 async function open(opts: { processId: string; version?: string }) {

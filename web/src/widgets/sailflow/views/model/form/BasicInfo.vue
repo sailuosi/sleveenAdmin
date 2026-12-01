@@ -1,108 +1,153 @@
 <template>
   <el-form ref="formRef" :model="model" :rules="rules" label-width="120px" class="sf-edit-form">
-    <el-form-item label="流程标识" prop="processCode">
-      <div class="sf-edit-form__row">
-        <el-input
-          v-model="model.processCode"
-          :disabled="!!model.processId"
-          placeholder="请输入流程标识，以字母或下划线开头"
-        />
-        <el-tooltip
-          :content="model.processId ? '流程标识不可修改' : '新建后，流程标识不可修改'"
-          placement="top"
-        >
-          <span class="sf-edit-form__tip">?</span>
-        </el-tooltip>
-      </div>
-    </el-form-item>
-    <el-form-item label="流程名称" prop="processName">
-      <el-input v-model="model.processName" clearable placeholder="请输入流程名称" />
-    </el-form-item>
-    <el-form-item label="业务标识" prop="businessType">
-      <el-input v-model="model.businessType" clearable placeholder="如 leave，同层唯一、不加流水" />
-    </el-form-item>
-    <el-form-item label="归属类型" prop="authType">
-      <el-select v-model="model.authType" clearable placeholder="待分配留空" style="width: 100%">
-        <el-option label="公共 PUBLIC" value="PUBLIC" />
-        <el-option label="单位 UNIT" value="UNIT" />
-        <el-option label="模板 TEMPLATE" value="TEMPLATE" />
-      </el-select>
-    </el-form-item>
-    <el-form-item v-if="model.authType === 'UNIT'" label="所属单位" prop="authId">
-      <el-input v-model="model.authId" clearable placeholder="人力/SysOrg 单位 Id" />
-    </el-form-item>
-    <el-form-item
-      v-if="model.authType === 'PUBLIC' || model.authType === 'TEMPLATE'"
-      label="共享单位"
-    >
-      <el-input
-        v-model="model.authCode"
-        clearable
-        placeholder="单位 Id 逗号分隔，空=全集团"
-      />
-    </el-form-item>
-    <el-form-item label="流程分类" prop="category">
-      <el-select v-model="model.category" clearable filterable placeholder="请选择流程分类" style="width: 100%">
-        <el-option v-for="c in categoryList" :key="c.Code" :label="c.Name" :value="c.Code" />
-      </el-select>
-    </el-form-item>
-    <el-form-item label="流程图标">
-      <el-input v-model="model.icon" clearable placeholder="图标 URL 或 emoji（可选）" />
-    </el-form-item>
-    <el-form-item label="流程描述">
-      <el-input v-model="model.description" type="textarea" :rows="3" clearable />
-    </el-form-item>
-    <el-form-item label="是否可见" prop="visible">
-      <el-radio-group v-model="model.visible">
-        <el-radio :value="true">是</el-radio>
-        <el-radio :value="false">否</el-radio>
-      </el-radio-group>
-      <div class="sf-edit-form__hint">控制「发起流程」列表是否展示</div>
-    </el-form-item>
-    <el-form-item label="谁可以发起" prop="startUserType">
-      <el-select v-model="model.startUserType" style="width: 100%" @change="onStartTypeChange">
-        <el-option label="全员" :value="0" />
-        <el-option label="指定人员" :value="1" />
-        <el-option label="指定部门" :value="2" />
-      </el-select>
-      <el-select
-        v-if="model.startUserType === 1"
-        v-model="model.startUserIds"
-        multiple
-        filterable
-        allow-create
-        default-first-option
-        placeholder="输入用户 ID 回车添加"
-        style="width: 100%; margin-top: 8px"
-      />
-      <el-select
-        v-if="model.startUserType === 2"
-        v-model="model.startDeptIds"
-        multiple
-        filterable
-        allow-create
-        default-first-option
-        placeholder="输入部门 ID 回车添加"
-        style="width: 100%; margin-top: 8px"
-      />
-    </el-form-item>
-    <el-form-item label="流程管理员">
-      <el-select
-        v-model="model.managerUserIds"
-        multiple
-        filterable
-        allow-create
-        default-first-option
-        placeholder="输入用户 ID 回车添加"
-        style="width: 100%"
-      />
-    </el-form-item>
+    <el-row :gutter="16">
+      <el-col :span="12">
+        <el-form-item label="流程标识" prop="processCode">
+          <div class="sf-edit-form__row">
+            <el-input
+              v-model="model.processCode"
+              :disabled="!!model.processId"
+              placeholder="请输入流程标识，以字母或下划线开头"
+            />
+            <el-tooltip
+              :content="model.processId ? '流程标识不可修改' : '新建后，流程标识不可修改'"
+              placement="top"
+            >
+              <span class="sf-edit-form__tip">?</span>
+            </el-tooltip>
+          </div>
+        </el-form-item>
+      </el-col>
+      <el-col :span="12">
+        <el-form-item label="流程名称" prop="processName">
+          <el-input v-model="model.processName" clearable placeholder="请输入流程名称" />
+        </el-form-item>
+      </el-col>
+
+      <el-col :span="12">
+        <el-form-item label="流程分类" prop="category">
+          <el-select
+            v-model="model.category"
+            clearable
+            filterable
+            placeholder="请选择流程分类"
+            style="width: 100%"
+          >
+            <el-option v-for="c in categoryList" :key="c.Code" :label="c.Name" :value="c.Code" />
+          </el-select>
+        </el-form-item>
+      </el-col>
+      <el-col :span="12">
+        <el-form-item label="归属类型" prop="authType">
+          <el-select v-model="model.authType" clearable placeholder="待分配留空" style="width: 100%">
+            <el-option label="公共 PUBLIC" value="PUBLIC" />
+            <el-option label="单位 UNIT" value="UNIT" />
+            <el-option label="模板 TEMPLATE" value="TEMPLATE" />
+          </el-select>
+        </el-form-item>
+      </el-col>
+
+      <el-col :span="24">
+        <el-form-item label="业务标识" prop="businessType">
+          <el-input v-model="model.businessType" clearable placeholder="如 leave，同层唯一、不加流水" />
+        </el-form-item>
+      </el-col>
+
+      <el-col v-if="model.authType === 'UNIT'" :span="24">
+        <el-form-item label="所属单位" prop="authId">
+          <el-input v-model="model.authId" clearable placeholder="人力/SysOrg 单位 Id" />
+        </el-form-item>
+      </el-col>
+      <el-col v-if="model.authType === 'PUBLIC' || model.authType === 'TEMPLATE'" :span="24">
+        <el-form-item label="共享单位">
+          <el-input
+            v-model="model.authCode"
+            clearable
+            placeholder="单位 Id 逗号分隔，空=全集团"
+          />
+        </el-form-item>
+      </el-col>
+
+      <el-col :span="12">
+        <el-form-item label="流程图标">
+          <el-input v-model="model.icon" clearable placeholder="图标 URL 或 emoji（可选）" />
+        </el-form-item>
+      </el-col>
+      <el-col :span="12">
+        <el-form-item label="是否可见" prop="visible">
+          <el-radio-group v-model="model.visible">
+            <el-radio :value="true">是</el-radio>
+            <el-radio :value="false">否</el-radio>
+          </el-radio-group>
+          <div class="sf-edit-form__hint">控制「发起流程」列表是否展示</div>
+        </el-form-item>
+      </el-col>
+      <el-col :span="24">
+        <el-form-item label="流程描述">
+          <el-input
+            v-model="model.description"
+            type="textarea"
+            :rows="3"
+            clearable
+            placeholder="列表摘要用短描述（约 500 字内）"
+          />
+        </el-form-item>
+      </el-col>
+      <el-col :span="24">
+        <el-form-item label="流程说明" class="sf-edit-form__full">
+          <RichTextLite v-model="model.instructionHtml" height="220px" path-prefix="/wang/sail" />
+        </el-form-item>
+      </el-col>
+      <el-col :span="24">
+        <el-form-item label="谁可以发起" prop="startUserType">
+          <el-select v-model="model.startUserType" style="width: 100%" @change="onStartTypeChange">
+            <el-option label="全员" :value="0" />
+            <el-option label="指定人员" :value="1" />
+            <el-option label="指定部门" :value="2" />
+          </el-select>
+          <el-select
+            v-if="model.startUserType === 1"
+            v-model="model.startUserIds"
+            multiple
+            filterable
+            allow-create
+            default-first-option
+            placeholder="输入用户 ID 回车添加"
+            style="width: 100%; margin-top: 8px"
+          />
+          <el-select
+            v-if="model.startUserType === 2"
+            v-model="model.startDeptIds"
+            multiple
+            filterable
+            allow-create
+            default-first-option
+            placeholder="输入部门 ID 回车添加"
+            style="width: 100%; margin-top: 8px"
+          />
+        </el-form-item>
+      </el-col>
+      <el-col :span="24">
+        <el-form-item label="流程管理员">
+          <el-select
+            v-model="model.managerUserIds"
+            multiple
+            filterable
+            allow-create
+            default-first-option
+            placeholder="输入用户 ID 回车添加"
+            style="width: 100%"
+          />
+        </el-form-item>
+      </el-col>
+    </el-row>
   </el-form>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
 import type { FormInstance, FormRules } from 'element-plus';
+import RichTextLite from '@/ui/common/input/RichTextLite.vue';
 import type { ProcessEditFormModel } from './types';
 
 defineOptions({ name: 'SailProcessBasicInfo' });
@@ -179,5 +224,13 @@ defineExpose({ validate });
   color: #909399;
   font-size: 12px;
   line-height: 1.4;
+}
+.sf-edit-form__full :deep(.el-form-item__content) {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.sf-edit-form__full :deep(.el-form-item__content > *) {
+  width: 100%;
 }
 </style>

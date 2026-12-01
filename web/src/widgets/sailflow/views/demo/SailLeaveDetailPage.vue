@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-leave-detail">
     <header class="sf-leave-detail__bar">
       <div class="sf-leave-detail__title">请假详情</div>

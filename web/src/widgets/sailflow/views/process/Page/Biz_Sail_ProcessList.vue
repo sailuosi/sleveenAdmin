@@ -18,6 +18,7 @@
                 height="100%"
                 :position="VC_Sail_ProcessListHead"
                 :filter-unit-id="filterUnitId"
+                :is-platform-admin="isPlatformAdmin"
             />
         </div>
     </div>
@@ -42,6 +43,7 @@ const pageData = ref({})
 const VC_Sail_ProcessListHead = ref(null)
 const filterUnitId = ref(null)
 const unitContext = ref(null)
+const isPlatformAdmin = computed(() => !!unitContext.value?.isPlatformAdmin)
 
 const orgFlat = computed(() => {
   const orgs = unitContext.value?.orgs || unitContext.value?.units || []

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-detail-page" v-loading="loading">
     <el-alert
       v-if="err"

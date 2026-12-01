@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <formcard title="发起大厅" width="" flex stretch>
     <template #toolbar>
       <div class="sf-hub-toolbar">

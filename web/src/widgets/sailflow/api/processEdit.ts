@@ -19,6 +19,7 @@ export type ProcessEditSavePayload = {
   StartDeptIds?: string;
   ManagerUserIds?: string;
   ExtraJson?: string;
+  InstructionHtml?: string;
   BusinessType?: string;
   AuthType?: string;
   AuthCode?: string;

@@ -5,9 +5,9 @@ import {
 } from '@sail/bpmn/buttonsCatalog';
 
 /**
- * 从流程 XmlContent 解析指定活动的 sf:ButtonsSetting / sf:buttonsSetting。
- * 兼容 attribute json= 与子文本；活动未配置时返回默认码表。
- * 注意：text/xml 下 querySelector 大小写敏感；bpmn-js 常写出 camelCase。
+ * 从流程 XmlContent 解析指定活动的 sf:ButtonsSetting。
+ * 新契约：容器下每按钮一个 sf:button 子元素。
+ * 不做旧 @json 兼容（缺子元素 → 码表默认）。
  */
 export function parseButtonsSettingForActivity(
   xml: string | null | undefined,
@@ -17,29 +17,28 @@ export function parseButtonsSettingForActivity(
 
   try {
     const doc = new DOMParser().parseFromString(xml, 'text/xml');
-    if (doc.querySelector('parsererror')) {
-      return parseButtonsSettingRegex(xml, activityId);
-    }
+    if (doc.querySelector('parsererror')) return defaultButtonsSetting();
 
-    const nodes = Array.from(
-      doc.querySelectorAll('userTask, task, *[id]')
-    ) as Element[];
+    const nodes = Array.from(doc.querySelectorAll('userTask, task, *[id]')) as Element[];
     const activity = nodes.find(n => n.getAttribute('id') === activityId);
-    if (!activity) return parseButtonsSettingRegex(xml, activityId);
+    if (!activity) return defaultButtonsSetting();
 
     const ext = findButtonsSettingEl(activity);
-    if (!ext) return parseButtonsSettingRegex(xml, activityId);
+    if (!ext) return defaultButtonsSetting();
 
-    const json =
-      ext.getAttribute('json') ||
-      ext.getAttributeNS('*', 'json') ||
-      ext.textContent?.trim() ||
-      '';
-    if (!json) return parseButtonsSettingRegex(xml, activityId);
-    const arr = JSON.parse(json) as SailButtonSetting[];
-    return mergeButtonsSetting(Array.isArray(arr) ? arr : null);
+    const kids = Array.from(ext.children) as Element[];
+    const buttons = kids
+      .filter(el => {
+        const local = (el.localName || el.tagName?.split(':').pop() || '').toLowerCase();
+        return local === 'button';
+      })
+      .map(el => elementToSetting(el))
+      .filter(b => b.id);
+
+    if (!buttons.length) return defaultButtonsSetting();
+    return mergeButtonsSetting(buttons);
   } catch {
-    return parseButtonsSettingRegex(xml, activityId);
+    return defaultButtonsSetting();
   }
 }
 
@@ -53,20 +52,36 @@ function findButtonsSettingEl(activity: Element): Element | null {
   );
 }
 
-function parseButtonsSettingRegex(xml: string, activityId: string): SailButtonSetting[] {
-  // 粗匹配：activityId 附近的 ButtonsSetting json="..."
-  const idEsc = activityId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(
-    `id=["']${idEsc}["'][\\s\\S]{0,4000}?ButtonsSetting[^>]*json=["']([^"']+)["']`,
-    'i'
-  );
-  const m = xml.match(re);
-  if (!m?.[1]) return defaultButtonsSetting();
-  try {
-    const decoded = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-    const arr = JSON.parse(decoded) as SailButtonSetting[];
-    return mergeButtonsSetting(Array.isArray(arr) ? arr : null);
-  } catch {
-    return defaultButtonsSetting();
-  }
+function elementToSetting(el: Element): SailButtonSetting {
+  const num = (name: string) => {
+    const v = el.getAttribute(name);
+    if (v == null || v === '') return undefined;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : undefined;
+  };
+  const boolAttr = (name: string): boolean | undefined => {
+    const v = el.getAttribute(name);
+    if (v == null || v === '') return undefined;
+    if (v === 'true' || v === '1') return true;
+    if (v === 'false' || v === '0') return false;
+    return undefined;
+  };
+  return {
+    id: el.getAttribute('id') || '',
+    type: el.getAttribute('type') || undefined,
+    enable: String(el.getAttribute('enable') ?? 'true').toLowerCase() !== 'false',
+    displayName: el.getAttribute('displayName') || el.getAttribute('id') || '',
+    selectModel: el.getAttribute('selectModel') || undefined,
+    scopeType: el.getAttribute('scopeType') || undefined,
+    params: el.getAttribute('params') || undefined,
+    minSelect: num('minSelect'),
+    maxSelect: num('maxSelect'),
+    sort: num('sort'),
+    priority: num('priority'),
+    icon: el.getAttribute('icon') || undefined,
+    theme: el.getAttribute('theme') || undefined,
+    commentRequire: boolAttr('commentRequire'),
+    // 缺省留给码表（VoteSubmit 默认态度必选）
+    attitudeRequire: boolAttr('attitudeRequire')
+  };
 }
