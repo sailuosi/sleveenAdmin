@@ -128,11 +128,24 @@ function nodeToModdle(node: Element): VueModdleEl {
   const childEls = Array.from(node.childNodes)
     .filter(n => n.nodeType === 1)
     .map(n => n as unknown as Element);
-  const values = dedupeExtensionValues(childEls.map(nodeToModdle));
+  const ln = localOf(type).toLowerCase();
+  // 多值容器（同名子元素可重复）禁止按类型去重，否则第 2 个分组/态度/按钮会丢
+  const multiValueParent =
+    ln === 'opinionwall' || ln === 'opinionpolicy' || ln === 'buttonssetting' || ln === 'actions';
+  const childModdles = childEls.map(nodeToModdle);
+  const values = multiValueParent
+    ? childModdles.map(v => {
+        v.$type = normalizeSfType(v.$type);
+        return v;
+      })
+    : dedupeExtensionValues(childModdles);
   if (values.length) {
     props.values = values;
     // Sail Actions uses `actions` list prop
-    if (localOf(type).toLowerCase() === 'actions') props.actions = values;
+    if (ln === 'actions') props.actions = values;
+    // 批示墙 / 策略：多值子元素
+    if (ln === 'opinionwall') props.groups = values;
+    if (ln === 'opinionpolicy') props.attitudes = values;
   }
   const el = createVueModdleEl(type, props);
   for (const c of values) c.$parent = el;
@@ -206,11 +219,29 @@ function serializeModdle(el: VueModdleEl): string {
     seenAttrs.add(attrName.toLowerCase());
     attrParts.push(` ${attrName}="${escapeXml(String(v))}"`);
   }
-  const rawList =
-    (el.values as VueModdleEl[] | undefined) ||
-    (el.actions as VueModdleEl[] | undefined) ||
-    [];
-  const list = dedupeExtensionValues(rawList);
+  // 多值容器优先读专用列表，避免旧 values（可能已被错误去重）盖住 groups/attitudes
+  const parentLocal = localOf(el.$type).toLowerCase();
+  const rawList: VueModdleEl[] =
+    parentLocal === 'opinionwall'
+      ? ((el.groups as VueModdleEl[] | undefined) ||
+          (el.values as VueModdleEl[] | undefined) ||
+          [])
+      : parentLocal === 'opinionpolicy'
+        ? ((el.attitudes as VueModdleEl[] | undefined) ||
+            (el.values as VueModdleEl[] | undefined) ||
+            [])
+        : parentLocal === 'actions'
+          ? ((el.actions as VueModdleEl[] | undefined) ||
+              (el.values as VueModdleEl[] | undefined) ||
+              [])
+          : ((el.values as VueModdleEl[] | undefined) ||
+              (el.actions as VueModdleEl[] | undefined) ||
+              (el.groups as VueModdleEl[] | undefined) ||
+              (el.attitudes as VueModdleEl[] | undefined) ||
+              []);
+  // 仅 ExtensionElements 顶层去重（同名扩展合并）；buttons/groups/attitudes 等多值不可去重
+  const list =
+    parentLocal === 'extensionelements' ? dedupeExtensionValues(rawList) : rawList;
   if (!list.length) {
     return `<${tag}${attrParts.join('')} />`;
   }

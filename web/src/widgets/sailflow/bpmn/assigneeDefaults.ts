@@ -1,9 +1,9 @@
 import { is } from 'bpmn-js/lib/util/ModelUtil';
-import { defaultButtonsSetting } from './buttonsCatalog';
 import { ensureChildExtension, getBo, getExtension } from './utils/sfExtension';
 
-/** R6 产品出厂设计默认：发送人自选 + 协办 */
-export const DEFAULT_ASSIGNEE_RESOLVE_TYPE = 'ApproverPick';
+/** R6 + 对象解析器：发送人任意选（selectModel=Pick，Scope 空）+ 协办 */
+export const DEFAULT_ASSIGNEE_SELECT_MODEL = 'Pick';
+export const DEFAULT_ASSIGNEE_RESOLVE_TYPE = '';
 export const DEFAULT_LEAVE_JUDGE_TYPE = 'Collaborate';
 export const DEFAULT_LEAVE_JUDGE_PARAMS = JSON.stringify({ completeRate: 1 });
 
@@ -42,6 +42,7 @@ export function installAssigneeDesignDefaults(modeler: ModelerLike) {
     if (!hasResolve) {
       const ext = ensureChildExtension(bo, 'sf:AssigneeResolve', moddle);
       ext.type = DEFAULT_ASSIGNEE_RESOLVE_TYPE;
+      ext.selectModel = DEFAULT_ASSIGNEE_SELECT_MODEL;
       if (ext.params == null) ext.params = '';
     }
     if (!hasLeave) {
@@ -50,8 +51,8 @@ export function installAssigneeDesignDefaults(modeler: ModelerLike) {
       ext.params = DEFAULT_LEAVE_JUDGE_PARAMS;
     }
     if (!hasButtons) {
-      const ext = ensureChildExtension(bo, 'sf:ButtonsSetting', moddle);
-      ext.json = JSON.stringify(defaultButtonsSetting());
+      // 空容器即可；运行时 Merge(null) 用码表默认；设计器打开节点再落盘子元素
+      ensureChildExtension(bo, 'sf:ButtonsSetting', moddle);
     }
     modeling.updateProperties(element, { extensionElements: bo.extensionElements });
   }

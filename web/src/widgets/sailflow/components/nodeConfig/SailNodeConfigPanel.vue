@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-node-config">
     <navpanel
       class="sf-node-config__nav"

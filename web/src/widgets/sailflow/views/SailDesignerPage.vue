@@ -89,6 +89,7 @@ import SailProcessValidateResultDialog from '@sail/components/validate/SailProce
 import SailDesignerToolbar from '@sail/components/designer/SailDesignerToolbar.vue';
 import { designerEvents } from '@sail/bpmn/ui/designerEvents';
 import { parseValidateProcessResponse } from '@sail/api/processValidate';
+import { collectOrgRelativeXmlIssues } from '@sail/bpmn/assignee/orgRelativeValidate';
 
 defineOptions({ name: 'SailDesignerPage' });
 
@@ -225,6 +226,28 @@ function goBack() {
 /** 统一为引擎约定的 saiflow.com；历史 slickflow.com 导入/保存时改写，避免 sf/sf_1 双前缀 */
 function normalizeSfNamespace(xml: string): string {
   return xml.replaceAll('http://www.slickflow.com/schema/sf', 'http://www.saiflow.com/schema/sf');
+}
+
+/** 用户任务 / 人工节点缺少 name 时拦截保存（S2）。 */
+function findUnnamedUserTasks(xml: string): string[] {
+  if (!xml || typeof DOMParser === 'undefined') return [];
+  try {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const nodes = [
+      ...Array.from(doc.getElementsByTagNameNS('*', 'userTask')),
+      ...Array.from(doc.getElementsByTagNameNS('*', 'task'))
+    ];
+    const missing: string[] = [];
+    for (const el of nodes) {
+      const name = (el.getAttribute('name') || '').trim();
+      if (name) continue;
+      const id = (el.getAttribute('id') || '').trim() || '未命名节点';
+      missing.push(id);
+    }
+    return missing;
+  } catch {
+    return [];
+  }
 }
 
 function fitCanvasViewport(retries = 8) {
@@ -389,7 +412,12 @@ async function save(): Promise<boolean> {
       ElMessage.warning('流程名称为空，无法保存');
       return false;
     }
-    // 保存不硬拦结构；完整校验在发布/启用（UpdateProcessUsingState）
+    const unnamed = findUnnamedUserTasks(xml);
+    if (unnamed.length) {
+      ElMessage.warning(`请为节点填写名称：${unnamed.slice(0, 3).join('、')}`);
+      return false;
+    }
+    // 结构类校验仍在发布/启用（UpdateProcessUsingState）
     const payload = {
       ProcessId: processId,
       ProcessName: processName,
@@ -459,6 +487,23 @@ async function validate() {
     prepareXmlExport();
     const { xml } = await modeler.value.saveXML({ format: true });
     const base = fileMeta.value ?? {};
+    const orgIssues = collectOrgRelativeXmlIssues(xml || '');
+    if (orgIssues.length) {
+      statusOk.value = false;
+      designerEvents.emit('validate:open', {
+        result: {
+          passed: false,
+          code: 5,
+          summary: 'OrgRelative 参数未通过',
+          detail: orgIssues.join('; '),
+          issues: orgIssues,
+          messages: []
+        },
+        onRepair: () => openRepair()
+      });
+      ElMessage.warning('OrgRelative 参数未通过校验');
+      return;
+    }
     const data = await validateProcess({
       ProcessId: metaProcessId(base) || resolveProcessId() || undefined,
       ProcessName: base.ProcessName ?? (base as Record<string, unknown>).processName,

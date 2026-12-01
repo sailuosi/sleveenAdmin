@@ -5,10 +5,32 @@
       "superClass": ["Element"],
       "properties": [
         {
-          "name": "json",
-          "isAttr": true,
-          "type": "String"
+          "name": "values",
+          "isMany": true,
+          "type": "Button"
         }
+      ]
+    },
+    {
+      "name": "Button",
+      "superClass": ["Element"],
+      "properties": [
+        { "name": "id", "isAttr": true, "type": "String" },
+        { "name": "type", "isAttr": true, "type": "String" },
+        { "name": "enable", "isAttr": true, "type": "String" },
+        { "name": "displayName", "isAttr": true, "type": "String" },
+        { "name": "selectModel", "isAttr": true, "type": "String" },
+        { "name": "scopeType", "isAttr": true, "type": "String" },
+        { "name": "params", "isAttr": true, "type": "String" },
+        { "name": "minSelect", "isAttr": true, "type": "String" },
+        { "name": "maxSelect", "isAttr": true, "type": "String" },
+        { "name": "sort", "isAttr": true, "type": "String" },
+        { "name": "priority", "isAttr": true, "type": "String" },
+        { "name": "icon", "isAttr": true, "type": "String" },
+        { "name": "theme", "isAttr": true, "type": "String" },
+        { "name": "plat", "isAttr": true, "type": "String" },
+        { "name": "commentRequire", "isAttr": true, "type": "String" },
+        { "name": "attitudeRequire", "isAttr": true, "type": "String" }
       ]
     }
   ]

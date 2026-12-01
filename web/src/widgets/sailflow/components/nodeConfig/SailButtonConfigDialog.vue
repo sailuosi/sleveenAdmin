@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <el-dialog
     :model-value="visible"
     :title="dialogTitle"

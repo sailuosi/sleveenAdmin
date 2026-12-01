@@ -33,6 +33,8 @@ export type ProcessDesignerEngine = {
   /** Open Sail full-config dialogs for current selection */
   openNodeConfig?: () => void;
   openTransitionConfig?: () => void;
+  /** Open process-level design dialog（批示区等，挂在 bpmn:Process） */
+  openProcessConfig?: () => void;
   /** Subscribe to command stack / selection changes; returns unsubscribe */
   onChange: (fn: () => void) => () => void;
   /** bpmn-js raw modeler when kind === bpmn-js (toolbar legacy) */

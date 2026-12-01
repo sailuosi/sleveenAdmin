@@ -1,9 +1,9 @@
 /**
  * 流程设计修复：清理断链/无效图元，补全待办人规则与其它缺省配置，并扫描无法自动修的问题。
  */
-import { defaultButtonsSetting } from '../buttonsCatalog';
 import {
   DEFAULT_ASSIGNEE_RESOLVE_TYPE,
+  DEFAULT_ASSIGNEE_SELECT_MODEL,
   DEFAULT_LEAVE_JUDGE_PARAMS,
   DEFAULT_LEAVE_JUDGE_TYPE
 } from '../assigneeDefaults';
@@ -19,6 +19,7 @@ export type RepairProcessOptions = {
   cleanOrphans: boolean;
   fillAssignee: boolean;
   resolveType: string;
+  selectModel: string;
   leaveType: string;
   leaveParams: string;
   fillButtons: boolean;
@@ -44,6 +45,7 @@ export function defaultRepairOptions(): RepairProcessOptions {
     cleanOrphans: true,
     fillAssignee: true,
     resolveType: DEFAULT_ASSIGNEE_RESOLVE_TYPE,
+    selectModel: DEFAULT_ASSIGNEE_SELECT_MODEL,
     leaveType: DEFAULT_LEAVE_JUDGE_TYPE,
     leaveParams: DEFAULT_LEAVE_JUDGE_PARAMS,
     fillButtons: true,
@@ -98,9 +100,12 @@ function ensureSfConfig(
     created = true;
   }
   const curType = getAttr(node, 'type');
-  if (!curType) {
-    if (attrs.type != null) node.setAttribute('type', attrs.type);
+  if (!curType && attrs.type != null) {
+    node.setAttribute('type', attrs.type);
     filledType = true;
+  }
+  if (attrs.selectModel != null && (created || !getAttr(node, 'selectModel'))) {
+    node.setAttribute('selectModel', attrs.selectModel);
   }
   if (attrs.params != null && (created || filledType || !node.hasAttribute('params'))) {
     if (filledType || created) {
@@ -276,6 +281,7 @@ export function repairProcessDesign(
       if (needResolve) {
         ensureSfConfig(ee, doc, 'assigneeResolve', {
           type: options.resolveType || DEFAULT_ASSIGNEE_RESOLVE_TYPE,
+          selectModel: options.selectModel || DEFAULT_ASSIGNEE_SELECT_MODEL,
           params: ''
         });
       }
@@ -290,9 +296,8 @@ export function repairProcessDesign(
 
     if (options.fillButtons && needButtons) {
       const ee = ensureExtensionElements(task, doc);
-      ensureSfConfig(ee, doc, 'buttonsSetting', {
-        json: JSON.stringify(defaultButtonsSetting())
-      });
+      // 空容器；运行时 Merge 用码表默认（不做 @json）
+      ensureSfConfig(ee, doc, 'buttonsSetting', {});
       applied.filledButtons.push(id);
     }
   }

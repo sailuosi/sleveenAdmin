@@ -7,10 +7,12 @@ import {
   makeTextOnExtension
 } from '../utils/panelEntries';
 import { ensureChildExtension, getBo, getExtension } from '../utils/sfExtension';
-import { LEAVE_TYPE_OPTIONS, RESOLVE_TYPE_OPTIONS } from '../assignee/types';
+import { LEAVE_TYPE_OPTIONS, RESOLVE_TYPE_OPTIONS, SELECT_MODEL_OPTIONS } from '../assignee/types';
+
+const selectModelOptions = SELECT_MODEL_OPTIONS.map(o => ({ ...o, name: o.value }));
 
 const resolveTypeOptions = [
-  { label: '（清空）', value: '', name: '' },
+  { label: '（清空 / 任意）', value: '', name: '' },
   ...RESOLVE_TYPE_OPTIONS.map(o => ({ ...o, name: o.value }))
 ];
 
@@ -19,9 +21,17 @@ const leaveTypeOptions = [
   ...LEAVE_TYPE_OPTIONS.map(o => ({ ...o, name: o.value }))
 ];
 
+const selectModelQuick = makeSelectOnExtension({
+  id: 'sf-assignee-select-model-quick',
+  label: '操作模式 selectModel',
+  extensionType: 'sf:AssigneeResolve',
+  prop: 'selectModel',
+  options: selectModelOptions
+});
+
 const resolveTypeQuick = makeSelectOnExtension({
   id: 'sf-assignee-resolve-type-quick',
-  label: '定范围 Type（快捷）',
+  label: '人员范围 Scope（快捷）',
   extensionType: 'sf:AssigneeResolve',
   prop: 'type',
   options: resolveTypeOptions
@@ -29,8 +39,8 @@ const resolveTypeQuick = makeSelectOnExtension({
 
 const resolveTypeEntry = makeTextOnExtension({
   id: 'sf-assignee-resolve-type',
-  label: '定范围 Type（string）',
-  description: '内置或业务注册码；后注册可覆盖同名 Type',
+  label: '人员范围 Scope（string）',
+  description: 'Scope 注册码；空或 AnyMan=任意选人；后注册可覆盖同名 Type',
   extensionType: 'sf:AssigneeResolve',
   prop: 'type'
 });
@@ -143,6 +153,7 @@ function SfAssigneePropertiesProvider(
           id: 'sf-assignee-resolve',
           label: '待办人 · 定范围',
           entries: [
+            selectModelQuick(element),
             resolveTypeQuick(element),
             resolveTypeEntry(element),
             resolveParamsEntry(element),

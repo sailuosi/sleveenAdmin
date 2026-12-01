@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     :title="dialogTitle"
-    width="720px"
+    width="920px"
     top="4vh"
     destroy-on-close
     append-to-body
@@ -38,6 +38,13 @@ import {
   loadVariablesForActivity,
   setCachedVariables,
 } from '@sail/bpmn/variable/wfVariableCache';
+import {
+  isWallEffectivelyEnabled,
+  readWallGroups
+} from '@sail/bpmn/utils/opinionUtil';
+import { getBo } from '@sail/bpmn/utils/sfExtension';
+import { wrapDiagramElement } from '@sail/designer/vueModdle';
+import type { DiagramStore } from '@vue-bpmn/core';
 import SailNodeConfigPanel from './SailNodeConfigPanel.vue';
 
 defineOptions({ name: 'SailNodeConfigDialog' });
@@ -55,15 +62,34 @@ const dialogTitle = computed(() => {
   return n ? `节点配置 · ${n}` : '节点配置';
 });
 
+function enrichWallFromStore(m: SailNodeConfigModel, store?: DiagramStore) {
+  if (!store) return;
+  const processId = Object.values(store.getState().elements).find(
+    e => e.type === 'bpmn:Process'
+  )?.id;
+  if (!processId) return;
+  const processView = wrapDiagramElement(store, processId);
+  if (!processView) return;
+  const processBo = getBo(processView);
+  m.wallGroups = readWallGroups(processBo).map(g => ({
+    key: g.key,
+    title: g.title || g.key
+  }));
+  m.wallEnabled = isWallEffectivelyEnabled(processBo);
+}
+
 function open(payload: {
   element: unknown;
   modeling: { updateProperties: (el: unknown, props: object) => void };
   moddle: { create: (type: string, props?: object) => any };
+  store?: DiagramStore;
 }) {
   element = payload.element;
   modeling = payload.modeling;
   moddle = payload.moddle;
-  model.value = loadNodeConfig(payload.element);
+  const m = loadNodeConfig(payload.element);
+  enrichWallFromStore(m, payload.store);
+  model.value = m;
   visible.value = true;
   void loadUsers();
 }
@@ -200,3 +226,23 @@ onBeforeUnmount(() => {
   designerEvents.off('nodeconfig:open', open);
 });
 </script>
+
+<style>
+/* append-to-body：需非 scoped 才能命中弹层 */
+.sf-node-config-dialog.el-dialog {
+  overflow: hidden;
+}
+.sf-node-config-dialog .el-dialog__header {
+  margin-right: 0;
+  padding: 14px 16px 10px;
+}
+.sf-node-config-dialog .el-dialog__body {
+  padding: 0 12px 8px;
+  background: #eef2f6;
+}
+.sf-node-config-dialog .el-dialog__footer {
+  padding: 10px 16px 14px;
+  background: #fff;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+</style>

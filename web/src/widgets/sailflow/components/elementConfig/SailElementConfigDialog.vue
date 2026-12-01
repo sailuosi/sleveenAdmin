@@ -6,10 +6,11 @@
     top="5vh"
     append-to-body
     destroy-on-close
+    class="sf-el-config-dialog"
     @closed="onClosed"
   >
-    <el-form v-if="kind && model" label-position="top" class="sf-el-config">
-      <el-card shadow="never" class="sf-el-config__card">
+    <el-form v-if="kind && model" label-width="120px" class="sf-el-config">
+      <el-card shadow="never" class="sf-el-config__card sf-el-config__card--meta">
         <template #header><span class="sf-el-config__h">基本信息</span></template>
         <el-form-item label="名称">
           <el-input v-model="(model as any).name" clearable />
@@ -23,7 +24,7 @@
       </el-card>
 
       <template v-if="kind === 'gateway' && gateway">
-        <el-card shadow="never" class="sf-el-config__card">
+        <el-card shadow="never" class="sf-el-config__card sf-el-config__card--gateway">
           <template #header><span class="sf-el-config__h">网关扩展</span></template>
           <el-form-item v-if="gateway.showSplit" label="扩展分支类型">
             <el-select v-model="gateway.extraSplitType" style="width: 100%">
@@ -44,7 +45,7 @@
       </template>
 
       <template v-else-if="kind === 'service' && service">
-        <el-card shadow="never" class="sf-el-config__card">
+        <el-card shadow="never" class="sf-el-config__card sf-el-config__card--service">
           <template #header><span class="sf-el-config__h">服务调用</span></template>
           <el-form-item label="调用类型">
             <el-select v-model="service.methodType" style="width: 100%">
@@ -61,7 +62,7 @@
             <el-input v-model="service.expression" type="textarea" :rows="2" />
           </el-form-item>
         </el-card>
-        <el-card shadow="never" class="sf-el-config__card">
+        <el-card shadow="never" class="sf-el-config__card sf-el-config__card--ai">
           <template #header><span class="sf-el-config__h">AI 服务（可选）</span></template>
           <el-form-item label="AI 类型">
             <el-select v-model="service.aiType" clearable style="width: 100%">
@@ -78,7 +79,7 @@
       </template>
 
       <template v-else-if="kind === 'script' && script">
-        <el-card shadow="never" class="sf-el-config__card">
+        <el-card shadow="never" class="sf-el-config__card sf-el-config__card--script">
           <template #header><span class="sf-el-config__h">脚本</span></template>
           <el-form-item label="脚本类型">
             <el-select v-model="script.scriptType" style="width: 100%">
@@ -93,7 +94,7 @@
       </template>
 
       <template v-else-if="kind === 'rule' && rule">
-        <el-card shadow="never" class="sf-el-config__card">
+        <el-card shadow="never" class="sf-el-config__card sf-el-config__card--rule">
           <template #header><span class="sf-el-config__h">规则集</span></template>
           <el-form-item label="RuleSet Code">
             <div class="sf-el-config__row">
@@ -105,7 +106,7 @@
       </template>
 
       <template v-else-if="kind === 'subprocess' && sub">
-        <el-card shadow="never" class="sf-el-config__card">
+        <el-card shadow="never" class="sf-el-config__card sf-el-config__card--sub">
           <template #header><span class="sf-el-config__h">子流程绑定</span></template>
           <el-alert
             v-if="subStale"
@@ -137,7 +138,7 @@
       </template>
 
       <template v-else-if="kind === 'event' && event">
-        <el-card shadow="never" class="sf-el-config__card">
+        <el-card shadow="never" class="sf-el-config__card sf-el-config__card--event">
           <template #header>
             <span class="sf-el-config__h">触发 · {{ event.eventDefType || 'Event' }}</span>
           </template>
@@ -419,15 +420,118 @@ onBeforeUnmount(() => {
 .sf-el-config {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   max-height: min(70vh, 640px);
   overflow: auto;
+  padding: 10px 2px 12px;
+  background: #eef2f6;
+  box-sizing: border-box;
+}
+.sf-el-config :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+.sf-el-config :deep(.el-form-item:last-child) {
+  margin-bottom: 0;
+}
+.sf-el-config :deep(.el-form-item__label) {
+  line-height: 1.35;
+  white-space: normal;
+  height: auto;
+  align-items: flex-start;
+  padding-top: 8px;
+}
+.sf-el-config :deep(.el-form-item__content) {
+  min-width: 0;
 }
 .sf-el-config__card {
-  border-radius: 8px;
+  --sf-el-card-bg: #fff;
+  --sf-el-card-border: rgba(15, 35, 70, 0.06);
+  --sf-el-card-accent: #2f6fed;
+  --sf-el-card-title: #1a3a6b;
+  border: 1px solid var(--sf-el-card-border);
+  border-radius: 6px;
+  background: var(--sf-el-card-bg);
+  box-shadow: 0 1px 2px rgba(15, 35, 70, 0.04);
+}
+.sf-el-config__card--meta {
+  --sf-el-card-bg: #f3f7fc;
+  --sf-el-card-border: rgba(47, 111, 237, 0.12);
+  --sf-el-card-accent: #3b82f6;
+  --sf-el-card-title: #1e3a5f;
+}
+.sf-el-config__card--gateway {
+  --sf-el-card-bg: #fff8f1;
+  --sf-el-card-border: rgba(234, 88, 12, 0.14);
+  --sf-el-card-accent: #ea580c;
+  --sf-el-card-title: #9a3412;
+}
+.sf-el-config__card--service {
+  --sf-el-card-bg: #f1faf4;
+  --sf-el-card-border: rgba(22, 163, 74, 0.14);
+  --sf-el-card-accent: #16a34a;
+  --sf-el-card-title: #14532d;
+}
+.sf-el-config__card--ai {
+  --sf-el-card-bg: #f7f3ff;
+  --sf-el-card-border: rgba(124, 58, 237, 0.12);
+  --sf-el-card-accent: #7c3aed;
+  --sf-el-card-title: #5b21b6;
+}
+.sf-el-config__card--script {
+  --sf-el-card-bg: #f0fafb;
+  --sf-el-card-border: rgba(8, 145, 178, 0.14);
+  --sf-el-card-accent: #0891b2;
+  --sf-el-card-title: #155e75;
+}
+.sf-el-config__card--rule {
+  --sf-el-card-bg: #fefce8;
+  --sf-el-card-border: rgba(202, 138, 4, 0.16);
+  --sf-el-card-accent: #ca8a04;
+  --sf-el-card-title: #854d0e;
+}
+.sf-el-config__card--sub {
+  --sf-el-card-bg: #eef6ff;
+  --sf-el-card-border: rgba(37, 99, 235, 0.14);
+  --sf-el-card-accent: #2563eb;
+  --sf-el-card-title: #1e40af;
+}
+.sf-el-config__card--event {
+  --sf-el-card-bg: #fdf2f8;
+  --sf-el-card-border: rgba(219, 39, 119, 0.12);
+  --sf-el-card-accent: #db2777;
+  --sf-el-card-title: #9d174d;
+}
+.sf-el-config__card :deep(.el-card__header) {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding: 10px 14px 6px;
+  border-bottom: none;
+  background: transparent;
+}
+.sf-el-config__card :deep(.el-card__body) {
+  padding: 4px 14px 12px;
 }
 .sf-el-config__h {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding-left: 10px;
   font-weight: 600;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--sf-el-card-title);
+}
+.sf-el-config__h::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--sf-el-card-accent);
+  transform: translateY(-50%);
 }
 .sf-el-config__row {
   display: flex;
@@ -436,5 +540,24 @@ onBeforeUnmount(() => {
 }
 .sf-el-config__stale {
   margin-bottom: 12px;
+}
+</style>
+
+<style>
+.sf-el-config-dialog.el-dialog {
+  overflow: hidden;
+}
+.sf-el-config-dialog .el-dialog__header {
+  margin-right: 0;
+  padding: 14px 16px 10px;
+}
+.sf-el-config-dialog .el-dialog__body {
+  padding: 0 12px 8px;
+  background: #eef2f6;
+}
+.sf-el-config-dialog .el-dialog__footer {
+  padding: 10px 16px 14px;
+  background: #fff;
+  border-top: 1px solid var(--el-border-color-lighter);
 }
 </style>

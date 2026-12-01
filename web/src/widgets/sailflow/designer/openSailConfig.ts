@@ -81,9 +81,9 @@ export function openSailConfig(store: DiagramStore, elementId: string): boolean 
   const moddle = createVueModdleBridge();
   const kind = resolveSailConfigKind(de.type, de.businessObject.eventDefinitions);
   if (kind === 'basic') {
-    designerEvents.emit('basicconfig:open', { element: view, modeling, moddle });
+    designerEvents.emit('basicconfig:open', { element: view, modeling, moddle, store });
     return true;
   }
-  designerEvents.emit(EVENT_BY_KIND[kind], { element: view, modeling, moddle });
+  designerEvents.emit(EVENT_BY_KIND[kind], { element: view, modeling, moddle, store });
   return true;
 }

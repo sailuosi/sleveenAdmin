@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-btn-sim">
     <div class="sf-btn-sim__hd">
       <span class="sf-btn-sim__title">办理条仿真</span>

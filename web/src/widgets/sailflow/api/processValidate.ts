@@ -6,7 +6,7 @@ export const VALIDATE_MSG: Record<number, string> = {
   2: '校验未通过：缺少开始事件',
   3: '校验未通过：缺少结束事件',
   4: '校验未通过：开始到结束无连通路径',
-  5: '校验未通过：用户任务缺少 AssigneeResolve 或 LeaveJudge Type（发布前须配置）'
+  5: '校验未通过：用户任务缺少合法 selectModel（Fixed|Pick|Preselect）或 LeaveJudge Type（发布前须配置）'
 };
 
 export type ProcessValidateMessage = {

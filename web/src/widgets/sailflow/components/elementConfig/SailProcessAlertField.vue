@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-process-alert">
     <el-form-item label="流程提醒">
       <el-checkbox-group v-model="remindChecks" class="sf-process-alert__checks">

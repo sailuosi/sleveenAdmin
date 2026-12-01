@@ -92,6 +92,30 @@
           <el-icon><Refresh /></el-icon>
         </el-button>
       </el-tooltip>
+      <el-tooltip content="流程设计（批示区等）" placement="bottom">
+        <el-button
+          :disabled="!active || !canOpenProcessConfig"
+          @click="openProcessConfig"
+        >
+          <el-icon><Setting /></el-icon>
+        </el-button>
+      </el-tooltip>
+      <el-tooltip
+        v-if="canTogglePropertiesPanel"
+        :content="showPropertiesPanel ? '隐藏右侧面板' : '显示右侧面板'"
+        placement="bottom"
+      >
+        <el-button
+          :disabled="!active"
+          :type="showPropertiesPanel ? 'primary' : undefined"
+          @click="emit('toggle-properties-panel')"
+        >
+          <el-icon>
+            <Fold v-if="showPropertiesPanel" />
+            <Expand v-else />
+          </el-icon>
+        </el-button>
+      </el-tooltip>
     </el-button-group>
 
     <input
@@ -121,11 +145,14 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import {
   Cpu,
   Download,
+  Expand,
+  Fold,
   FolderOpened,
   FullScreen,
   Refresh,
   RefreshLeft,
   RefreshRight,
+  Setting,
   View,
   ZoomIn,
   ZoomOut
@@ -146,18 +173,29 @@ hljs.registerLanguage('json', jsonLang);
 
 defineOptions({ name: 'SailDesignerToolbar' });
 
-const props = defineProps<{
-  /** bpmn-js modeler（旧设计器） */
-  modeler?: SailBpmnModeler | null;
-  /** 统一引擎（Vue 设计器）；优先于 modeler */
-  engine?: ProcessDesignerEngine | null;
-  fileBaseName?: string;
-  /** 导出/预览前清理（如剥离 sf:Variables） */
-  prepareExport?: () => void;
-}>();
+const props = withDefaults(
+  defineProps<{
+    /** bpmn-js modeler（旧设计器） */
+    modeler?: SailBpmnModeler | null;
+    /** 统一引擎（Vue 设计器）；优先于 modeler */
+    engine?: ProcessDesignerEngine | null;
+    fileBaseName?: string;
+    /** 导出/预览前清理（如剥离 sf:Variables） */
+    prepareExport?: () => void;
+    /** Vue 设计器：是否显示右侧属性面板（默认隐藏） */
+    showPropertiesPanel?: boolean;
+    /** 是否展示右侧面板显隐按钮（Vue 设计器开启） */
+    canTogglePropertiesPanel?: boolean;
+  }>(),
+  {
+    showPropertiesPanel: false,
+    canTogglePropertiesPanel: false
+  }
+);
 
 const emit = defineEmits<{
   'import-xml': [xml: string];
+  'toggle-properties-panel': [];
 }>();
 
 type AlignDir = 'left' | 'right' | 'top' | 'bottom' | 'center' | 'middle';
@@ -181,6 +219,7 @@ const previewType = ref<'xml' | 'json'>('xml');
 const previewRaw = ref('');
 
 const active = computed(() => !!(props.engine || props.modeler));
+const canOpenProcessConfig = computed(() => typeof props.engine?.openProcessConfig === 'function');
 const supportsSimulation = computed(
   () => props.engine?.supportsSimulation !== false && !!props.modeler && !props.engine
 );
@@ -476,6 +515,14 @@ async function restart() {
   canUndo.value = false;
   canRedo.value = false;
   emit('import-xml', EMPTY_BPMN_XML);
+}
+
+function openProcessConfig() {
+  if (!props.engine?.openProcessConfig) {
+    ElMessage.warning('当前设计器不支持流程级配置入口');
+    return;
+  }
+  props.engine.openProcessConfig();
 }
 </script>
 

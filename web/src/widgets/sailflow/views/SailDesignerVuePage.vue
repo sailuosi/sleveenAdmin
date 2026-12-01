@@ -29,7 +29,10 @@
       :engine="engineApi"
       :file-base-name="fileBaseName()"
       :prepare-export="prepareXmlExport"
+      :show-properties-panel="showPropertiesPanel"
+      :can-toggle-properties-panel="true"
       @import-xml="onToolbarImportXml"
+      @toggle-properties-panel="showPropertiesPanel = !showPropertiesPanel"
     />
     <el-alert
       v-if="statusMsg"
@@ -44,6 +47,7 @@
       <BpmnModeler
         ref="modelerRef"
         class="sf-designer-page__vue-modeler"
+        :show-properties-panel="showPropertiesPanel"
         v-on="{
           'commandStack.changed': onStackChanged,
           'selection.changed': onSelectionChanged,
@@ -109,6 +113,7 @@ import SailProcessValidateResultDialog from '@sail/components/validate/SailProce
 import SailDesignerToolbar from '@sail/components/designer/SailDesignerToolbar.vue';
 import { designerEvents } from '@sail/bpmn/ui/designerEvents';
 import { parseValidateProcessResponse } from '@sail/api/processValidate';
+import { collectOrgRelativeXmlIssues } from '@sail/bpmn/assignee/orgRelativeValidate';
 
 defineOptions({ name: 'SailDesignerVuePage' });
 
@@ -158,6 +163,8 @@ const route = useRoute();
 
 const modelerRef = ref<ModelerExpose | null>(null);
 const engineApi = shallowRef<ProcessDesignerEngine | null>(null);
+/** 右侧属性面板：默认隐藏（Sail 走弹窗配置） */
+const showPropertiesPanel = ref(false);
 const fileMeta = ref<ProcessFileMeta | null>(null);
 const loading = ref(false);
 const saving = ref(false);
@@ -318,6 +325,7 @@ function buildEngine(): ProcessDesignerEngine {
     },
     openNodeConfig: () => openConfigForSelection(),
     openTransitionConfig: () => openConfigForSelection(),
+    openProcessConfig: () => openProcessConfig(),
     onChange(fn) {
       changeListeners.add(fn);
       return () => changeListeners.delete(fn);
@@ -338,6 +346,21 @@ function openConfigForSelection() {
     return;
   }
   openSailConfig(s, id);
+}
+
+/** 工具栏齿轮：直接打开流程（Process）设计区，含批示意见区 */
+function openProcessConfig() {
+  const s = modelerRef.value?.getStore();
+  if (!s) {
+    ElMessage.warning('设计器尚未就绪');
+    return;
+  }
+  const proc = s.listElements().find(el => el.type === 'bpmn:Process');
+  if (!proc?.id) {
+    ElMessage.warning('未找到流程定义（bpmn:Process）');
+    return;
+  }
+  openSailConfig(s, proc.id);
 }
 
 function onConfigure(elementId: string) {
@@ -563,6 +586,23 @@ async function validate() {
     prepareXmlExport();
     const { xml } = await modelerRef.value.exportXML();
     const base = fileMeta.value ?? {};
+    const orgIssues = collectOrgRelativeXmlIssues(xml || '');
+    if (orgIssues.length) {
+      statusOk.value = false;
+      designerEvents.emit('validate:open', {
+        result: {
+          passed: false,
+          code: 0,
+          summary: 'OrgRelative 参数未通过',
+          detail: orgIssues.join('; '),
+          issues: orgIssues,
+          messages: [],
+        },
+        onRepair: () => openRepair(),
+      });
+      ElMessage.warning('OrgRelative 参数未通过校验');
+      return;
+    }
     const data = await validateProcess({
       ProcessId: metaProcessId(base) || resolveProcessId() || undefined,
       ProcessName: base.ProcessName ?? (base as Record<string, unknown>).processName,

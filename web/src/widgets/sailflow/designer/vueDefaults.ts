@@ -1,8 +1,8 @@
 import type { DiagramSnapshot, DiagramStore } from '@vue-bpmn/core';
-import { defaultButtonsSetting } from '@sail/bpmn/buttonsCatalog';
 import { ensureChildExtension, getExtension } from '@sail/bpmn/utils/sfExtension';
 import {
   DEFAULT_ASSIGNEE_RESOLVE_TYPE,
+  DEFAULT_ASSIGNEE_SELECT_MODEL,
   DEFAULT_LEAVE_JUDGE_TYPE,
   DEFAULT_LEAVE_JUDGE_PARAMS,
 } from '@sail/bpmn/assigneeDefaults';
@@ -59,6 +59,7 @@ export function installVueDesignDefaults(store: DiagramStore): () => void {
     if (!hasResolve) {
       const ext = ensureChildExtension(bo, 'sf:AssigneeResolve', moddle);
       ext.type = DEFAULT_ASSIGNEE_RESOLVE_TYPE;
+      ext.selectModel = DEFAULT_ASSIGNEE_SELECT_MODEL;
       if (ext.params == null) ext.params = '';
     }
     if (!hasLeave) {
@@ -67,8 +68,7 @@ export function installVueDesignDefaults(store: DiagramStore): () => void {
       ext.params = DEFAULT_LEAVE_JUDGE_PARAMS;
     }
     if (!hasButtons) {
-      const ext = ensureChildExtension(bo, 'sf:ButtonsSetting', moddle);
-      ext.json = JSON.stringify(defaultButtonsSetting());
+      ensureChildExtension(bo, 'sf:ButtonsSetting', moddle);
     }
     modeling.updateProperties(view, { extensionElements: bo.extensionElements });
     seen.add(id);

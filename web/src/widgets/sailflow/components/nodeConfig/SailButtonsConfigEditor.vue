@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-btn-editor">
     <div class="sf-btn-quick">
       <span class="sf-btn-quick__label">快捷添加</span>

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="sf-title-rule">
     <div class="sf-title-rule__row">
       <span class="sf-title-rule__label">

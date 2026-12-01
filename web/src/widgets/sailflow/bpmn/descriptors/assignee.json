@@ -10,6 +10,11 @@
           "type": "String"
         },
         {
+          "name": "selectModel",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
           "name": "params",
           "isAttr": true,
           "type": "String"
