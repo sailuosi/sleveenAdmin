@@ -94,7 +94,19 @@ export function defaultSortFor(id: string): number | null {
   return null;
 }
 
+/** 旧码表把 Resend 塞进「更多」(priority=11/sort=130)；与 FE §G 默认冲突时视为未配 */
+function isLegacyResendPlacement(priority: unknown, sort: unknown): boolean {
+  const p = priority == null ? null : Number(priority);
+  const s = sort == null ? null : Number(sort);
+  const legacyP = p != null && Number.isFinite(p) && p === 11;
+  const legacyS = s != null && Number.isFinite(s) && s === 130;
+  return legacyP || legacyS;
+}
+
 export function resolveButtonPriority(b: SailButtonSetting): number {
+  if (b?.id === 'Resend' && isLegacyResendPlacement(b.priority, b.sort)) {
+    return defaultPriorityFor('Resend');
+  }
   if (b.priority != null && Number.isFinite(Number(b.priority))) return Number(b.priority);
   return defaultPriorityFor(b.id);
 }
@@ -340,6 +352,14 @@ export const SAIL_BUTTON_CATALOG: SailButtonDef[] = [
     note: '有 BackSrc 时作「返送退回人」（§G）；默认 priority=1、sort=15（仅次于通过）；文案由办理台覆盖'
   },
   {
+    id: 'TakeOn',
+    displayName: '认领',
+    engine: 'TakeOnProcess',
+    contexts: ['handle'],
+    defaultEnable: true,
+    note: '仅 Leave=Race/GroupRace 且有同伴打开待办时启用；sort 默认 25，排在返送之后'
+  },
+  {
     id: 'Jump',
     displayName: '跳转',
     engine: 'JumpProcess',
@@ -405,10 +425,80 @@ export function defaultButtonsSetting(): SailButtonSetting[] {
   }));
 }
 
+/** 兼容 Workbench PascalCase / camelCase 按钮行 */
+function normalizeButtonRow(raw: Record<string, unknown> | SailButtonSetting | null | undefined): SailButtonSetting | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const id = String(r.id ?? r.Id ?? '').trim();
+  if (!id) return null;
+  const enableRaw = r.enable ?? r.Enable;
+  const sortRaw = r.sort ?? r.Sort;
+  const priorityRaw = r.priority ?? r.Priority;
+  const sort =
+    sortRaw == null || sortRaw === ''
+      ? undefined
+      : Number.isFinite(Number(sortRaw))
+        ? Number(sortRaw)
+        : undefined;
+  const priority =
+    priorityRaw == null || priorityRaw === ''
+      ? undefined
+      : Number.isFinite(Number(priorityRaw))
+        ? Number(priorityRaw)
+        : undefined;
+  return {
+    id,
+    enable: enableRaw === false || enableRaw === 'false' || enableRaw === 0 ? false : enableRaw == null ? undefined : true,
+    displayName: String(r.displayName ?? r.DisplayName ?? '').trim() || undefined,
+    type: (r.type ?? r.Type) as string | undefined,
+    selectModel: (r.selectModel ?? r.SelectModel) as string | undefined,
+    scopeType: (r.scopeType ?? r.ScopeType) as string | undefined,
+    params: (r.params ?? r.Params) as string | undefined,
+    minSelect: r.minSelect != null ? Number(r.minSelect) : r.MinSelect != null ? Number(r.MinSelect) : undefined,
+    maxSelect: r.maxSelect != null ? Number(r.maxSelect) : r.MaxSelect != null ? Number(r.MaxSelect) : undefined,
+    sort,
+    priority,
+    icon: (r.icon ?? r.Icon) as string | undefined,
+    theme: (r.theme ?? r.Theme) as string | undefined,
+    plat: normalizePlat((r.plat ?? r.Plat) as string | undefined),
+    commentRequire:
+      r.commentRequire != null
+        ? !!(r.commentRequire as boolean)
+        : r.CommentRequire != null
+          ? !!(r.CommentRequire as boolean)
+          : undefined,
+    attitudeRequire:
+      r.attitudeRequire != null
+        ? !!(r.attitudeRequire as boolean)
+        : r.AttitudeRequire != null
+          ? !!(r.AttitudeRequire as boolean)
+          : undefined
+  };
+}
+
+function resolveMergedPriority(id: string, hit: SailButtonSetting | undefined): number {
+  if (id === 'Resend' && isLegacyResendPlacement(hit?.priority, hit?.sort)) {
+    return defaultPriorityFor('Resend');
+  }
+  if (hit?.priority != null && Number.isFinite(Number(hit.priority))) return Number(hit.priority);
+  return defaultPriorityFor(id);
+}
+
+function resolveMergedSort(id: string, hit: SailButtonSetting | undefined): number | undefined {
+  if (id === 'Resend' && isLegacyResendPlacement(hit?.priority, hit?.sort)) {
+    return defaultSortFor('Resend') ?? undefined;
+  }
+  if (hit?.sort != null && Number.isFinite(Number(hit.sort))) return Number(hit.sort);
+  return defaultSortFor(id) ?? undefined;
+}
+
 export function mergeButtonsSetting(
   raw: SailButtonSetting[] | null | undefined
 ): SailButtonSetting[] {
-  const map = new Map((raw || []).filter(x => x?.id).map(x => [x.id, x]));
+  const normalized = (raw || [])
+    .map(x => normalizeButtonRow(x as Record<string, unknown>))
+    .filter((x): x is SailButtonSetting => !!x?.id);
+  const map = new Map(normalized.map(x => [x.id, x]));
   const catalogIds = new Set(SAIL_BUTTON_CATALOG.map(b => b.id));
   const list: SailButtonSetting[] = SAIL_BUTTON_CATALOG.map(def => {
     const hit = map.get(def.id);
@@ -422,8 +512,8 @@ export function mergeButtonsSetting(
       params: hit?.params,
       minSelect: hit?.minSelect,
       maxSelect: hit?.maxSelect,
-      sort: hit?.sort,
-      priority: hit?.priority ?? defaultPriorityFor(def.id),
+      sort: resolveMergedSort(def.id, hit),
+      priority: resolveMergedPriority(def.id, hit),
       icon: hit?.icon,
       theme: hit?.theme,
       plat: normalizePlat(hit?.plat),
@@ -490,17 +580,34 @@ export function buttonSettingOf(
   return mergeButtonsSetting(settings).find(b => b.id === id);
 }
 
-/** 办理条 flex order：显式 sort 优先，否则 {@link defaultSortFor}，再否则码表顺序。 */
+/** 同一 priority 桶内的 sort；显式 sort 优先，否则 {@link defaultSortFor}，再否则码表顺序。 */
 export function buttonSortOrder(
   settings: SailButtonSetting[] | null | undefined,
   id: string
 ): number {
   const hit = buttonSettingOf(settings, id);
+  if (id === 'Resend' && isLegacyResendPlacement(hit?.priority, hit?.sort)) {
+    return defaultSortFor('Resend') ?? 15;
+  }
   if (hit?.sort != null && Number.isFinite(Number(hit.sort))) return Number(hit.sort);
   const fallback = defaultSortFor(id);
   if (fallback != null) return fallback;
   const idx = SAIL_BUTTON_CATALOG.findIndex(b => b.id === id);
   return 1000 + (idx >= 0 ? idx : 99);
+}
+
+/**
+ * 办理条 flex order：先 priority 再 sort（对齐专题「分桶后再排序」）。
+ * 避免 SendBack(priority=2,sort=10) 插到 Approve/Resend(priority=1) 中间。
+ */
+export function buttonFlexOrder(
+  settings: SailButtonSetting[] | null | undefined,
+  id: string
+): number {
+  const hit = buttonSettingOf(settings, id) || ({ id } as SailButtonSetting);
+  const priority = resolveButtonPriority(hit);
+  const sort = buttonSortOrder(settings, id);
+  return priority * 1000 + sort;
 }
 
 export type SailButtonElType = '' | 'primary' | 'success' | 'warning' | 'danger' | 'info';

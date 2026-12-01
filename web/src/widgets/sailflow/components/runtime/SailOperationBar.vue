@@ -45,6 +45,18 @@
         >
           {{ approveActionLabel }}
         </el-button>
+        <!-- 返送：紧挨通过（§G sort=15）；flex order=priority*1000+sort -->
+        <el-button
+          v-if="showResend && btnOn('Resend') && isOuterBtn('Resend')"
+          :type="btnType('Resend', hasBackSrc ? 'primary' : '')"
+          :plain="btnPlain('Resend')"
+          :link="isTextBtn('Resend')"
+          :style="{ order: btnOrder('Resend') }"
+          :loading="loading"
+          @click="onResend"
+        >
+          {{ resendActionLabel }}
+        </el-button>
         <el-button
           v-if="showRejectOuter && !consultPending && isOuterBtn('Reject')"
           :type="btnType('Reject')"
@@ -124,6 +136,17 @@
           {{ btnLabel('Urge') }}
         </el-button>
         <!-- 批示区内直录，工具栏不再提供「写批示」弹窗入口 -->
+        <el-button
+          v-if="btnOn('TakeOn') && !consultPending && isOuterBtn('TakeOn')"
+          :plain="btnPlain('TakeOn')"
+          :link="isTextBtn('TakeOn')"
+          :type="btnType('TakeOn', 'primary')"
+          :style="{ order: btnOrder('TakeOn') }"
+          :loading="loading"
+          @click="onTakeOn"
+        >
+          {{ btnLabel('TakeOn') }}
+        </el-button>
         <el-button
           v-if="btnOn('Transfer') && !consultPending && isOuterBtn('Transfer')"
           :plain="btnPlain('Transfer')"
@@ -212,17 +235,6 @@
         @click="onWithdraw"
       >
         {{ btnLabel('Withdraw') }}
-      </el-button>
-      <el-button
-        v-if="showResend && btnOn('Resend') && isOuterBtn('Resend')"
-        :type="btnType('Resend', hasBackSrc ? 'primary' : '')"
-        :plain="btnPlain('Resend')"
-          :link="isTextBtn('Resend')"
-        :style="{ order: btnOrder('Resend') }"
-        :loading="loading"
-        @click="onResend"
-      >
-        {{ resendActionLabel }}
       </el-button>
       <el-button
         v-if="showClose && btnOn('Close') && isOuterBtn('Close')"
@@ -1210,6 +1222,7 @@ import {
   buttonMatchesPlat,
   buttonSettingOf,
   buttonSortOrder,
+  buttonFlexOrder,
   bucketByPriority,
   isButtonEnabled,
   isCustomButton,
@@ -1591,7 +1604,8 @@ function btnLabel(id: string) {
   return buttonDisplayName(buttons.value, id);
 }
 function btnOrder(id: string) {
-  return buttonSortOrder(buttons.value, id);
+  // 先 priority 再 sort，保证「通过→返送(1/15)→退回(2/…)」而不是被同 sort 的退回插队
+  return buttonFlexOrder(buttons.value, id);
 }
 function btnType(id: string, fallback: SailButtonElType = ''): SailButtonElType {
   return resolveButtonElType(buttons.value, id, fallback);
@@ -1685,6 +1699,7 @@ function isVerbVisibleForPage(id: string): boolean {
     id === 'ChangeAssignee' ||
     id === 'AddAssignee' ||
     id === 'Urge' ||
+    id === 'TakeOn' ||
     id === 'Transfer' ||
     id === 'Delegate' ||
     id === 'Revise'
@@ -1774,6 +1789,9 @@ function openVerb(id: string) {
       break;
     case 'Urge':
       openUrge();
+      break;
+    case 'TakeOn':
+      onTakeOn();
       break;
     case 'Transfer':
       transferVisible.value = true;
@@ -2882,6 +2900,19 @@ async function onJump() {
     '已跳转'
   );
   if (ok) jumpVisible.value = false;
+}
+
+async function onTakeOn() {
+  try {
+    await ElMessageBox.confirm(
+      '认领后将旁关本节点其他打开待办，仅保留你一人办理，且不自动流转。确认认领？',
+      btnLabel('TakeOn'),
+      { type: 'warning' }
+    );
+  } catch {
+    return;
+  }
+  await execButton('TakeOn', buildContext(), '已认领');
 }
 
 async function onRevise() {

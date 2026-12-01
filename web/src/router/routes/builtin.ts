@@ -20,8 +20,40 @@ const NOT_FOUND_ROUTE: CustomRoute = {
   }
 };
 
+/** Sail 代码跳转页：不依赖动态菜单；需登录；侧栏隐藏 */
+function sailJumpLayout(
+  layoutName: string,
+  path: string,
+  leafName: string,
+  title: string,
+  pageImport: () => Promise<unknown>
+): CustomRoute {
+  return {
+    name: layoutName,
+    path,
+    component: () => import('@/layouts/base-layout/index.vue'),
+    meta: {
+      title,
+      constant: false,
+      hideInMenu: true
+    },
+    children: [
+      {
+        name: leafName,
+        path: '',
+        component: pageImport,
+        meta: {
+          title,
+          constant: false,
+          hideInMenu: true
+        }
+      }
+    ]
+  };
+}
+
 /** builtin routes, it must be constant and setup in vue-router */
-//静态内置路由：403、404、500、login、ssojump、home
+//静态内置路由：403、404、500、login、ssojump、home、sail 跳转页
 const builtinRoutes: CustomRoute[] = [
   ROOT_ROUTE,
   NOT_FOUND_ROUTE,
@@ -127,23 +159,52 @@ const builtinRoutes: CustomRoute[] = [
     ]
   },
   /**
-   * Sailflow 仅保留待办办理深链（业务 id 在 path）。
-   * 侧栏/配置类页面一律走动态菜单，避免与 SysMenu 同 path 不同名冲突。
+   * Sailflow 代码跳转页（不依赖动态菜单）。
+   * 侧栏列表类仍走 SysMenu；此处只挂详情/设计器等硬跳路径，避免待办点开 404。
    */
-  {
-    name: 'sail-task-deeplink',
-    path: '/sail/task/:processInstanceId/:taskId',
-    component: () => import('@/layouts/base-layout/index.vue'),
-    meta: { title: '流程办理', constant: false, hideInMenu: true },
-    children: [
-      {
-        name: 'sail-task-deeplink-page',
-        path: '',
-        component: () => import('@sail/views/process/SailProcessDetailPage.vue'),
-        meta: { title: '流程办理', constant: false, hideInMenu: true }
-      }
-    ]
-  }
+  sailJumpLayout(
+    'sail-process-detail-layout',
+    '/sail/process-detail',
+    'SailProcessInstanceDetail',
+    '流程详情',
+    () => import('@sail/views/process/SailProcessDetailPage.vue')
+  ),
+  /** 门户深链：业务 id 放 path */
+  sailJumpLayout(
+    'sail-task-deeplink-layout',
+    '/sail/task/:processInstanceId/:taskId',
+    'SailTaskDeepLink',
+    '流程办理',
+    () => import('@sail/views/process/SailProcessDetailPage.vue')
+  ),
+  sailJumpLayout(
+    'sail-leave-detail-layout',
+    '/sail/leave/detail',
+    'SailLeaveDetail',
+    '请假详情',
+    () => import('@sail/views/demo/SailLeaveDetailPage.vue')
+  ),
+  sailJumpLayout(
+    'sail-process-edit-layout',
+    '/sail/process-edit',
+    'sail_process_edit',
+    '流程编辑',
+    () => import('@sail/views/model/form/SailProcessEditPage.vue')
+  ),
+  sailJumpLayout(
+    'sail-designer-layout',
+    '/sail/designer',
+    'sail_designer',
+    '流程设计器',
+    () => import('@sail/views/SailDesignerPage.vue')
+  ),
+  sailJumpLayout(
+    'sail-form-editor-layout',
+    '/sail/form-editor',
+    'sail_form_editor',
+    '表单设计器',
+    () => import('@sail/views/form/SailFormEditorPage.vue')
+  )
   // 原 ...ccflowRoute / ...nflowRoute 已移除：widgets/ccflow、nflow 未入仓，属死引用（任务3 R5）
 ];
 

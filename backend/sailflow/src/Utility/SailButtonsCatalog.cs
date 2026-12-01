@@ -39,8 +39,10 @@ public static class SailButtonsCatalog
     public static IReadOnlyList<SailButtonSettingDto> Defaults { get; } =
     [
         new() { Id = "Approve", DisplayName = "通过", Enable = true, Engine = "RunProcess", Priority = 1, Sort = 10, Theme = "success" },
-        new() { Id = "TakeOn", DisplayName = "认领", Enable = true, Engine = "TakeOnProcess", Priority = 1, Sort = 12 },
-        new() { Id = "VoteSubmit", DisplayName = "票签", Enable = false, Engine = "RunProcess", Priority = 1, Sort = 15, Theme = "success", AttitudeRequire = true },
+        new() { Id = "VoteSubmit", DisplayName = "票签", Enable = false, Engine = "RunProcess", Priority = 1, Sort = 10, Theme = "success", AttitudeRequire = true },
+        // Resend：有 BackSrc 时作「返送退回人」；priority=1 与通过同级外露，sort=15 仅次于通过（对齐 FE §G）
+        new() { Id = "Resend", DisplayName = "重发", Enable = true, Engine = "ResendProcess", Priority = 1, Sort = 15 },
+        new() { Id = "TakeOn", DisplayName = "认领", Enable = true, Engine = "TakeOnProcess", Priority = 1, Sort = 25 },
         new() { Id = "SendBack", DisplayName = "退回", Enable = true, Engine = "SendBackProcess", Priority = 2, Sort = 10, Theme = "danger" },
         new() { Id = "Reject", DisplayName = "驳回", Enable = true, Engine = "RejectProcess", Priority = 11, Sort = 10, Theme = "danger" },
         new() { Id = "SignForward", DisplayName = "加签", Enable = true, Engine = "SignForwardProcess", Priority = 11, Sort = 20 },
@@ -55,7 +57,6 @@ public static class SailButtonsCatalog
         new() { Id = "RecallConsult", DisplayName = "收回沟通", Enable = true, Engine = "RecallConsultProcess", Priority = 11, Sort = 100 },
         new() { Id = "Copyto", DisplayName = "抄送", Enable = true, Engine = "WfCopyto/Create", Priority = 11, Sort = 110 },
         new() { Id = "Withdraw", DisplayName = "撤回", Enable = true, Engine = "WithdrawProcess", Priority = 11, Sort = 120 },
-        new() { Id = "Resend", DisplayName = "重发", Enable = true, Engine = "ResendProcess", Priority = 11, Sort = 130 },
         new() { Id = "Jump", DisplayName = "跳转", Enable = true, Engine = "JumpProcess", Priority = 11, Sort = 140 },
         new() { Id = "Close", DisplayName = "关闭", Enable = true, Engine = "CloseProcess", Priority = 11, Sort = 150, Theme = "warning" },
         new() { Id = "Terminate", DisplayName = "终止", Enable = false, Engine = "TerminateProcess", Priority = 11, Sort = 160, Theme = "danger" },
@@ -129,10 +130,11 @@ public static class SailButtonsCatalog
         return list;
     }
 
-    /// <summary>未配 priority：Approve/Acknowledge/Save→1，SendBack/Print→2，Back/Refresh/RelateProcess→3，其余→11。</summary>
+    /// <summary>未配 priority：Approve/Acknowledge/Resend/Save→1，SendBack/Print→2，Back/Refresh/RelateProcess→3，其余→11。</summary>
     public static int DefaultPriorityFor(string? id) =>
         string.Equals(id, "Approve", StringComparison.OrdinalIgnoreCase)
         || string.Equals(id, "Acknowledge", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(id, "Resend", StringComparison.OrdinalIgnoreCase)
         || string.Equals(id, "Save", StringComparison.OrdinalIgnoreCase)
             ? 1
             : string.Equals(id, "SendBack", StringComparison.OrdinalIgnoreCase)
