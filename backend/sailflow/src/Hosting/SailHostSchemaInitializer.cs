@@ -61,15 +61,22 @@ public static class SailHostSchemaInitializer
     public static string EnsureHostTables(SQLBuilder kit) => EnsureAllTables(kit, includeAi: true);
 
     /// <summary>
-    /// sail.id → Guid/uuid；sail.text → Text（大字段）；依赖 mooSQL columnTypeByTag 运行时登记。
+    /// sail.id / sail.text 运行时登记。
+    /// SQLite 上 id 以 TEXT 落库：若绑 DataFam.Guid，findRowById 会把参数当 Guid 绑定，
+    /// 与 TEXT 主键比不上 → 列表能查到、GetById/运维面板却报「流程实例不存在」。
     /// </summary>
-    static DBTableCreator UseSailColumnTypes(DBTableCreator wk) => wk
-        .columnTypeByTag("sail.id", DataFam.Guid)
-        .columnTypeByTag("sail.text", DataFam.Text);
+    static DBTableCreator UseSailColumnTypes(SQLBuilder kit)
+    {
+        var isSqlite = kit.DBLive?.config?.dbType == DataBaseType.SQLite;
+        var idFam = isSqlite ? DataFam.VarChar : DataFam.Guid;
+        return kit.useDBInit().upsertMode()
+            .columnTypeByTag("sail.id", idFam)
+            .columnTypeByTag("sail.text", DataFam.Text);
+    }
 
     static string EnsureCoreTables(SQLBuilder kit)
     {
-        var wk = UseSailColumnTypes(kit.useDBInit().upsertMode())
+        var wk = UseSailColumnTypes(kit)
             .createTable<ProcessEntity>()
             .createTable<ProcessInstanceEntity>()
             .createTable<ActivityInstanceEntity>()
@@ -141,7 +148,7 @@ public static class SailHostSchemaInitializer
 
     static string EnsureAiTables(SQLBuilder kit)
     {
-        var wk = UseSailColumnTypes(kit.useDBInit().upsertMode())
+        var wk = UseSailColumnTypes(kit)
             .createTable<AiModelProviderEntity>()
             .createTable<AiActivityConfigEntity>();
         return wk.WorkingProgress?.ToString() ?? string.Empty;
@@ -149,7 +156,7 @@ public static class SailHostSchemaInitializer
 
     static string EnsureProductTables(SQLBuilder kit)
     {
-        var wk = UseSailColumnTypes(kit.useDBInit().upsertMode())
+        var wk = UseSailColumnTypes(kit)
             .createTable<SailLeaveEntity>()
             .createTable<SailProcessCategoryEntity>()
             .createTable<SailProcessMetaEntity>()

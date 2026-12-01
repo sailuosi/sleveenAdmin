@@ -138,7 +138,9 @@ const opsVisible = ref(false);
 const opsProcessInstanceId = ref('');
 
 function rowId(row) {
-  return String(row?.ProcessInstanceId || row?.Id || '');
+  // 列表 Enrich 后多为 PascalCase；若经 camelCase 序列化则用 pickField 兜底
+  const id = pickField(row, 'ProcessInstanceId', 'processInstanceId', 'Id', 'id');
+  return String(id || '').trim();
 }
 
 function canForceEnd(row) {
