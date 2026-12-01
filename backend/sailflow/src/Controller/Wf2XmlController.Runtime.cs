@@ -1,4 +1,5 @@
 using System.Linq;
+using SleveenAdmin.Foundation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using mooSQL.data;
@@ -7,9 +8,14 @@ using sailflow.data;
 using sailflow.utils;
 using sailflow.result;
 using sailflow.hub.Form;
+using sailflow.xml;
+using sailflow.hooks;
 using SleveenAdmin.Sailflow.Assignee;
 using SleveenAdmin.Sailflow.Dto;
+using SleveenAdmin.Sailflow.Entity;
+using SleveenAdmin.Sailflow.Hooks;
 using SleveenAdmin.Sailflow.Operations;
+using SleveenAdmin.Sailflow.Service;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Controller;
@@ -19,13 +25,13 @@ public partial class Wf2XmlController
 {
     /// <summary>POST api/Wf2Xml/StartProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> StartProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> StartProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            var exec = await _workflowService.StartProcessAsync(runner, HttpContext.RequestAborted);
-            PersistRunnerConditions(runner, exec);
+            SailAuthIdentity.BindContext(User, context);
+            var exec = await _workflowService.StartProcessAsync(context, HttpContext.RequestAborted);
+            PersistContextConditions(context, exec);
             // 预选办理人：独立 api/WfPreselect，由发起页组件在 Start 成功后写入
             return FromExecuted(exec);
         }
@@ -37,14 +43,14 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/RunProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> RunProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> RunProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            EnsureRunnerActivityInstanceId(runner);
-            var exec = await _workflowService.RunProcessAsync(runner, HttpContext.RequestAborted);
-            PersistRunnerConditions(runner, exec);
+            SailAuthIdentity.BindContext(User, context);
+            EnsureContextActivityInstanceId(context);
+            var exec = await _workflowService.RunProcessAsync(context, HttpContext.RequestAborted);
+            PersistContextConditions(context, exec);
             return FromExecuted(exec);
         }
         catch (Exception ex)
@@ -55,12 +61,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/SignForwardProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> SignForwardProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> SignForwardProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.SignForwardProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.SignForwardProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -70,12 +76,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/TransferProcess · 转办（本节点交人，不流转）</summary>
     [HttpPost]
-    public async Task<ResponseResult> TransferProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> TransferProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.TransferProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.TransferProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -85,12 +91,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/DelegateProcess · 委派（办完自动回转原人）</summary>
     [HttpPost]
-    public async Task<ResponseResult> DelegateProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> DelegateProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.DelegateProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.DelegateProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -100,42 +106,42 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/RemoveAssigneeProcess · 减签</summary>
     [HttpPost]
-    public async Task<ResponseResult> RemoveAssigneeProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> RemoveAssigneeProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.RemoveAssigneeProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.RemoveAssigneeProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
             return ResponseResult.Error(ex.Message);
         }
     }
+
 
     /// <summary>POST api/Wf2Xml/TakeOnProcess · 认领/承办（或签独占）</summary>
     [HttpPost]
-    public async Task<ResponseResult> TakeOnProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> TakeOnProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.TakeOnProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.TakeOnProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
             return ResponseResult.Error(ex.Message);
         }
     }
-
     /// <summary>POST api/Wf2Xml/ChangeAssigneeProcess · 改派（新全集）</summary>
     [HttpPost]
-    public async Task<ResponseResult> ChangeAssigneeProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> ChangeAssigneeProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.ChangeAssigneeProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.ChangeAssigneeProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -145,12 +151,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/AddAssigneeProcess · 加人（扁节点增量）</summary>
     [HttpPost]
-    public async Task<ResponseResult> AddAssigneeProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> AddAssigneeProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.AddAssigneeProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.AddAssigneeProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -160,12 +166,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/UrgeProcess · 催办</summary>
     [HttpPost]
-    public async Task<ResponseResult> UrgeProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> UrgeProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.UrgeProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.UrgeProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -181,17 +187,41 @@ public partial class Wf2XmlController
         {
             if (req == null || string.IsNullOrWhiteSpace(req.ButtonId))
                 return ResponseResult.Error("ButtonId is required.");
-            if (req.Runner == null)
-                return ResponseResult.Error("Runner is required.");
+            if (req.Context == null)
+                return ResponseResult.Error("context is required.");
 
-            SailAuthIdentity.BindRunner(User, req.Runner);
-            EnsureRunnerActivityInstanceId(req.Runner);
+            SailAuthIdentity.BindContext(User, req.Context);
+            EnsureContextActivityInstanceId(req.Context);
+            var sendMentions = NormalizeMentions(req.Mentions);
+            if (sendMentions.Count > 0)
+            {
+                req.Context.Conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                req.Context.Conditions[TrackContextKeys.Mentions] =
+                    System.Text.Json.JsonSerializer.Serialize(sendMentions);
+            }
             var result = await _operationDispatcher.ExecuteAsync(new SailOperationContext
             {
                 ButtonId = req.ButtonId.Trim(),
-                Runner = req.Runner
+                Context = req.Context
             });
-            PersistRunnerConditions(req.Runner, result);
+            PersistContextConditions(req.Context, result);
+            if (result.Status == WfExecutedStatus.Success)
+            {
+                var wallTrackId = TryBindSendOpinionAttaches(req);
+                if (sendMentions.Count > 0)
+                {
+                    _opinionMention.Notify(
+                        sendMentions,
+                        req.Context.UserId,
+                        req.Context.UserName,
+                        req.Context.ProcessInstanceId,
+                        trackId: wallTrackId,
+                        msgPreview: req.Context.Conditions != null
+                            && req.Context.Conditions.TryGetValue(TrackContextKeys.Comment, out var cmt)
+                            ? cmt
+                            : null);
+                }
+            }
             return FromExecuted(result);
         }
         catch (Exception ex)
@@ -243,12 +273,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/JumpProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> JumpProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> JumpProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.JumpProcessAsync(runner, cancellationToken: HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.JumpProcessAsync(context, cancellationToken: HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -258,12 +288,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/ReviseProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> ReviseProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> ReviseProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.ReviseProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.ReviseProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -273,12 +303,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/SendBackProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> SendBackProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> SendBackProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.SendBackProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.SendBackProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -288,15 +318,15 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/WithdrawProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> WithdrawProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> WithdrawProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            var gated = SailExtraOperationGate.TryReject("Withdraw", runner, _workflowService, _processExtra);
+            SailAuthIdentity.BindContext(User, context);
+            var gated = SailExtraOperationGate.TryReject("Withdraw", context, _workflowService, _processExtra);
             if (gated != null)
                 return FromExecuted(gated);
-            return FromExecuted(await _workflowService.WithdrawProcessAsync(runner, HttpContext.RequestAborted));
+            return FromExecuted(await _workflowService.WithdrawProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -304,14 +334,291 @@ public partial class Wf2XmlController
         }
     }
 
-    /// <summary>POST api/Wf2Xml/ResendProcess</summary>
+    /// <summary>
+    /// POST api/Wf2Xml/VerifyOpinionAuth · 批示身份验证（Host 可插拔因子，默认 Password）。
+    /// </summary>
     [HttpPost]
-    public async Task<ResponseResult> ResendProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> VerifyOpinionAuth([FromBody] VerifyOpinionAuthRequest? req)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.ResendProcessAsync(runner, HttpContext.RequestAborted));
+            var credential = req?.Credential ?? req?.Password;
+            var (ok, error) = await _opinionAuth.VerifyAsync(
+                User,
+                req?.Factor,
+                credential,
+                HttpContext.RequestAborted);
+            if (!ok)
+                return ResponseResult.Error(error ?? "鉴权失败");
+
+            var result = ResponseResult.Success("ok");
+            result.ExtraData = new
+            {
+                AuthVerified = true,
+                Factor = string.IsNullOrWhiteSpace(req?.Factor) ? "Password" : req!.Factor!.Trim(),
+                Factors = _opinionAuth.ListFactors()
+            };
+            return result;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return ResponseResult.Error("未登录");
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult.Error(ex.Message);
+        }
+    }
+
+    /// <summary>GET api/Wf2Xml/ListOpinionAuthFactors · 批示鉴权因子清单。</summary>
+    [HttpGet]
+    public ResponseResult ListOpinionAuthFactors()
+    {
+        var result = ResponseResult.Success("ok");
+        result.ExtraData = _opinionAuth.ListFactors();
+        return result;
+    }
+
+    /// <summary>
+    /// POST api/Wf2Xml/WriteOpinion · 直写纯批示（TrackKind=Opinion，不推进流程）。
+    /// GroupKey 缺省取节点 opinionPolicy；须 ∈ 流程字典；须挂 ActivityInstanceId。
+    /// </summary>
+    [HttpPost]
+    public ResponseResult WriteOpinion([FromBody] WriteOpinionRequest? req)
+    {
+        try
+        {
+            if (req == null)
+                return ResponseResult.Error("请求体不能为空");
+
+            var context = new FlowCommandContext();
+            SailAuthIdentity.BindContext(User, context);
+
+            string? activityInstanceId = req.ActivityInstanceId?.Trim();
+            string? processInstanceId = req.ProcessInstanceId?.Trim();
+            string? taskId = req.TaskId?.Trim();
+
+            if (!string.IsNullOrWhiteSpace(taskId))
+            {
+                var tv = _workflowService.GetTaskView(taskId);
+                if (tv == null)
+                    return ResponseResult.Error("任务不存在");
+                if (!string.Equals(tv.SignId, context.UserId, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(tv.ProxySignId, context.UserId, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(tv.EndedUserId, context.UserId, StringComparison.OrdinalIgnoreCase))
+                    return ResponseResult.Error("无权在该任务上写批示");
+                activityInstanceId = string.IsNullOrWhiteSpace(activityInstanceId)
+                    ? tv.ActivityInstanceId
+                    : activityInstanceId;
+                processInstanceId = string.IsNullOrWhiteSpace(processInstanceId)
+                    ? tv.ProcessInstanceId
+                    : processInstanceId;
+                context.TaskId = taskId;
+                context.ProcessId = tv.ProcessId;
+                context.Version = string.IsNullOrWhiteSpace(tv.Version) ? "1" : tv.Version;
+                context.BizChannel = tv.BizChannel;
+                context.BizPK = tv.BizPK;
+            }
+
+            if (string.IsNullOrWhiteSpace(activityInstanceId))
+                return ResponseResult.Error("ActivityInstanceId 必填");
+
+            var ai = _workflowService.GetActivityInstance(activityInstanceId);
+            if (ai == null)
+                return ResponseResult.Error("活动实例不存在");
+            processInstanceId = string.IsNullOrWhiteSpace(processInstanceId)
+                ? ai.ProcessInstanceId
+                : processInstanceId;
+            if (string.IsNullOrWhiteSpace(processInstanceId)
+                || !string.Equals(ai.ProcessInstanceId, processInstanceId, StringComparison.OrdinalIgnoreCase))
+                return ResponseResult.Error("活动实例与流程实例不匹配");
+
+            var pi = _workflowService.GetProcessInstance(processInstanceId);
+            if (pi == null)
+                return ResponseResult.Error("流程实例不存在");
+
+            // 无 TaskId 时：须为发起人或该实例任一办理人
+            if (string.IsNullOrWhiteSpace(taskId))
+            {
+                var uid = context.UserId ?? "";
+                var isStarter = string.Equals(pi.CreatedUserId, uid, StringComparison.OrdinalIgnoreCase);
+                var involved = false;
+                if (!isStarter)
+                {
+                    try
+                    {
+                        var clip = _sail.UseRunSQL().useClip();
+                        clip.from<TaskEntity>(out var t)
+                            .where(() => t.ProcessInstanceId, processInstanceId)
+                            .sinkOR()
+                            .where(() => t.SignId, uid)
+                            .where(() => t.EndedUserId, uid)
+                            .rise()
+                            .top(1);
+                        var rows = clip.select(t).queryList();
+                        involved = rows != null && rows.Any();
+                    }
+                    catch
+                    {
+                        involved = false;
+                    }
+                }
+                if (!isStarter && !involved)
+                    return ResponseResult.Error("无权在该实例上写批示");
+            }
+
+            context.ProcessId ??= pi.ProcessId;
+            context.Version ??= string.IsNullOrWhiteSpace(pi.Version) ? "1" : pi.Version;
+            context.BizChannel ??= pi.BizChannel;
+            context.BizPK ??= pi.BizPK;
+            context.ActivityInstanceId = ai.ActivityInstanceId;
+            context.ProcessInstanceId = pi.ProcessInstanceId;
+            context.Conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(req.Msg))
+                context.Conditions[TrackContextKeys.Comment] = req.Msg.Trim();
+            if (!string.IsNullOrWhiteSpace(req.Attitude))
+            {
+                context.Conditions[TrackContextKeys.Attitude] = req.Attitude.Trim();
+                context.Conditions[TrackContextKeys.OpinionAttitude] = req.Attitude.Trim();
+            }
+            if (!string.IsNullOrWhiteSpace(req.SignPicUrl))
+                context.Conditions[TrackContextKeys.SignPicUrl] = req.SignPicUrl.Trim();
+            context.Conditions[TrackContextKeys.TrackSource] = TrackSources.User;
+
+            var version = string.IsNullOrWhiteSpace(pi.Version) ? "1" : pi.Version!;
+            var file = _workflowService.GetProcessFile(pi.ProcessId, version);
+            var xml = file?.XmlContent;
+            if (string.IsNullOrWhiteSpace(xml))
+                return ResponseResult.Error("流程定义不可用");
+
+            var wall = OpinionWallXml.ParseWall(LoadXml(xml));
+            if (wall == null || !wall.IsEffectivelyEnabled)
+                return ResponseResult.Error("流程未启用批示区");
+
+            var policy = SailOpinionWallBuilder.BuildPolicy(xml, ai.ActivityId);
+            var groupKey = req.GroupKey?.Trim();
+            if (string.IsNullOrWhiteSpace(groupKey))
+                groupKey = policy?.GroupKey?.Trim();
+            if (string.IsNullOrWhiteSpace(groupKey))
+                return ResponseResult.Error("GroupKey 必填（节点未配置所属分组）");
+            if (wall.Groups == null
+                || !wall.Groups.Any(g =>
+                    string.Equals(g.Key, groupKey, StringComparison.OrdinalIgnoreCase)))
+                return ResponseResult.Error("GroupKey 不在流程批示分组字典中");
+
+            var replyTo = req.ReplyToTrackId?.Trim();
+            if (!string.IsNullOrWhiteSpace(replyTo))
+            {
+                if (policy != null && !policy.AllowReply)
+                    return ResponseResult.Error("当前节点未开启批示回复");
+                context.Conditions[TrackContextKeys.ReplyToTrackId] = replyTo!;
+            }
+
+            if (policy?.RequireAuth == true && req.AuthVerified != true)
+                return ResponseResult.Error("本节点批示需完成身份验证");
+            if (req.AuthVerified == true)
+                context.Conditions[TrackContextKeys.AuthVerified] = "1";
+
+            var mentionSnap = NormalizeMentions(req.Mentions);
+            if (mentionSnap.Count > 0)
+            {
+                context.Conditions[TrackContextKeys.Mentions] =
+                    System.Text.Json.JsonSerializer.Serialize(mentionSnap);
+            }
+
+            var attachSnap = SailTrackAttachStore.Normalize(req.Attachments);
+            if (attachSnap.Count > 0 && policy != null && !policy.AllowAttachment)
+                return ResponseResult.Error("当前节点未开启批示附件");
+
+            var title = wall.Groups
+                .FirstOrDefault(g =>
+                    string.Equals(g.Key, groupKey, StringComparison.OrdinalIgnoreCase))
+                ?.Title;
+
+            using var kit = _sail.UseRunSQL();
+            kit.beginTransaction();
+            var trackId = _sail.ManagerFactory.Transitions.InsertOpinionTrack(
+                kit,
+                pi,
+                ai,
+                context,
+                groupKey!,
+                title);
+            if (attachSnap.Count > 0)
+            {
+                SailTrackAttachStore.InsertRange(
+                    kit,
+                    trackId,
+                    pi.ProcessInstanceId,
+                    context.UserId,
+                    context.UserName,
+                    attachSnap);
+            }
+            kit.commit();
+
+            // @触达：系统通知 + 可选门户日程 + 调试台
+            if (mentionSnap.Count > 0)
+            {
+                _opinionMention.Notify(
+                    mentionSnap,
+                    context.UserId,
+                    context.UserName,
+                    pi.ProcessInstanceId,
+                    trackId,
+                    req.Msg,
+                    pi.BizChannel);
+                try
+                {
+                    var names = string.Join(",", mentionSnap.Select(m => m.UserName ?? m.UserId));
+                    SailDevConsole.WriteNotify(
+                        "批示@",
+                        new TaskNotifyContext
+                        {
+                            Kind = TaskNotifyKind.Urged,
+                            BizChannel = pi.BizChannel,
+                            BizPK = pi.BizPK,
+                            ProcessId = pi.ProcessId,
+                            Version = version,
+                            ProcessInstanceId = pi.ProcessInstanceId,
+                            ActivityId = ai.ActivityId,
+                            ActivityInstanceId = ai.ActivityInstanceId,
+                            TaskId = taskId,
+                            SignId = context.UserId,
+                            SignName = context.UserName
+                        },
+                        $"提及 {names}；TrackId={trackId}");
+                }
+                catch
+                {
+                    /* 调试台失败忽略 */
+                }
+            }
+
+            var ok = ResponseResult.Success(trackId, "ok");
+            ok.ExtraData = new { TrackId = trackId, GroupKey = groupKey, Mentions = mentionSnap };
+            return ok;
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult.Error(ex.Message);
+        }
+    }
+
+    static System.Xml.XmlDocument LoadXml(string xmlContent)
+    {
+        var xml = new System.Xml.XmlDocument();
+        xml.LoadXml(xmlContent);
+        return xml;
+    }
+
+    /// <summary>POST api/Wf2Xml/ResendProcess</summary>
+    [HttpPost]
+    public async Task<ResponseResult> ResendProcess([FromBody] FlowCommandContext context)
+    {
+        try
+        {
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.ResendProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -321,12 +628,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/RejectProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> RejectProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> RejectProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.RejectProcessAsync(runner, HttpContext.RequestAborted));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.RejectProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -336,15 +643,15 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/CloseProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> CloseProcess([FromBody] FlowCommandContext runner)
+    public async Task<ResponseResult> CloseProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            var gated = SailExtraOperationGate.TryReject("Close", runner, _workflowService, _processExtra);
+            SailAuthIdentity.BindContext(User, context);
+            var gated = SailExtraOperationGate.TryReject("Close", context, _workflowService, _processExtra);
             if (gated != null)
                 return FromExecuted(gated);
-            return FromExecuted(await _workflowService.CloseProcessAsync(runner, HttpContext.RequestAborted));
+            return FromExecuted(await _workflowService.CloseProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -352,14 +659,55 @@ public partial class Wf2XmlController
         }
     }
 
-    /// <summary>POST api/Wf2Xml/TerminateProcess · §B 终止运行实例</summary>
+    /// <summary>POST api/Wf2Xml/TerminateProcess · §B 终止运行实例（运维门禁 + 审计）</summary>
     [HttpPost]
-    public ResponseResult TerminateProcess([FromBody] FlowCommandContext runner)
+    public ResponseResult TerminateProcess([FromBody] FlowCommandContext context)
     {
+        string? account = null;
+        string? display = null;
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(_workflowService.TerminateProcess(runner));
+            SailAuthIdentity.BindContext(User, context);
+            SailAuthIdentity.BindCreator(User, out account, out display);
+            _instanceOps.RequireSensitiveOp(User, context?.ProcessId, context?.Version);
+
+            var exec = _workflowService.TerminateProcess(context);
+            var ok = exec != null && exec.Status == WfExecutedStatus.Success;
+            try
+            {
+                _adminOps.Write(
+                    SailAdminOpTypes.ForceTerminate,
+                    context?.ProcessInstanceId,
+                    context?.ProcessId,
+                    account ?? "",
+                    display,
+                    ok,
+                    exec?.Message,
+                    reason: "实例管理强制结束");
+            }
+            catch (Exception auditEx)
+            {
+                _logger.LogWarning(auditEx, "ForceTerminate audit write failed");
+            }
+
+            return FromExecuted(exec);
+        }
+        catch (SailUnitAccessException ex)
+        {
+            try
+            {
+                _adminOps.Write(
+                    SailAdminOpTypes.ForceTerminate,
+                    context?.ProcessInstanceId,
+                    context?.ProcessId,
+                    account ?? "",
+                    display,
+                    false,
+                    ex.Message,
+                    reason: "权限拒绝");
+            }
+            catch { /* ignore */ }
+            return ResponseResult.Error(ex.Message);
         }
         catch (Exception ex)
         {
@@ -369,12 +717,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/DiscardProcess · §B 作废实例</summary>
     [HttpPost]
-    public ResponseResult DiscardProcess([FromBody] FlowCommandContext runner)
+    public ResponseResult DiscardProcess([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(_workflowService.DiscardProcess(runner));
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(_workflowService.DiscardProcess(context));
         }
         catch (Exception ex)
         {
@@ -382,14 +730,77 @@ public partial class Wf2XmlController
         }
     }
 
-    /// <summary>POST api/Wf2Xml/ReverseProcess · 反转（与退回语义不同）</summary>
+    /// <summary>POST api/Wf2Xml/GetInstanceOpsPanel · 实例运维面板聚合</summary>
     [HttpPost]
-    public async Task<ResponseResult> ReverseProcess([FromBody] FlowCommandContext runner)
+    public ResponseResult<InstanceOpsPanelDto> GetInstanceOpsPanel([FromBody] InstanceOpsPanelQuery? query)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            return FromExecuted(await _workflowService.ReverseProcessAsync(runner, HttpContext.RequestAborted));
+            var piId = query?.ProcessInstanceId?.Trim();
+            if (string.IsNullOrWhiteSpace(piId))
+                return ResponseResult<InstanceOpsPanelDto>.Error("ProcessInstanceId required");
+
+            var pi = _workflowService.GetProcessInstance(piId);
+            if (pi == null)
+                return ResponseResult<InstanceOpsPanelDto>.Error("流程实例不存在");
+
+            _instanceOps.RequireSensitiveOp(User, pi.ProcessId, pi.Version);
+            var dto = _instanceOpsPanel.Build(piId);
+            return ResponseResult<InstanceOpsPanelDto>.Success(dto);
+        }
+        catch (SailUnitAccessException ex)
+        {
+            return ResponseResult<InstanceOpsPanelDto>.Error(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult<InstanceOpsPanelDto>.Error(ex.Message);
+        }
+    }
+
+    /// <summary>POST api/Wf2Xml/AdminDiscardProcess · 运维作废</summary>
+    [HttpPost]
+    public ResponseResult AdminDiscardProcess([FromBody] FlowCommandContext context)
+        => RunAdminOp(SailAdminOpTypes.AdminDiscard, context, c => _workflowService.DiscardProcess(c));
+
+    /// <summary>POST api/Wf2Xml/AdminJumpProcess · 运维跳转</summary>
+    [HttpPost]
+    public async Task<ResponseResult> AdminJumpProcess([FromBody] FlowCommandContext context)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminJump, context,
+            c => _workflowService.JumpProcessAsync(c, cancellationToken: HttpContext.RequestAborted));
+
+    /// <summary>POST api/Wf2Xml/AdminTransferProcess · 运维转办（AdminOps 跳过「仅本人待办」）</summary>
+    [HttpPost]
+    public async Task<ResponseResult> AdminTransferProcess([FromBody] FlowCommandContext context)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminTransfer, context,
+            c => _workflowService.TransferProcessAsync(c, HttpContext.RequestAborted));
+
+    /// <summary>POST api/Wf2Xml/AdminChangeAssigneeProcess · 运维改派</summary>
+    [HttpPost]
+    public async Task<ResponseResult> AdminChangeAssigneeProcess([FromBody] FlowCommandContext context)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminChangeAssignee, context,
+            c => _workflowService.ChangeAssigneeProcessAsync(c, HttpContext.RequestAborted));
+
+    /// <summary>POST api/Wf2Xml/AdminSendBackProcess · 运维退回</summary>
+    [HttpPost]
+    public async Task<ResponseResult> AdminSendBackProcess([FromBody] FlowCommandContext context)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminSendBack, context,
+            c => _workflowService.SendBackProcessAsync(c, HttpContext.RequestAborted));
+
+    /// <summary>POST api/Wf2Xml/AdminWithdrawProcess · 运维撤回</summary>
+    [HttpPost]
+    public async Task<ResponseResult> AdminWithdrawProcess([FromBody] FlowCommandContext context)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminWithdraw, context,
+            c => _workflowService.WithdrawProcessAsync(c, HttpContext.RequestAborted));
+
+    /// <summary>POST api/Wf2Xml/ReverseProcess · 反转（与退回语义不同）</summary>
+    [HttpPost]
+    public async Task<ResponseResult> ReverseProcess([FromBody] FlowCommandContext context)
+    {
+        try
+        {
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.ReverseProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
         {
@@ -502,23 +913,82 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/GetNextActivityRoleUserTree</summary>
     [HttpPost]
-    public ResponseResult<List<NextActivityNodeDto>> GetNextActivityRoleUserTree([FromBody] FlowCommandContext runner)
+    public ResponseResult<List<NextActivityNodeDto>> GetNextActivityRoleUserTree([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            var list = _workflowService.GetNextActivityRoleUserTree(runner, runner?.Conditions)?.ToList()
+            SailAuthIdentity.BindContext(User, context);
+            var list = _workflowService.GetNextActivityRoleUserTree(context, context?.Conditions)?.ToList()
                        ?? new List<NodeView>();
             // R3：对齐 Account；Users≤100；空名单 → anyselect（不再全表回填）
             var dtoList = list
                 .Select(n => SleveenUserIdentity.EnrichNextActivityNode(NextActivityNodeDto.FromNodeView(n)))
                 .ToList();
-            ApplyCandidateSelectorsFromProcess(runner?.ProcessId, runner?.Version, dtoList);
+            ApplyCandidateSelectorsFromProcess(context?.ProcessId, context?.Version, dtoList);
             return ResponseResult<List<NextActivityNodeDto>>.Success(dtoList);
         }
         catch (Exception ex)
         {
             return ResponseResult<List<NextActivityNodeDto>>.Error(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// POST api/Wf2Xml/LoadOpinionConditions · 懒加载：合并态度到条件袋，可选求下一节点（不推进流程）。
+    /// </summary>
+    [HttpPost]
+    public ResponseResult LoadOpinionConditions([FromBody] LoadOpinionConditionsRequest? req)
+    {
+        try
+        {
+            req ??= new LoadOpinionConditionsRequest();
+            var context = req.Context ?? new FlowCommandContext();
+            SailAuthIdentity.BindContext(User, context);
+            EnsureContextActivityInstanceId(context);
+            context.Conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            var attitude = req.Attitude?.Trim();
+            if (!string.IsNullOrWhiteSpace(attitude))
+            {
+                var varKey = string.IsNullOrWhiteSpace(req.AttitudeVarKey)
+                    ? TrackContextKeys.OpinionAttitude
+                    : req.AttitudeVarKey.Trim();
+                context.Conditions[TrackContextKeys.Attitude] = attitude;
+                context.Conditions[varKey] = attitude;
+                if (!string.Equals(varKey, TrackContextKeys.OpinionAttitude, StringComparison.OrdinalIgnoreCase))
+                    context.Conditions[TrackContextKeys.OpinionAttitude] = attitude;
+            }
+            else if (context.Conditions.TryGetValue(TrackContextKeys.Attitude, out var att)
+                     && !string.IsNullOrWhiteSpace(att)
+                     && (!context.Conditions.TryGetValue(TrackContextKeys.OpinionAttitude, out var oa)
+                         || string.IsNullOrWhiteSpace(oa)))
+            {
+                context.Conditions[TrackContextKeys.OpinionAttitude] = att;
+            }
+
+            object? nextNodes = null;
+            if (req.IncludeNextNodes)
+            {
+                var list = _workflowService.GetNextActivityRoleUserTree(context, context.Conditions)?.ToList()
+                           ?? new List<NodeView>();
+                var dtoList = list
+                    .Select(n => SleveenUserIdentity.EnrichNextActivityNode(NextActivityNodeDto.FromNodeView(n)))
+                    .ToList();
+                ApplyCandidateSelectorsFromProcess(context.ProcessId, context.Version, dtoList);
+                nextNodes = dtoList;
+            }
+
+            var ok = ResponseResult.Success("ok");
+            ok.ExtraData = new
+            {
+                Conditions = context.Conditions,
+                NextNodes = nextNodes
+            };
+            return ok;
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult.Error(ex.Message);
         }
     }
 
@@ -562,12 +1032,12 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/GetPreviousActivityTree · 退回候选节点</summary>
     [HttpPost]
-    public ResponseResult<List<NodeView>> GetPreviousActivityTree([FromBody] FlowCommandContext runner)
+    public ResponseResult<List<NodeView>> GetPreviousActivityTree([FromBody] FlowCommandContext context)
     {
         try
         {
-            SailAuthIdentity.BindRunner(User, runner);
-            var list = _workflowService.GetPreviousActivityTree(runner)?.ToList() ?? new List<NodeView>();
+            SailAuthIdentity.BindContext(User, context);
+            var list = _workflowService.GetPreviousActivityTree(context)?.ToList() ?? new List<NodeView>();
             return ResponseResult<List<NodeView>>.Success(list);
         }
         catch (Exception ex)
@@ -637,7 +1107,7 @@ public partial class Wf2XmlController
                     dto.IsLastTask = true;
                 }
 
-                var runner = new FlowCommandContext
+                var context = new FlowCommandContext
                 {
                     TaskId = task.TaskId,
                     BizPK = task.BizPK,
@@ -650,7 +1120,7 @@ public partial class Wf2XmlController
                 };
                 try
                 {
-                    var rawNext = _workflowService.GetNextActivityRoleUserTree(runner, runner.Conditions)?.ToList()
+                    var rawNext = _workflowService.GetNextActivityRoleUserTree(context, context.Conditions)?.ToList()
                                   ?? new List<NodeView>();
                     dto.NextNodes = rawNext
                         .Select(n => SleveenUserIdentity.EnrichNextActivityNode(NextActivityNodeDto.FromNodeView(n)))
@@ -664,7 +1134,7 @@ public partial class Wf2XmlController
 
                 try
                 {
-                    dto.PreviousNodes = _workflowService.GetPreviousActivityTree(runner)?.ToList()
+                    dto.PreviousNodes = _workflowService.GetPreviousActivityTree(context)?.ToList()
                                         ?? new List<NodeView>();
                 }
                 catch
@@ -727,15 +1197,17 @@ public partial class Wf2XmlController
                     dto.RemovableAssignees = new List<RemovableAssigneeDto>();
                 }
 
-                // 节点办理按钮 + NodePolicy（§J 两维）
+                // 节点办理按钮 + NodePolicy（§J 两维）+ 批示策略
+                string? processXml = null;
                 try
                 {
                     var file = _workflowService.GetProcessFile(task.ProcessId, task.Version);
+                    processXml = file?.XmlContent;
                     dto.ButtonsSetting = SailButtonsCatalog.ParseForActivity(
-                        file?.XmlContent,
+                        processXml,
                         task.ActivityId);
                     var policy = SailNodePolicyCatalog.ParseForActivity(
-                        file?.XmlContent,
+                        processXml,
                         task.ActivityId);
                     dto.NodePolicy = policy;
                     dto.SendBackTarget = policy.SendBackTarget;
@@ -743,6 +1215,7 @@ public partial class Wf2XmlController
                     dto.PreviousNodes = SailNodePolicyCatalog.FilterPreviousBySendBackTarget(
                         dto.PreviousNodes,
                         policy.SendBackTarget);
+                    dto.OpinionPolicy = SailOpinionWallBuilder.BuildPolicy(processXml, task.ActivityId);
                 }
                 catch
                 {
@@ -755,10 +1228,40 @@ public partial class Wf2XmlController
 
                 ApplyConsultWorkbenchState(dto, task);
                 ApplyTakeOnWorkbenchState(dto, task);
+
+                // 批示墙：仅有效开启时 Enabled=true（空组也保留）
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(processXml))
+                        processXml = _workflowService.GetProcessFile(task.ProcessId, task.Version)?.XmlContent;
+                    var tracks = _sail.ManagerFactory.Transitions.GetOpinionWallTracks(
+                        task.BizPK ?? "",
+                        task.ProcessId ?? "",
+                        processInstanceId ?? task.ProcessInstanceId ?? "");
+                    dto.OpinionWall = SailOpinionWallBuilder.Build(processXml, tracks);
+                    BindOpinionWallAttaches(dto.OpinionWall);
+                }
+                catch (Exception wallEx)
+                {
+                    _logger.LogWarning(wallEx, "OpinionWall build failed task={TaskId}", task.TaskId);
+                }
             }
 
             // ExtraJson 运行时：闸控 / 打印 / 摘要；可覆盖退回两维
             ApplyExtraWorkbenchState(dto, task);
+
+            // 流程说明（办理页页签）
+            try
+            {
+                var pid = task?.ProcessId ?? dto.ProcessInstance?.ProcessId;
+                var ver = task?.Version ?? dto.ProcessInstance?.Version ?? "1";
+                if (!string.IsNullOrWhiteSpace(pid))
+                    dto.InstructionHtml = _processMeta.GetMeta(pid, ver)?.InstructionHtml;
+            }
+            catch
+            {
+                /* 说明缺失不阻断 */
+            }
 
             // 表单：显式 FormId → 实例 BizCode（发起写入的 formId，Guid/数字均可）
             // → 流程 meta.FormId 回落。fm_form.ff_id 已是 Guid，禁止再用 int.TryParse 拦截。
@@ -825,6 +1328,26 @@ public partial class Wf2XmlController
                 if (dto.FormValues.TryGetValue(SailProcessExtraTemplate.SummaryVar, out var summary)
                     && !string.IsNullOrWhiteSpace(summary))
                     dto.Summary = summary;
+
+                // 无当前待办（只读详情）时仍可拼批示墙
+                if (dto.OpinionWall == null && dto.ProcessInstance != null)
+                {
+                    try
+                    {
+                        var pi = dto.ProcessInstance;
+                        var xml = _workflowService.GetProcessFile(pi.ProcessId, pi.Version)?.XmlContent;
+                        var tracks = _sail.ManagerFactory.Transitions.GetOpinionWallTracks(
+                            pi.BizPK ?? "",
+                            pi.ProcessId ?? "",
+                            processInstanceId);
+                        dto.OpinionWall = SailOpinionWallBuilder.Build(xml, tracks);
+                        BindOpinionWallAttaches(dto.OpinionWall);
+                    }
+                    catch (Exception wallEx)
+                    {
+                        _logger.LogWarning(wallEx, "OpinionWall build (readonly) failed pi={Pi}", processInstanceId);
+                    }
+                }
             }
 
             return ResponseResult<ApprovalWorkbenchDto>.Success(dto);
@@ -935,6 +1458,167 @@ public partial class Wf2XmlController
         }
     }
 
+    static List<OpinionMentionDto> NormalizeMentions(IEnumerable<OpinionMentionDto>? raw)
+    {
+        if (raw == null)
+            return new List<OpinionMentionDto>();
+        return raw
+            .Where(m => m != null && !string.IsNullOrWhiteSpace(m.UserId))
+            .Select(m => new OpinionMentionDto
+            {
+                UserId = m!.UserId!.Trim(),
+                UserName = string.IsNullOrWhiteSpace(m.UserName) ? m.UserId!.Trim() : m.UserName!.Trim()
+            })
+            .GroupBy(m => m.UserId!, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .Take(20)
+            .ToList();
+    }
+
+    void BindOpinionWallAttaches(OpinionWallDto? wall)
+    {
+        if (wall?.Groups == null || wall.Groups.Count == 0)
+            return;
+        var trackIds = wall.Groups
+            .SelectMany(g => g.Items ?? new List<OpinionWallItemDto>())
+            .Select(i => i.TrackId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (trackIds.Count == 0)
+            return;
+        try
+        {
+            using var kit = _sail.UseRunSQL();
+            var map = SailTrackAttachStore.ListByTrackIds(kit, trackIds);
+            SailTrackAttachStore.BindToWall(wall, map);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "OpinionWall attach bind failed");
+        }
+    }
+
+    /// <summary>
+    /// 发送成功后：把办理 Dialog 附件挂到墙上那条轨（发送带组轨优先，其次同节点纯批示 Opinion）。
+    /// 不限动词 Id（bindVerb 可能改到 SendBack 等）；无墙轨则跳过。
+    /// </summary>
+    /// <returns>解析到的墙轨 Id（无附件或未找到时仍尽量返回，供 @ Notify）。</returns>
+    string? TryBindSendOpinionAttaches(SailButtonsOperationRequest req)
+    {
+        var context = req.Context;
+        if (context == null)
+            return null;
+
+        var attaches = SailTrackAttachStore.Normalize(req.Attachments);
+        string? wallTrackId = null;
+
+        try
+        {
+            var target = ResolveSendWallTrack(context);
+            wallTrackId = target?.TrackId;
+
+            if (attaches.Count == 0 || target == null || string.IsNullOrWhiteSpace(target.TrackId))
+                return wallTrackId;
+
+            var activityInstanceId = context.ActivityInstanceId?.Trim();
+            var processInstanceId = context.ProcessInstanceId?.Trim()
+                                    ?? target.ProcessInstanceId?.Trim();
+            if (string.IsNullOrWhiteSpace(activityInstanceId) || string.IsNullOrWhiteSpace(processInstanceId))
+                return wallTrackId;
+
+            var ai = _workflowService.GetActivityInstance(activityInstanceId);
+            if (ai == null)
+                return wallTrackId;
+
+            var pi = _workflowService.GetProcessInstance(processInstanceId);
+            if (pi == null)
+                return wallTrackId;
+
+            var version = string.IsNullOrWhiteSpace(pi.Version) ? "1" : pi.Version!;
+            var xml = _workflowService.GetProcessFile(pi.ProcessId, version)?.XmlContent;
+            var policy = SailOpinionWallBuilder.BuildPolicy(xml, ai.ActivityId);
+            if (policy == null || !policy.AllowAttachment)
+            {
+                _logger.LogWarning(
+                    "Skip send attaches: allowAttachment off ai={Ai}",
+                    activityInstanceId);
+                return wallTrackId;
+            }
+
+            using var kit = _sail.UseRunSQL();
+            kit.beginTransaction();
+            SailTrackAttachStore.InsertRange(
+                kit,
+                target.TrackId!,
+                processInstanceId,
+                context.UserId,
+                context.UserName,
+                attaches);
+            kit.commit();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Bind send opinion attaches failed");
+        }
+
+        return wallTrackId;
+    }
+
+    /// <summary>
+    /// 本节点本用户最新墙上轨：优先 Opinion，否则带 GroupKey 的发送轨。
+    /// </summary>
+    TrackEntity? ResolveSendWallTrack(FlowCommandContext context)
+    {
+        var activityInstanceId = context.ActivityInstanceId?.Trim();
+        var processInstanceId = context.ProcessInstanceId?.Trim();
+        if (string.IsNullOrWhiteSpace(activityInstanceId))
+            return null;
+
+        try
+        {
+            var ai = _workflowService.GetActivityInstance(activityInstanceId);
+            if (ai == null)
+                return null;
+            processInstanceId = string.IsNullOrWhiteSpace(processInstanceId)
+                ? ai.ProcessInstanceId
+                : processInstanceId;
+            if (string.IsNullOrWhiteSpace(processInstanceId))
+                return null;
+
+            var pi = _workflowService.GetProcessInstance(processInstanceId);
+            if (pi == null)
+                return null;
+
+            var tracks = _sail.ManagerFactory.Transitions.GetOpinionWallTracks(
+                    pi.BizPK ?? "",
+                    pi.ProcessId ?? "",
+                    processInstanceId)
+                ?.Where(t => t != null
+                    && !string.IsNullOrWhiteSpace(t.GroupKey)
+                    && (string.Equals(t.FromActInstanceId, activityInstanceId, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(t.ToActInstanceId, activityInstanceId, StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(t => t.CreatedDateTime ?? DateTime.MinValue)
+                .ToList()
+                ?? new List<TrackEntity>();
+
+            var uid = context.UserId ?? "";
+            return tracks.FirstOrDefault(t =>
+                    string.Equals(t.TrackKind, TrackKinds.Opinion, StringComparison.OrdinalIgnoreCase)
+                    && (string.IsNullOrWhiteSpace(uid)
+                        || string.Equals(t.CreatedUserId, uid, StringComparison.OrdinalIgnoreCase)))
+                ?? tracks.FirstOrDefault(t =>
+                    string.IsNullOrWhiteSpace(uid)
+                    || string.Equals(t.CreatedUserId, uid, StringComparison.OrdinalIgnoreCase))
+                ?? tracks.FirstOrDefault();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Resolve send wall track failed");
+            return null;
+        }
+    }
+
     /// <summary>从流程 BPMN 读取 sf:CandidateSelector，覆盖节点选人器元数据。</summary>
     private void ApplyCandidateSelectorsFromProcess(
         string? processId,
@@ -964,30 +1648,30 @@ public partial class Wf2XmlController
     }
 
     /// <summary>Start/Run/办理成功后：把 Conditions 落成流程变量（表单回填依赖）。</summary>
-    private void PersistRunnerConditions(FlowCommandContext? runner, WfExecutedResult? exec)
+    private void PersistContextConditions(FlowCommandContext? context, WfExecutedResult? exec)
     {
         if (exec == null || exec.Status != WfExecutedStatus.Success)
             return;
-        EnsureRunnerActivityInstanceId(runner);
+        EnsureContextActivityInstanceId(context);
         var piId = SailProcessVariableHelper.ResolveProcessInstanceId(
             _workflowService,
-            runner,
+            context,
             exec.ProcessInstanceIdStarted);
-        SailProcessVariableHelper.PersistConditions(_workflowService, runner, piId, _logger);
+        SailProcessVariableHelper.PersistConditions(_workflowService, context, piId, _logger);
     }
 
-    /// <summary>写意见 act 键前补齐 ActivityInstanceId（优先 Runner，否则办结前 TaskView）。</summary>
-    void EnsureRunnerActivityInstanceId(FlowCommandContext? runner)
+    /// <summary>写意见 act 键前补齐 ActivityInstanceId（优先 context，否则办结前 TaskView）。</summary>
+    void EnsureContextActivityInstanceId(FlowCommandContext? context)
     {
-        if (runner == null || !string.IsNullOrWhiteSpace(runner.ActivityInstanceId))
+        if (context == null || !string.IsNullOrWhiteSpace(context.ActivityInstanceId))
             return;
-        if (string.IsNullOrWhiteSpace(runner.TaskId))
+        if (string.IsNullOrWhiteSpace(context.TaskId))
             return;
         try
         {
-            var actId = _workflowService.GetTaskView(runner.TaskId)?.ActivityInstanceId;
+            var actId = _workflowService.GetTaskView(context.TaskId)?.ActivityInstanceId;
             if (!string.IsNullOrWhiteSpace(actId))
-                runner.ActivityInstanceId = actId.Trim();
+                context.ActivityInstanceId = actId.Trim();
         }
         catch
         {
@@ -1092,25 +1776,31 @@ public partial class Wf2XmlController
             dto.ConsultPending = false;
             dto.OpenParticipantCount = 0;
             dto.ButtonsSetting = (dto.ButtonsSetting ?? SailButtonsCatalog.Merge(null))
-                .Where(b => string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase))
+                .Where(b =>
+                    string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase)
+                    || SailButtonsCatalog.IsCustom(b))
                 .Select(b =>
                 {
-                    b.Enable = true;
+                    if (string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase))
+                        b.Enable = true;
                     return b;
                 })
                 .ToList();
-            if (dto.ButtonsSetting.Count == 0)
+            if (!dto.ButtonsSetting.Any(b =>
+                    string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase)))
             {
-                dto.ButtonsSetting =
-                [
+                dto.ButtonsSetting.Insert(
+                    0,
                     new SailButtonSettingDto
                     {
                         Id = "Acknowledge",
                         DisplayName = "阅办",
                         Enable = true,
-                        Engine = "AcknowledgeProcess"
-                    }
-                ];
+                        Engine = "AcknowledgeProcess",
+                        Priority = 1,
+                        Sort = 10,
+                        Theme = "primary"
+                    });
             }
             return;
         }
@@ -1151,13 +1841,11 @@ public partial class Wf2XmlController
 
     static bool IsConsultLockedButton(string? id) =>
         id is "Approve" or "Reject" or "SendBack" or "SignForward" or "RemoveAssignee"
-            or "TakeOn"
             or "ChangeAssignee" or "AddAssignee" or "Urge" or "Transfer" or "Delegate"
-            or "Revise" or "Resend" or "Jump" or "Close";
+            or "TakeOn" or "Revise" or "Resend" or "Jump" or "Close";
 
-    /// <summary>
-    /// 认领：仅 Leave=Race/GroupRace 且存在同伴打开待办时启用 TakeOn。
-    /// </summary>
+
+    /// <summary>认领：仅 Leave=Race/GroupRace 且存在同伴打开待办时启用 TakeOn。</summary>
     void ApplyTakeOnWorkbenchState(ApprovalWorkbenchDto dto, TaskViewEntity task)
     {
         try
@@ -1191,7 +1879,6 @@ public partial class Wf2XmlController
             }
         }
     }
-
     private static ResponseResult FromExecuted(WfExecutedResult wfResult)
     {
         if (wfResult.Status != WfExecutedStatus.Success)
@@ -1218,5 +1905,151 @@ public partial class Wf2XmlController
             reasonCode = wfResult.ReasonCode
         };
         return result;
+    }
+
+    ResponseResult RunAdminOp(
+        string opType,
+        FlowCommandContext? context,
+        Func<FlowCommandContext, WfExecutedResult> exec)
+    {
+        string? account = null;
+        string? display = null;
+        try
+        {
+            context ??= new FlowCommandContext();
+            SailAuthIdentity.BindContext(User, context);
+            SailAuthIdentity.BindCreator(User, out account, out display);
+            EnrichAdminRunner(context);
+            _instanceOps.RequireSensitiveOp(User, context.ProcessId, context.Version);
+
+            var wf = exec(context);
+            var ok = wf != null && wf.Status == WfExecutedStatus.Success;
+            TryWriteAdminAudit(opType, context, account, display, ok, wf?.Message);
+            return FromExecuted(wf);
+        }
+        catch (SailUnitAccessException ex)
+        {
+            TryWriteAdminAudit(opType, context, account, display, false, ex.Message, "权限拒绝");
+            return ResponseResult.Error(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            TryWriteAdminAudit(opType, context, account, display, false, ex.Message);
+            return ResponseResult.Error(ex.Message);
+        }
+    }
+
+    async Task<ResponseResult> RunAdminOpAsync(
+        string opType,
+        FlowCommandContext? context,
+        Func<FlowCommandContext, Task<WfExecutedResult>> exec)
+    {
+        string? account = null;
+        string? display = null;
+        try
+        {
+            context ??= new FlowCommandContext();
+            SailAuthIdentity.BindContext(User, context);
+            SailAuthIdentity.BindCreator(User, out account, out display);
+            EnrichAdminRunner(context);
+            _instanceOps.RequireSensitiveOp(User, context.ProcessId, context.Version);
+
+            var wf = await exec(context);
+            var ok = wf != null && wf.Status == WfExecutedStatus.Success;
+            TryWriteAdminAudit(opType, context, account, display, ok, wf?.Message);
+            return FromExecuted(wf);
+        }
+        catch (SailUnitAccessException ex)
+        {
+            TryWriteAdminAudit(opType, context, account, display, false, ex.Message, "权限拒绝");
+            return ResponseResult.Error(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            TryWriteAdminAudit(opType, context, account, display, false, ex.Message);
+            return ResponseResult.Error(ex.Message);
+        }
+    }
+
+    void EnrichAdminRunner(FlowCommandContext context)
+    {
+        // 运维通道：引擎 Transfer 等跳过「仅本人待办」门禁（需 sailflow ≥ 0.2.12）
+        context.AdminOps = true;
+
+        if (!string.IsNullOrWhiteSpace(context.TaskId))
+        {
+            try
+            {
+                var tv = _workflowService.GetTaskView(context.TaskId);
+                if (tv != null)
+                {
+                    if (string.IsNullOrWhiteSpace(context.ProcessInstanceId))
+                        context.ProcessInstanceId = tv.ProcessInstanceId;
+                    if (string.IsNullOrWhiteSpace(context.ProcessId))
+                        context.ProcessId = tv.ProcessId;
+                    if (string.IsNullOrWhiteSpace(context.Version))
+                        context.Version = tv.Version;
+                    if (string.IsNullOrWhiteSpace(context.BizPK))
+                        context.BizPK = tv.BizPK;
+                    if (string.IsNullOrWhiteSpace(context.BizChannel))
+                        context.BizChannel = tv.BizChannel;
+                    if (string.IsNullOrWhiteSpace(context.ActivityInstanceId))
+                        context.ActivityInstanceId = tv.ActivityInstanceId;
+                }
+            }
+            catch
+            {
+                /* ignore */
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(context.ProcessId)
+            && !string.IsNullOrWhiteSpace(context.ProcessInstanceId))
+        {
+            try
+            {
+                var pi = _workflowService.GetProcessInstance(context.ProcessInstanceId);
+                if (pi != null)
+                {
+                    context.ProcessId = pi.ProcessId;
+                    context.Version = string.IsNullOrWhiteSpace(context.Version) ? pi.Version : context.Version;
+                    if (string.IsNullOrWhiteSpace(context.BizPK))
+                        context.BizPK = pi.BizPK;
+                    if (string.IsNullOrWhiteSpace(context.BizChannel))
+                        context.BizChannel = pi.BizChannel;
+                }
+            }
+            catch
+            {
+                /* ignore */
+            }
+        }
+    }
+
+    void TryWriteAdminAudit(
+        string opType,
+        FlowCommandContext? context,
+        string? account,
+        string? display,
+        bool ok,
+        string? result,
+        string? reason = null)
+    {
+        try
+        {
+            _adminOps.Write(
+                opType,
+                context?.ProcessInstanceId,
+                context?.ProcessId,
+                account ?? "",
+                display,
+                ok,
+                result,
+                reason: reason ?? "实例运维弹窗");
+        }
+        catch (Exception auditEx)
+        {
+            _logger.LogWarning(auditEx, "Admin op audit write failed type={Type}", opType);
+        }
     }
 }

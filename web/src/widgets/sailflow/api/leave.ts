@@ -26,7 +26,10 @@ export function createLeave(data: {
   Reason?: string;
   StartDate?: string;
   EndDate?: string;
-  ProcessId: string;
+  /** 优先；默认 leave */
+  BusinessType?: string;
+  UnitId?: string;
+  ProcessId?: string;
   Version?: string;
 }) {
   return request({
@@ -35,6 +38,25 @@ export function createLeave(data: {
     data
   });
 }
+
+/** POST api/WfLeave/Update · 驳回重提改单 */
+export function updateLeave(data: {
+  Id: string;
+  Days: number;
+  Reason?: string;
+  StartDate?: string;
+  EndDate?: string;
+}) {
+  return request({
+    url: '/api/WfLeave/Update',
+    method: 'post',
+    data
+  });
+}
+
+export const LEAVE_BUSINESS_TYPE = 'leave';
+export const LEAVE_CREATE_PATH = '/sail/leave';
+export const LEAVE_DETAIL_PATH = '/sail/leave/detail';
 
 export function queryLeave(data: { UserId?: string; Limit?: number }) {
   return request({

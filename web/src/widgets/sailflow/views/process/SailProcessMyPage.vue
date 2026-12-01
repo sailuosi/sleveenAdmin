@@ -154,7 +154,7 @@ async function onCancel(row) {
   try {
     const data = await buttonsOperation({
       ButtonId: 'Close',
-      Runner: {
+      Context: {
         UserId: userId.value,
         UserName: userName.value,
         ProcessId: String(row?.processId ?? row?.ProcessId ?? ''),

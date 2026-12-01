@@ -199,6 +199,54 @@ export function withdrawProcess(data: FlowCommandContextPayload) {
   });
 }
 
+/** POST api/Wf2Xml/VerifyOpinionAuth · 批示鉴权（默认 Password；可传 Factor/Credential） */
+export function verifyOpinionAuth(data: {
+  Password?: string;
+  Factor?: string;
+  Credential?: string;
+}) {
+  return request({
+    url: '/api/Wf2Xml/VerifyOpinionAuth',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/Wf2Xml/LoadOpinionConditions · 懒加载态度条件袋 + 可选下一节点 */
+export function loadOpinionConditions(data: {
+  Context?: FlowCommandContextPayload;
+  Attitude?: string;
+  AttitudeVarKey?: string;
+  IncludeNextNodes?: boolean;
+}) {
+  return request({
+    url: '/api/Wf2Xml/LoadOpinionConditions',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/Wf2Xml/WriteOpinion · 直写纯批示（不推进流程） */
+export function writeOpinion(data: {
+  ProcessInstanceId?: string | null;
+  ActivityInstanceId?: string | null;
+  TaskId?: string | null;
+  Msg?: string;
+  Attitude?: string;
+  GroupKey?: string;
+  SignPicUrl?: string;
+  ReplyToTrackId?: string;
+  AuthVerified?: boolean;
+  Mentions?: Array<{ UserId?: string; UserName?: string }>;
+  Attachments?: Array<{ FileId?: string; FileName?: string; Url?: string; SizeKb?: number }>;
+}) {
+  return request({
+    url: '/api/Wf2Xml/WriteOpinion',
+    method: 'post',
+    data
+  });
+}
+
 /** POST api/Wf2Xml/ResendProcess */
 export function resendProcess(data: FlowCommandContextPayload) {
   return request({
@@ -229,7 +277,7 @@ export function transferProcess(data: FlowCommandContextPayload) {
 /** POST api/Wf2Xml/ButtonsOperation · 统一办理入口（码表 Id → Handler） */
 export function buttonsOperation(data: {
   ButtonId: string;
-  Runner?: FlowCommandContextPayload;
+  Context?: FlowCommandContextPayload;
   [key: string]: unknown;
 }) {
   return request({
@@ -315,6 +363,85 @@ export function createProcessCopyto(data: Record<string, unknown>) {
 export function queryMyCopytoPage(data: { UserId?: string; PageIndex?: number; PageSize?: number }) {
   return request({
     url: '/api/WfCopyto/MyPage',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/Wf2Xml/GetInstanceOpsPanel · 实例运维面板 */
+export function getInstanceOpsPanel(data: { ProcessInstanceId: string }) {
+  return request({
+    url: '/api/Wf2Xml/GetInstanceOpsPanel',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/Wf2Xml/AdminDiscardProcess */
+export function adminDiscardProcess(data: FlowCommandContextPayload) {
+  return request({
+    url: '/api/Wf2Xml/AdminDiscardProcess',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/Wf2Xml/AdminJumpProcess */
+export function adminJumpProcess(data: FlowCommandContextPayload) {
+  return request({
+    url: '/api/Wf2Xml/AdminJumpProcess',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/Wf2Xml/AdminTransferProcess */
+export function adminTransferProcess(data: FlowCommandContextPayload) {
+  return request({
+    url: '/api/Wf2Xml/AdminTransferProcess',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/Wf2Xml/AdminChangeAssigneeProcess */
+export function adminChangeAssigneeProcess(data: FlowCommandContextPayload) {
+  return request({
+    url: '/api/Wf2Xml/AdminChangeAssigneeProcess',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/Wf2Xml/AdminSendBackProcess */
+export function adminSendBackProcess(data: FlowCommandContextPayload) {
+  return request({
+    url: '/api/Wf2Xml/AdminSendBackProcess',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/Wf2Xml/AdminWithdrawProcess */
+export function adminWithdrawProcess(data: FlowCommandContextPayload) {
+  return request({
+    url: '/api/Wf2Xml/AdminWithdrawProcess',
+    method: 'post',
+    data
+  });
+}
+
+/** POST api/WfAssignee/LoadScopeCandidates · 选人范围预览 */
+export function loadScopeCandidates(data: {
+  ScopeType?: string;
+  Params?: string;
+  ProcessId?: string;
+  Version?: string;
+  ProcessInstanceId?: string;
+  ActivityId?: string;
+}) {
+  return request({
+    url: '/api/WfAssignee/LoadScopeCandidates',
     method: 'post',
     data
   });

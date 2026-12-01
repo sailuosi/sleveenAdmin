@@ -84,6 +84,25 @@ export type SailBasicPropsModel = {
   /** Participant only */
   processRef?: string;
   processName?: string;
+  /** Process：批示区 */
+  opinionWallEnable?: boolean;
+  opinionWallSortMode?: string;
+  opinionGroups?: Array<{ key: string; title: string; sort: number; height?: string }>;
+  /** Process：标题规则（sf:titleRule） */
+  titleRuleEnable?: boolean;
+  titleRuleTemplate?: string;
+  /** Process：预警与生命周期（sf:processAlert） */
+  processAlert?: {
+    remindMode: 'none' | 'fixed';
+    fixedHours: number;
+    warnEnable: boolean;
+    warnHours: number;
+    overdueEnable: boolean;
+    overdueHours: number;
+    lifecycleEnable: boolean;
+    idleDays: number;
+    notifyStarterOnEnd: boolean;
+  };
 };
 
 export const METHOD_OPTS = [

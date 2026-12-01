@@ -25,6 +25,18 @@ import {
   type SailServiceModel,
   type SailSubProcessModel
 } from './types';
+import {
+  OPINION_WALL,
+  readWallGroups,
+  writeWallGroups
+} from '../utils/opinionUtil';
+import { readTitleRule, writeTitleRule } from '../utils/titleRuleUtil';
+import {
+  DEFAULT_PROCESS_ALERT,
+  readProcessAlert,
+  writeProcessAlert
+} from '../utils/processAlertUtil';
+import { ensureChildExtension } from '../utils/sfExtension';
 
 type Moddle = { create: (type: string, props?: object) => any };
 type Modeling = {
@@ -256,13 +268,25 @@ export function loadBasicProps(element: unknown): SailBasicPropsModel {
     isExecutable?: boolean;
   };
   const type = String(anyEl.type || bo.$type || '');
+  const isProcess = type === 'bpmn:Process';
+  const wall = isProcess ? getExtension(bo, OPINION_WALL) || getExtension(bo, 'sf:opinionWall') : undefined;
+  const wallEnable = String(wall?.enable ?? wall?.get?.('enable') ?? '');
+  const titleRule = isProcess ? readTitleRule(bo) : undefined;
   return {
     id: str(bo.id || anyEl.id),
     name: str(bo.name),
     documentation: readDocumentation(element),
     type,
-    isExecutable: type === 'bpmn:Process' ? bo.isExecutable !== false : undefined,
+    isExecutable: isProcess ? bo.isExecutable !== false : undefined,
     processRef: type === 'bpmn:Participant' ? str(bo.processRef) : undefined,
+    opinionWallEnable: isProcess ? wallEnable === 'true' || wallEnable === '1' : undefined,
+    opinionWallSortMode: isProcess
+      ? str(wall?.sortMode ?? wall?.get?.('sortMode')) || 'TimeAsc'
+      : undefined,
+    opinionGroups: isProcess ? readWallGroups(bo) : undefined,
+    titleRuleEnable: isProcess ? titleRule?.enable : undefined,
+    titleRuleTemplate: isProcess ? titleRule?.template : undefined,
+    processAlert: isProcess ? readProcessAlert(bo) : undefined
   };
 }
 
@@ -270,6 +294,7 @@ export function saveBasicProps(
   element: unknown,
   model: SailBasicPropsModel,
   modeling: Modeling,
+  moddle?: Moddle
 ) {
   const props: Record<string, unknown> = {
     name: model.name || undefined,
@@ -279,6 +304,19 @@ export function saveBasicProps(
     props.isExecutable = model.isExecutable;
   }
   modeling.updateProperties(element, props);
+
+  if (model.type === 'bpmn:Process' && moddle) {
+    const bo = getBo(element);
+    const wall = ensureChildExtension(bo, OPINION_WALL, moddle);
+    wall.enable = model.opinionWallEnable ? 'true' : 'false';
+    wall.sortMode = model.opinionWallSortMode || 'TimeAsc';
+    writeWallGroups(element, modeling, moddle, model.opinionGroups || []);
+    writeTitleRule(element, modeling, moddle, {
+      enable: !!model.titleRuleEnable,
+      template: model.titleRuleTemplate || ''
+    });
+    writeProcessAlert(element, modeling, moddle, model.processAlert || { ...DEFAULT_PROCESS_ALERT });
+  }
 }
 
 function isVueElement(element: unknown): boolean {

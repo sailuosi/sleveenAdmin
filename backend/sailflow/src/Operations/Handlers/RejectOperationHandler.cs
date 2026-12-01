@@ -15,8 +15,8 @@ public sealed class RejectOperationHandler(IWorkflowService wf, SailClient sail)
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
     {
-        var policy = SailNodePolicyLoader.LoadForRunner(sail, ctx.Runner);
-        SailRejectModeMapper.ApplyToRunner(ctx.Runner, policy);
-        return wf.RejectProcessAsync(ctx.Runner, ct);
+        var policy = SailNodePolicyLoader.LoadForContext(sail, ctx.Context);
+        SailRejectModeMapper.ApplyToContext(ctx.Context, policy);
+        return wf.RejectProcessAsync(ctx.Context, ct);
     }
 }

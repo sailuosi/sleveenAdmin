@@ -1,24 +1,32 @@
-<template>
+﻿<template>
   <div class="sf-node-config">
-    <el-form label-position="top" size="default">
+    <navpanel
+      class="sf-node-config__nav"
+      variant="flat"
+      :navs="navItems"
+      :anchors="navAnchors"
+      :default-nav="navItems[0]?.anchor || navItems[0]?.id"
+      height="100%"
+    >
+    <el-form label-width="120px" size="default" class="sf-node-config__form">
       <!-- 1 基本信息 -->
-      <el-card shadow="never" class="sf-node-config__card">
+      <el-card id="sf-nc-basic" shadow="never" class="sf-node-config__card sf-node-config__card--meta">
         <template #header><span class="sf-node-config__h">基本信息</span></template>
-        <el-form-item label="节点名称">
-          <el-input v-model="model.name" clearable />
+        <el-form-item label="节点名称" required>
+          <el-input v-model="model.name" clearable placeholder="必填" />
         </el-form-item>
         <el-form-item label="节点 Id">
           <el-input :model-value="model.id" disabled />
         </el-form-item>
         <el-row :gutter="12">
           <el-col :span="12">
-            <el-form-item label="编码 sf:code">
-              <el-input v-model="model.code" clearable />
+            <el-form-item label="编码">
+              <el-input v-model="model.code" clearable placeholder="sf:code" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="URL sf:url">
-              <el-input v-model="model.url" clearable />
+            <el-form-item label="URL">
+              <el-input v-model="model.url" clearable placeholder="sf:url" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -27,7 +35,7 @@
         </el-form-item>
       </el-card>
 
-      <el-card shadow="never" class="sf-node-config__card">
+      <el-card id="sf-nc-loop" shadow="never" class="sf-node-config__card sf-node-config__card--meta">
         <template #header><span class="sf-node-config__h">多实例</span></template>
         <el-row :gutter="12">
           <el-col :span="12">
@@ -47,7 +55,7 @@
         </el-row>
       </el-card>
 
-      <el-card shadow="never" class="sf-node-config__card">
+      <el-card id="sf-nc-vars" shadow="never" class="sf-node-config__card sf-node-config__card--meta">
         <template #header>
           <div class="sf-node-config__card-hd">
             <span class="sf-node-config__h">变量</span>
@@ -58,7 +66,7 @@
       </el-card>
 
       <!-- 2 审批类型（对照参照产品） -->
-      <el-card shadow="never" class="sf-node-config__card">
+      <el-card id="sf-nc-approve" shadow="never" class="sf-node-config__card sf-node-config__card--approve">
         <template #header><span class="sf-node-config__h">审批类型</span></template>
         <el-radio-group v-model="model.policy.approveType">
           <el-radio :value="1">人工审批</el-radio>
@@ -77,9 +85,19 @@
 
       <template v-if="model.policy.approveType === 1">
         <!-- 3 待办人定范围 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-assignee-scope" shadow="never" class="sf-node-config__card sf-node-config__card--assignee">
           <template #header><span class="sf-node-config__h">待办人 · 定范围</span></template>
-          <el-form-item label="策略 Type">
+          <el-form-item label="操作模式">
+            <el-select v-model="model.assigneeSelectModel" style="width: 100%">
+              <el-option
+                v-for="o in selectModels"
+                :key="o.value"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="人员范围">
             <el-select v-model="model.assigneeResolveType" filterable clearable style="width: 100%">
               <el-option
                 v-for="o in resolveTypes"
@@ -93,20 +111,21 @@
             v-model="model.assigneeResolveParams"
             kind="resolve"
             :type="model.assigneeResolveType"
+            :select-model="model.assigneeSelectModel"
             @edit-expression="emit('edit-resolve-expression')"
           />
           <el-alert
             type="info"
             :closable="false"
             show-icon
-            title="Type 为 string 码（非数值策略枚举）；RoleGroup≈角色，FixedUsers≈用户，UnitMap/JobRelative≈映射，Expression/BusinessCallback≈表单字段或回调"
+            title="selectModel=Fixed|Pick|Preselect；Scope 为人员集合码（空/AnyMan=任意选人）。发起自选用 Preselect+allowPreselectFrom含Start。"
           />
         </el-card>
 
         <!-- 3b 运行时选人器 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-assignee-picker" shadow="never" class="sf-node-config__card sf-node-config__card--assignee">
           <template #header><span class="sf-node-config__h">运行时 · 选人器</span></template>
-          <el-form-item label="选择器 Type">
+          <el-form-item label="选择器">
             <el-select
               v-model="model.candidateSelectorType"
               filterable
@@ -122,7 +141,7 @@
               />
             </el-select>
           </el-form-item>
-          <el-form-item label="Params JSON">
+          <el-form-item label="选择器参数">
             <el-input
               v-model="model.candidateSelectorParams"
               type="textarea"
@@ -139,9 +158,9 @@
         </el-card>
 
         <!-- 4 办理模式 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-assignee-leave" shadow="never" class="sf-node-config__card sf-node-config__card--assignee">
           <template #header><span class="sf-node-config__h">待办人 · 办理模式</span></template>
-          <el-form-item label="LeaveJudge Type">
+          <el-form-item label="办理判定">
             <el-select v-model="model.leaveJudgeType" filterable clearable style="width: 100%">
               <el-option v-for="o in leaveTypes" :key="o.value" :label="o.label" :value="o.value" />
             </el-select>
@@ -155,51 +174,34 @@
             type="info"
             :closable="false"
             show-icon
-            title="Race≈或签，Collaborate≈会签比例，Captain≈队长关卡"
+            title="Race=或签先过；Collaborate/GroupCollaborate=同意达阈才过，否决看 vetoPolicy（缺省 Any=一票否决；Threshold/Soft 见 Params）；Captain=关卡全拒才驳回（组员否决不算）"
           />
         </el-card>
 
-        <!-- 5 会签 -->
-        <el-card shadow="never" class="sf-node-config__card">
-          <template #header><span class="sf-node-config__h">会签 / 加签扩展</span></template>
-          <el-row :gutter="12">
-            <el-col :span="12">
-              <el-form-item label="会签类型">
-                <el-select v-model="model.multiSign.complexType" style="width: 100%">
-                  <el-option label="不启用" value="0" />
-                  <el-option label="会签" value="1" />
-                  <el-option label="加签" value="2" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="串并行">
-                <el-select v-model="model.multiSign.mergeType" style="width: 100%">
-                  <el-option label="默认" value="0" />
-                  <el-option label="串行" value="1" />
-                  <el-option label="并行" value="2" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="通过率类型">
-                <el-select v-model="model.multiSign.compareType" style="width: 100%">
-                  <el-option label="默认" value="0" />
-                  <el-option label="按人数" value="1" />
-                  <el-option label="按百分比" value="2" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="通过值">
-                <el-input v-model="model.multiSign.completeOrder" clearable />
-              </el-form-item>
-            </el-col>
-          </el-row>
+        <!-- 5 会签拓扑：仅会签类 Leave；并行扁平不写 MultiSign -->
+        <el-card
+          v-if="countersignLeave"
+          id="sf-nc-assignee-multisign"
+          shadow="never"
+          class="sf-node-config__card sf-node-config__card--assignee"
+        >
+          <template #header><span class="sf-node-config__h">会签串并行</span></template>
+          <el-form-item label="串并行">
+            <el-select v-model="model.multiSign.mergeType" style="width: 100%">
+              <el-option label="并行（扁平 1AI·N Task）" value="0" />
+              <el-option label="串行（自动 SignTogether）" value="1" />
+            </el-select>
+          </el-form-item>
+          <el-alert
+            type="info"
+            :closable="false"
+            show-icon
+            title="完成条件只认办理模式 Params（completeCount/completeRate）。加签是办理时动作，不是节点类型。"
+          />
         </el-card>
 
         <!-- 6 参与者 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-assignee-performers" shadow="never" class="sf-node-config__card sf-node-config__card--assignee">
           <template #header>
             <div class="sf-node-config__card-hd">
               <span class="sf-node-config__h">参与者</span>
@@ -219,7 +221,7 @@
         </el-card>
 
         <!-- 7 表单 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-form" shadow="never" class="sf-node-config__card sf-node-config__card--form">
           <template #header>
             <div class="sf-node-config__card-hd">
               <span class="sf-node-config__h">表单</span>
@@ -238,50 +240,25 @@
           </el-table>
         </el-card>
 
-        <!-- 8 操作按钮：待办 / 其他 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <!-- 8 操作按钮：仿真 + 按优先级分组拖拽 -->
+        <el-card id="sf-nc-buttons" shadow="never" class="sf-node-config__card sf-node-config__card--form">
           <template #header><span class="sf-node-config__h">操作按钮设置</span></template>
-          <div class="sf-btn-group-title">待办办理</div>
-          <div class="sf-btn-list">
-            <div class="sf-btn-list__head">
-              <span>操作按钮</span>
-              <span>显示名称</span>
-              <span>启用</span>
-            </div>
-            <div
-              v-for="item in handleButtons"
-              :key="item.id"
-              class="sf-btn-list__row"
-            >
-              <span>{{ catalogName(item.id) }}</span>
-              <el-input v-model="item.displayName" size="small" />
-              <el-switch v-model="item.enable" />
-            </div>
-          </div>
-          <div class="sf-btn-group-title mt">其他（已办 / 管理）</div>
-          <div class="sf-btn-list">
-            <div class="sf-btn-list__head">
-              <span>操作按钮</span>
-              <span>显示名称</span>
-              <span>启用</span>
-            </div>
-            <div
-              v-for="item in otherButtons"
-              :key="item.id"
-              class="sf-btn-list__row"
-            >
-              <span>{{ catalogName(item.id) }}</span>
-              <el-input v-model="item.displayName" size="small" />
-              <el-switch v-model="item.enable" />
-            </div>
-          </div>
-          <p class="sf-node-config__hint">
-            终止 / 作废默认关闭；开启后在管理态办理条出现（≠ 关闭）。
-          </p>
+          <SailButtonsSimBar :buttons="model.buttons || []" @configure="openButtonConfig" />
+          <SailButtonsConfigEditor
+            v-model="model.buttons"
+            @configure="openButtonConfig"
+            @created-custom="openButtonConfig"
+          />
+          <SailButtonConfigDialog
+            v-model="buttonDialogVisible"
+            :button="editingButton"
+            @confirm="applyButtonConfig"
+            @remove="removeButton"
+          />
         </el-card>
 
         <!-- 9 拒绝 / 空人 / 同人 / 签名 / 意见 / 跳过 / 超时 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-reject" shadow="never" class="sf-node-config__card sf-node-config__card--policy">
           <template #header><span class="sf-node-config__h">审批人拒绝时（极简驳回，不选手/选人）</span></template>
           <el-radio-group v-model="model.policy.rejectHandlerType" class="sf-node-config__col">
             <el-radio :value="3">退回上一节点（默认）</el-radio>
@@ -289,7 +266,7 @@
             <el-radio :value="1">终止流程</el-radio>
             <el-radio :value="2">退回指定节点</el-radio>
           </el-radio-group>
-          <el-form-item v-if="model.policy.rejectHandlerType === 2" label="驳回节点 Id" class="mt">
+          <el-form-item v-if="model.policy.rejectHandlerType === 2" label="驳回节点" class="mt">
             <el-input v-model="model.policy.returnNodeId" clearable placeholder="ActivityId（历史已办节点）" />
           </el-form-item>
           <p class="sf-node-config__hint">
@@ -297,28 +274,29 @@
           </p>
         </el-card>
 
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-sendback" shadow="never" class="sf-node-config__card sf-node-config__card--policy">
           <template #header><span class="sf-node-config__h">退回策略（两维）</span></template>
-          <el-form-item label="可退回目标">
+          <el-form-item label="退回目标">
             <el-radio-group v-model="model.policy.sendBackTarget" class="sf-node-config__col">
               <el-radio value="Prev">上一节点</el-radio>
               <el-radio value="Starter">发起人节点（默认）</el-radio>
               <el-radio value="History">自选历史节点</el-radio>
             </el-radio-group>
           </el-form-item>
-          <el-form-item label="被退回后再发送">
+          <el-form-item label="再发送">
             <el-radio-group v-model="model.policy.resubmitMode" class="sf-node-config__col">
               <el-radio value="ReturnToSender">返送退回人（默认）</el-radio>
               <el-radio value="ForwardNormal">正常发送（沿下一跳）</el-radio>
+              <el-radio value="UserChoose">办理人自选（通过与返送均显示）</el-radio>
             </el-radio-group>
           </el-form-item>
           <div class="sf-node-config__hint">
             两维正交：先定「退到哪」，再定「改完怎么走」。落盘
-            <code>sf:NodePolicy.json</code>；办理台按再发送维互斥露出出口。
+            <code>sf:NodePolicy.json</code>；「自选」时办理台同时露出通过与返送。
           </div>
         </el-card>
 
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-empty" shadow="never" class="sf-node-config__card sf-node-config__card--policy">
           <template #header><span class="sf-node-config__h">审批人为空时</span></template>
           <el-radio-group v-model="model.policy.assignEmptyHandlerType" class="sf-node-config__col">
             <el-radio :value="2">自动拒绝（默认）</el-radio>
@@ -326,7 +304,7 @@
             <el-radio :value="3">指定人员</el-radio>
             <el-radio :value="4">转交流程管理员</el-radio>
           </el-radio-group>
-          <el-form-item v-if="model.policy.assignEmptyHandlerType === 3" label="指定用户 Account" class="mt">
+          <el-form-item v-if="model.policy.assignEmptyHandlerType === 3" label="指定用户" class="mt">
             <el-select
               v-model="model.policy.assignEmptyUserIds"
               multiple
@@ -341,7 +319,7 @@
           </el-form-item>
         </el-card>
 
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-sameuser" shadow="never" class="sf-node-config__card sf-node-config__card--policy">
           <template #header><span class="sf-node-config__h">审批人与发起人为同一人时</span></template>
           <el-radio-group v-model="model.policy.assignStartUserHandlerType" class="sf-node-config__col">
             <el-radio :value="1">由发起人自己审批</el-radio>
@@ -349,7 +327,7 @@
             <el-radio :value="3">按指定待办人策略重新算人</el-radio>
           </el-radio-group>
           <template v-if="model.policy.assignStartUserHandlerType === 3">
-            <el-form-item label="换人策略 Type" class="mt">
+            <el-form-item label="换人策略" class="mt">
               <el-select
                 v-model="model.policy.assignStartResolveType"
                 filterable
@@ -381,7 +359,129 @@
           </template>
         </el-card>
 
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-opinion" shadow="never" class="sf-node-config__card sf-node-config__card--policy">
+          <template #header><span class="sf-node-config__h">批示意见</span></template>
+          <el-alert
+            v-if="!model.wallEnabled"
+            type="info"
+            :closable="false"
+            show-icon
+            class="sf-node-config__tip"
+            title="流程未启用批示区或无分组：请先在流程属性配置分组字典。"
+          />
+          <template v-else>
+            <el-form-item label="所属分组">
+              <el-select
+                v-model="model.opinion.groupKey"
+                clearable
+                filterable
+                placeholder="空=本节点意见不进墙"
+                style="width: 100%"
+                @change="onOpinionGroupKeyChange"
+              >
+                <el-option
+                  v-for="g in model.wallGroups"
+                  :key="g.key"
+                  :label="`${g.title || g.key}（${g.key}）`"
+                  :value="g.key"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="墙上动词">
+              <el-checkbox-group v-model="opinionWallVerbsModel" class="sf-node-config__wallverbs">
+                <el-checkbox
+                  v-for="opt in wallVerbOptions"
+                  :key="opt.id"
+                  :label="opt.id"
+                  :value="opt.id"
+                >
+                  {{ opt.label }}（{{ opt.id }}）
+                </el-checkbox>
+              </el-checkbox-group>
+              <p class="sf-node-config__hint">勾选要在批示墙上显示的办理动词轨迹；空未配=全部显示。</p>
+            </el-form-item>
+            <el-form-item label="展示态度">
+              <el-switch v-model="model.opinion.showAttitude" active-text="是" inactive-text="否" />
+            </el-form-item>
+            <el-form-item label="票签">
+              <el-switch
+                :model-value="/^vote$/i.test(model.opinion.attitudeModel || '')"
+                active-text="Vote"
+                inactive-text="Custom"
+                @change="onVoteModelChange"
+              />
+              <el-button
+                size="small"
+                type="primary"
+                plain
+                style="margin-left: 8px"
+                @click="applyVoteTemplate"
+              >
+                一键票签模板
+              </el-button>
+              <p class="sf-node-config__hint">
+                Vote：固定 Yes/No/None，禁 bindVerb；模板写入 completeRate + vetoPolicy=Threshold + VoteSubmit。
+              </p>
+            </el-form-item>
+            <el-form-item label="允许回复">
+              <el-switch v-model="model.opinion.allowReply" active-text="是" inactive-text="否" />
+            </el-form-item>
+            <el-form-item label="允许附件">
+              <el-switch v-model="model.opinion.allowAttachment" active-text="是" inactive-text="否" />
+            </el-form-item>
+            <el-form-item label="身份验证">
+              <el-switch v-model="model.opinion.requireAuth" active-text="是" inactive-text="否" />
+            </el-form-item>
+            <el-form-item label="同人模式">
+              <el-select v-model="model.opinion.sameUserMode" style="width: 100%">
+                <el-option label="全部显示（ShowAll）" value="ShowAll" />
+                <el-option label="仅最新（ShowLatest）" value="ShowLatest" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="默认意见">
+              <el-input v-model="model.opinion.defaultComment" clearable placeholder="打开办理弹窗预填" />
+            </el-form-item>
+            <el-form-item label="落款字段">
+              <el-input v-model="model.opinion.signFields" clearable placeholder="name,date,time" />
+            </el-form-item>
+            <el-form-item v-if="/^vote$/i.test(model.opinion.attitudeModel || '')" label="态度选项">
+              <p class="sf-node-config__hint">票签固定：同意 / 不同意 / 弃权（Yes · No · None）</p>
+            </el-form-item>
+            <el-form-item v-else label="态度选项">
+              <div class="sf-node-config__attitudes">
+                <div
+                  v-for="(a, i) in model.opinion.attitudes"
+                  :key="i"
+                  class="sf-node-config__attitude-row"
+                >
+                  <el-input v-model="a.code" size="small" placeholder="code" />
+                  <el-input v-model="a.label" size="small" placeholder="标签" />
+                  <el-input v-model="a.bindVerb" size="small" placeholder="bindVerb" />
+                  <el-select v-model="a.seatEffect" clearable size="small" placeholder="seatEffect" style="width: 110px">
+                    <el-option label="Agreed" value="Agreed" />
+                    <el-option label="Refused" value="Refused" />
+                    <el-option label="Abstain" value="Abstain" />
+                  </el-select>
+                  <el-input
+                    v-model="a.defaultComment"
+                    size="small"
+                    clearable
+                    placeholder="默认意见"
+                  />
+                  <el-button link type="danger" size="small" @click="model.opinion.attitudes.splice(i, 1)">
+                    删
+                  </el-button>
+                </div>
+                <el-button size="small" type="primary" plain @click="addAttitude">+ 态度</el-button>
+                <p class="sf-node-config__hint">
+                  意见/态度必填在按钮配置里勾选；bindVerb 仅改提交行为；seatEffect 写会签席位。
+                </p>
+              </div>
+            </el-form-item>
+          </template>
+        </el-card>
+
+        <el-card id="sf-nc-sign" shadow="never" class="sf-node-config__card sf-node-config__card--policy">
           <template #header><span class="sf-node-config__h">签名 / 意见 / 跳过</span></template>
           <el-form-item label="需要签名">
             <el-switch v-model="model.policy.signEnable" active-text="是" inactive-text="否" />
@@ -392,13 +492,14 @@
               active-text="必填"
               inactive-text="非必填"
             />
+            <p class="sf-node-config__hint">批示有效时以按钮「意见必填」为准；此项为回落。</p>
           </el-form-item>
           <el-form-item label="跳过表达式">
             <el-input v-model="model.policy.skipExpression" type="textarea" :rows="2" />
           </el-form-item>
         </el-card>
 
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-timeout" shadow="never" class="sf-node-config__card sf-node-config__card--policy">
           <template #header><span class="sf-node-config__h">审批人超时未处理时</span></template>
           <p class="sf-node-config__hint">
             产品超时策略（提醒/自动同意/拒绝），由 Host 作业消费。属性面板「逾期时长」写的是
@@ -427,14 +528,14 @@
                 <span>未处理</span>
               </div>
             </el-form-item>
-            <el-form-item v-if="model.policy.timeoutHandlerType === 1" label="最大提醒次数">
+            <el-form-item v-if="model.policy.timeoutHandlerType === 1" label="提醒次数">
               <el-input-number v-model="model.policy.maxRemindCount" :min="1" :max="10" />
             </el-form-item>
           </template>
         </el-card>
 
         <!-- 10 字段权限 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-fields" shadow="never" class="sf-node-config__card sf-node-config__card--form">
           <template #header>
             <div class="sf-node-config__card-hd">
               <span class="sf-node-config__h">表单字段权限</span>
@@ -479,7 +580,7 @@
         </el-card>
 
         <!-- 11 通知 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-notify" shadow="never" class="sf-node-config__card sf-node-config__card--notify">
           <template #header>
             <div class="sf-node-config__card-hd">
               <span class="sf-node-config__h">通知收件人</span>
@@ -500,7 +601,7 @@
         </el-card>
 
         <!-- 12 动作 -->
-        <el-card shadow="never" class="sf-node-config__card">
+        <el-card id="sf-nc-actions" shadow="never" class="sf-node-config__card sf-node-config__card--notify">
           <template #header>
             <div class="sf-node-config__card-hd">
               <span class="sf-node-config__h">节点动作 (sf:Actions)</span>
@@ -542,25 +643,87 @@
         </el-card>
       </template>
     </el-form>
+    </navpanel>
   </div>
 </template>
 
 <script setup lang="ts">
 import {
-  SAIL_BUTTON_CATALOG,
-  buttonDesignerGroup
-} from '@sail/bpmn/buttonsCatalog';
-import {
   CANDIDATE_SELECTOR_OPTIONS,
   LEAVE_TYPE_OPTIONS,
-  RESOLVE_TYPE_OPTIONS
+  RESOLVE_TYPE_OPTIONS,
+  SELECT_MODEL_OPTIONS
 } from '@sail/bpmn/assignee/types';
+import type { SailButtonSetting } from '@sail/bpmn/buttonsCatalog';
 import type { SailNodeConfigModel } from '@sail/bpmn/nodeConfig/types';
+import {
+  defaultWallVerbIds,
+  wallVerbOptionsFromButtons
+} from '@sail/bpmn/utils/opinionUtil';
 import SailAssigneeParamsForm from '@sail/components/assignee/SailAssigneeParamsForm.vue';
+import SailButtonConfigDialog from '@sail/components/nodeConfig/SailButtonConfigDialog.vue';
+import SailButtonsConfigEditor from '@sail/components/nodeConfig/SailButtonsConfigEditor.vue';
+import SailButtonsSimBar from '@sail/components/nodeConfig/SailButtonsSimBar.vue';
 import { SAIL_FIELD_MODE_OPTIONS } from '@sail/utils/fieldModes';
-import { computed } from 'vue';
+import navpanel from '@/ui/panels/navpanel.vue';
+import { computed, ref, watch } from 'vue';
 
 defineOptions({ name: 'SailNodeConfigPanel' });
+
+type NavItem = {
+  title: string;
+  id: string;
+  anchor: string;
+  /** 装饰色条 / 强调色，对齐卡片 --sf-nc-card-accent */
+  color?: string;
+  /** 标题色，对齐卡片 --sf-nc-card-title */
+  titleColor?: string;
+  children?: NavItem[];
+};
+
+/** 与卡片色系一致：meta / approve / assignee / form / policy / notify */
+const NAV_TONE = {
+  meta: { color: '#3b82f6', titleColor: '#1e3a5f' },
+  approve: { color: '#2563eb', titleColor: '#1e40af' },
+  assignee: { color: '#16a34a', titleColor: '#14532d' },
+  form: { color: '#0891b2', titleColor: '#155e75' },
+  policy: { color: '#ea580c', titleColor: '#9a3412' },
+  notify: { color: '#7c3aed', titleColor: '#5b21b6' }
+} as const;
+
+function navLeaf(
+  title: string,
+  id: string,
+  tone?: { color: string; titleColor: string }
+): NavItem {
+  return {
+    title,
+    id,
+    anchor: id,
+    ...(tone ? { color: tone.color, titleColor: tone.titleColor } : {})
+  };
+}
+
+function navGroup(
+  title: string,
+  id: string,
+  anchor: string,
+  children: NavItem[],
+  tone: { color: string; titleColor: string }
+): NavItem {
+  return {
+    title,
+    id,
+    anchor,
+    color: tone.color,
+    titleColor: tone.titleColor,
+    children: children.map(c => ({
+      ...c,
+      color: c.color || tone.color,
+      titleColor: c.titleColor || tone.titleColor
+    }))
+  };
+}
 
 const model = defineModel<SailNodeConfigModel>({ required: true });
 
@@ -574,26 +737,245 @@ const emit = defineEmits<{
   'edit-variables': [];
 }>();
 
+const selectModels = SELECT_MODEL_OPTIONS;
 const resolveTypes = RESOLVE_TYPE_OPTIONS;
 const leaveTypes = LEAVE_TYPE_OPTIONS;
+
+/** OrgRelative 默认 Fixed（相对规则固定派发） */
+watch(
+  () => model.value.assigneeResolveType,
+  t => {
+    if (t === 'OrgRelative' && model.value.assigneeSelectModel !== 'Fixed') {
+      model.value.assigneeSelectModel = 'Fixed';
+    }
+  }
+);
+const countersignLeave = computed(() => {
+  const t = model.value.leaveJudgeType;
+  return t === 'Collaborate' || t === 'GroupCollaborate' || t === 'Captain';
+});
 const candidateSelectorTypes = CANDIDATE_SELECTOR_OPTIONS;
 const fieldModeOptions = SAIL_FIELD_MODE_OPTIONS;
 
-const handleButtons = computed(() =>
-  (model.value.buttons || []).filter(b => {
-    const def = SAIL_BUTTON_CATALOG.find(d => d.id === b.id);
-    return def ? buttonDesignerGroup(def) === 'handle' : true;
-  })
-);
-const otherButtons = computed(() =>
-  (model.value.buttons || []).filter(b => {
-    const def = SAIL_BUTTON_CATALOG.find(d => d.id === b.id);
-    return def ? buttonDesignerGroup(def) === 'other' : false;
-  })
-);
+const isManualApprove = computed(() => model.value.policy.approveType === 1);
 
-function catalogName(id: string) {
-  return SAIL_BUTTON_CATALOG.find(b => b.id === id)?.displayName || id;
+const navItems = computed((): NavItem[] => {
+  const items: NavItem[] = [
+    navGroup(
+      '基本',
+      'sf-nc-g-basic',
+      'sf-nc-basic',
+      [
+        navLeaf('基本信息', 'sf-nc-basic'),
+        navLeaf('多实例', 'sf-nc-loop'),
+        navLeaf('变量', 'sf-nc-vars')
+      ],
+      NAV_TONE.meta
+    ),
+    navLeaf('审批类型', 'sf-nc-approve', NAV_TONE.approve)
+  ];
+
+  if (isManualApprove.value) {
+    const assigneeChildren = [
+      navLeaf('定范围', 'sf-nc-assignee-scope'),
+      navLeaf('选人器', 'sf-nc-assignee-picker'),
+      navLeaf('办理模式', 'sf-nc-assignee-leave')
+    ];
+    if (countersignLeave.value) {
+      assigneeChildren.push(navLeaf('会签', 'sf-nc-assignee-multisign'));
+    }
+    assigneeChildren.push(navLeaf('参与者', 'sf-nc-assignee-performers'));
+    items.push(
+      navGroup(
+        '待办人',
+        'sf-nc-g-assignee',
+        'sf-nc-assignee-scope',
+        assigneeChildren,
+        NAV_TONE.assignee
+      )
+    );
+    items.push(
+      navGroup(
+        '表单按钮',
+        'sf-nc-g-form',
+        'sf-nc-form',
+        [
+          navLeaf('表单', 'sf-nc-form'),
+          navLeaf('操作按钮', 'sf-nc-buttons'),
+          navLeaf('字段权限', 'sf-nc-fields')
+        ],
+        NAV_TONE.form
+      )
+    );
+    items.push(
+      navGroup(
+        '办理策略',
+        'sf-nc-g-policy',
+        'sf-nc-reject',
+        [
+          navLeaf('拒绝', 'sf-nc-reject'),
+          navLeaf('退回', 'sf-nc-sendback'),
+          navLeaf('空人', 'sf-nc-empty'),
+          navLeaf('同人', 'sf-nc-sameuser'),
+          navLeaf('超时', 'sf-nc-timeout'),
+          navLeaf('签名跳过', 'sf-nc-sign')
+        ],
+        NAV_TONE.policy
+      )
+    );
+    items.push(navLeaf('批示意见', 'sf-nc-opinion', NAV_TONE.policy));
+    items.push(
+      navGroup(
+        '通知动作',
+        'sf-nc-g-notify',
+        'sf-nc-notify',
+        [navLeaf('通知', 'sf-nc-notify'), navLeaf('节点动作', 'sf-nc-actions')],
+        NAV_TONE.notify
+      )
+    );
+  }
+
+  return items;
+});
+
+const navAnchors = computed(() => {
+  const ids: string[] = [];
+  const walk = (list: NavItem[]) => {
+    for (const n of list) {
+      ids.push(n.anchor);
+      if (n.children?.length) walk(n.children);
+    }
+  };
+  walk(navItems.value);
+  return [...new Set(ids)];
+});
+
+const buttonDialogVisible = ref(false);
+const editingButtonId = ref<string | null>(null);
+
+const editingButton = computed(() => {
+  const id = editingButtonId.value;
+  if (!id) return null;
+  return (model.value.buttons || []).find(b => b.id === id) || null;
+});
+
+function openButtonConfig(id: string) {
+  editingButtonId.value = id;
+  buttonDialogVisible.value = true;
+}
+
+function addAttitude() {
+  if (!model.value.opinion) return;
+  if (!model.value.opinion.attitudes) model.value.opinion.attitudes = [];
+  model.value.opinion.attitudes.push({
+    code: '',
+    label: '',
+    varKey: 'opinionAttitude',
+    seatEffect: 'Agreed'
+  });
+}
+
+function onVoteModelChange(on: string | number | boolean) {
+  if (!model.value.opinion) return;
+  const enabled = on === true || on === 'true' || on === 1;
+  model.value.opinion.attitudeModel = enabled ? 'Vote' : 'Custom';
+  model.value.opinion.showAttitude = true;
+  if (enabled) {
+    model.value.opinion.attitudes = [
+      { code: 'Yes', label: '同意', varKey: 'opinionAttitude', seatEffect: 'Agreed' },
+      { code: 'No', label: '不同意', varKey: 'opinionAttitude', seatEffect: 'Refused' },
+      { code: 'None', label: '弃权', varKey: 'opinionAttitude', seatEffect: 'Abstain' }
+    ];
+  } else {
+    // 关掉票签：清掉 Yes/No/None，避免误落成 Custom 态度
+    model.value.opinion.attitudes = [
+      { code: 'Agree', label: '同意', bindVerb: 'Approve', varKey: 'opinionAttitude', seatEffect: 'Agreed' },
+      {
+        code: 'Disagree',
+        label: '不同意',
+        bindVerb: 'Approve',
+        varKey: 'opinionAttitude',
+        seatEffect: 'Refused'
+      }
+    ];
+  }
+}
+
+/** 一键：Collaborate + completeRate + Threshold + Vote + 启用 VoteSubmit */
+function applyVoteTemplate() {
+  if (!model.value.opinion) return;
+  model.value.leaveJudgeType = 'Collaborate';
+  try {
+    const cur = model.value.leaveJudgeParams ? JSON.parse(model.value.leaveJudgeParams) : {};
+    const next = {
+      ...(cur && typeof cur === 'object' ? cur : {}),
+      completeRate: cur?.completeRate ?? 0.6,
+      vetoPolicy: 'Threshold'
+    };
+    model.value.leaveJudgeParams = JSON.stringify(next);
+  } catch {
+    model.value.leaveJudgeParams = JSON.stringify({ completeRate: 0.6, vetoPolicy: 'Threshold' });
+  }
+  onVoteModelChange(true);
+  const buttons = model.value.buttons || [];
+  const vote = buttons.find(b => String(b.id || '').toLowerCase() === 'votesubmit');
+  if (vote) {
+    vote.enable = true;
+    vote.attitudeRequire = true;
+  }
+  const approve = buttons.find(b => String(b.id || '').toLowerCase() === 'approve');
+  if (approve) {
+    // 方案 B：主键 VoteSubmit，关掉 Approve（仍可手开）
+    approve.enable = false;
+    approve.attitudeRequire = true;
+  }
+  const reject = buttons.find(b => String(b.id || '').toLowerCase() === 'reject');
+  if (reject) reject.enable = false;
+}
+
+const wallVerbOptions = computed(() => wallVerbOptionsFromButtons(model.value.buttons));
+
+/** 空 wallVerbs 在 UI 上视为全选，便于编辑；写入时保留用户勾选结果 */
+const opinionWallVerbsModel = computed({
+  get: () => {
+    const cur = model.value.opinion?.wallVerbs;
+    if (Array.isArray(cur) && cur.length) return [...cur];
+    return defaultWallVerbIds(model.value.buttons);
+  },
+  set: (ids: string[]) => {
+    if (!model.value.opinion) return;
+    model.value.opinion.wallVerbs = Array.isArray(ids) ? [...ids] : [];
+  }
+});
+
+function onOpinionGroupKeyChange(key: string) {
+  if (!model.value.opinion) return;
+  if (!key) return;
+  if (!model.value.opinion.wallVerbs?.length) {
+    model.value.opinion.wallVerbs = defaultWallVerbIds(model.value.buttons);
+  }
+}
+
+function applyButtonConfig(next: SailButtonSetting) {
+  if (!model.value.buttons) model.value.buttons = [];
+  const oldId = editingButtonId.value;
+  let idx = oldId ? model.value.buttons.findIndex(b => b.id === oldId) : -1;
+  if (idx < 0) idx = model.value.buttons.findIndex(b => b.id === next.id);
+  if (idx < 0) {
+    model.value.buttons.push(next);
+  } else {
+    model.value.buttons[idx] = { ...model.value.buttons[idx], ...next, id: next.id };
+  }
+  if (oldId && oldId !== next.id) {
+    model.value.buttons = model.value.buttons.filter(
+      (b, i) => i === idx || b.id !== oldId
+    );
+  }
+  editingButtonId.value = next.id;
+}
+
+function removeButton(id: string) {
+  model.value.buttons = (model.value.buttons || []).filter(b => b.id !== id);
 }
 
 function addFieldPerm() {
@@ -617,25 +999,142 @@ function addAction() {
 
 <style scoped>
 .sf-node-config {
+  --sf-nc-accent: #2f6fed;
+  --sf-nc-title: #1a3a6b;
+  --sf-nc-bg: #eef2f6;
+  --sf-nc-card: #ffffff;
+  --navbody-pad: 10px 12px 12px;
+  height: min(72vh, 760px);
+  max-height: min(72vh, 760px);
+  overflow: hidden;
+  padding: 0;
+  background: var(--sf-nc-bg);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: min(72vh, 760px);
-  overflow: auto;
-  padding-right: 4px;
+  min-height: 0;
+}
+.sf-node-config__nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+.sf-node-config__nav :deep(.navbodyy) {
+  background: var(--sf-nc-bg);
+}
+.sf-node-config__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sf-node-config :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+.sf-node-config :deep(.el-form-item:last-child) {
+  margin-bottom: 0;
+}
+.sf-node-config :deep(.el-form-item__label) {
+  line-height: 1.35;
+  white-space: normal;
+  height: auto;
+  align-items: flex-start;
+  padding-top: 8px;
+}
+.sf-node-config :deep(.el-form-item__content) {
+  min-width: 0;
 }
 .sf-node-config__card {
-  border-radius: 8px;
+  --sf-nc-card-bg: #ffffff;
+  --sf-nc-card-border: rgba(15, 35, 70, 0.06);
+  --sf-nc-card-accent: var(--sf-nc-accent);
+  --sf-nc-card-title: var(--sf-nc-title);
+  --el-card-padding: 12px 14px 14px;
+  border: 1px solid var(--sf-nc-card-border);
+  border-radius: 6px;
+  background: var(--sf-nc-card-bg);
+  box-shadow: 0 1px 2px rgba(15, 35, 70, 0.04);
+}
+/* 基础元数据：淡蓝 */
+.sf-node-config__card--meta {
+  --sf-nc-card-bg: #f3f7fc;
+  --sf-nc-card-border: rgba(47, 111, 237, 0.12);
+  --sf-nc-card-accent: #3b82f6;
+  --sf-nc-card-title: #1e3a5f;
+}
+/* 审批类型：天蓝略深 */
+.sf-node-config__card--approve {
+  --sf-nc-card-bg: #eef6ff;
+  --sf-nc-card-border: rgba(37, 99, 235, 0.14);
+  --sf-nc-card-accent: #2563eb;
+  --sf-nc-card-title: #1e40af;
+}
+/* 待办人 / 选人 / 会签：淡绿 */
+.sf-node-config__card--assignee {
+  --sf-nc-card-bg: #f1faf4;
+  --sf-nc-card-border: rgba(22, 163, 74, 0.14);
+  --sf-nc-card-accent: #16a34a;
+  --sf-nc-card-title: #14532d;
+}
+/* 表单 / 按钮 / 字段权限：淡青 */
+.sf-node-config__card--form {
+  --sf-nc-card-bg: #f0fafb;
+  --sf-nc-card-border: rgba(8, 145, 178, 0.14);
+  --sf-nc-card-accent: #0891b2;
+  --sf-nc-card-title: #155e75;
+}
+/* 拒绝 / 退回 / 空人 / 超时等策略：淡橙 */
+.sf-node-config__card--policy {
+  --sf-nc-card-bg: #fff8f1;
+  --sf-nc-card-border: rgba(234, 88, 12, 0.14);
+  --sf-nc-card-accent: #ea580c;
+  --sf-nc-card-title: #9a3412;
+}
+/* 通知 / 节点动作：淡紫 */
+.sf-node-config__card--notify {
+  --sf-nc-card-bg: #f7f3ff;
+  --sf-nc-card-border: rgba(124, 58, 237, 0.12);
+  --sf-nc-card-accent: #7c3aed;
+  --sf-nc-card-title: #5b21b6;
+}
+.sf-node-config__card :deep(.el-card__header) {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding: 10px 14px 6px;
+  border-bottom: none;
+  background: transparent;
+}
+.sf-node-config__card :deep(.el-card__body) {
+  padding: 4px 14px 12px;
 }
 .sf-node-config__h {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding-left: 10px;
   font-weight: 600;
   font-size: 14px;
+  line-height: 1.3;
+  color: var(--sf-nc-card-title);
+}
+.sf-node-config__h::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--sf-nc-card-accent);
+  transform: translateY(-50%);
 }
 .sf-node-config__card-hd {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   width: 100%;
+  min-height: 0;
 }
 .sf-node-config__col {
   display: flex;
@@ -662,30 +1161,14 @@ function addAction() {
   color: var(--el-text-color-secondary);
   line-height: 1.5;
 }
-.sf-btn-group-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--el-text-color-regular);
-  margin: 4px 0 6px;
+.sf-node-config__attitudes {
+  width: 100%;
 }
-.sf-btn-list__head,
-.sf-btn-list__row {
+.sf-node-config__attitude-row {
   display: grid;
-  grid-template-columns: 1fr 1.2fr 64px;
-  gap: 8px;
+  grid-template-columns: 0.8fr 0.8fr 0.8fr 1.4fr auto;
+  gap: 6px;
   align-items: center;
-  padding: 6px 8px;
-  border: 1px solid var(--el-border-color-lighter);
-}
-.sf-btn-list__head {
-  font-weight: 600;
-  background: var(--el-fill-color-light);
-  border-radius: 4px 4px 0 0;
-}
-.sf-btn-list__row {
-  border-top: 0;
-}
-.sf-btn-list__row:last-child {
-  border-radius: 0 0 4px 4px;
+  margin-bottom: 6px;
 }
 </style>

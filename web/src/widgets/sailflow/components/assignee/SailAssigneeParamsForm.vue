@@ -128,6 +128,9 @@
 
     <template v-else>
       <template v-if="type === 'Collaborate' || type === 'GroupCollaborate'">
+        <el-form-item label="completeCount（同意人数）">
+          <el-input-number v-model="draft.completeCount" :min="1" :step="1" />
+        </el-form-item>
         <el-form-item label="completeRate（0~1）">
           <el-input-number v-model="draft.completeRate" :min="0" :max="1" :step="0.1" />
         </el-form-item>
@@ -137,6 +140,12 @@
             <el-option label="Or" value="Or" />
           </el-select>
         </el-form-item>
+        <el-alert
+          type="warning"
+          :closable="false"
+          show-icon
+          title="同意达阈才通过；任一否决即驳回（走节点 RejectMode）"
+        />
       </template>
       <template v-else-if="type === 'Captain'">
         <el-form-item label="gateRoles（关卡身份）">
@@ -149,6 +158,12 @@
             style="width: 100%"
           />
         </el-form-item>
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="组员否决不等于驳回；仅关卡身份全部拒绝时节点 NotPassed 再驳回"
+        />
       </template>
       <el-alert
         v-else-if="type === 'Race' || type === 'GroupRace'"
@@ -201,6 +216,7 @@ type Draft = {
   onEmpty: string;
   nextType: string;
   relative: string;
+  completeCount: number | undefined;
   completeRate: number | undefined;
   groupJoin: string;
   gateRoles: string[];
@@ -222,6 +238,7 @@ function emptyDraft(): Draft {
     onEmpty: '',
     nextType: '',
     relative: '',
+    completeCount: undefined,
     completeRate: undefined,
     groupJoin: '',
     gateRoles: [],
@@ -252,6 +269,8 @@ function applyFromJson(raw: string) {
   draft.onEmpty = String(p.onEmpty ?? '');
   draft.nextType = String(p.nextType ?? '');
   draft.relative = String(p.relative ?? '');
+  draft.completeCount =
+    typeof p.completeCount === 'number' ? p.completeCount : p.completeCount != null ? Number(p.completeCount) : undefined;
   draft.completeRate =
     typeof p.completeRate === 'number' ? p.completeRate : p.completeRate != null ? Number(p.completeRate) : undefined;
   draft.groupJoin = String(p.groupJoin ?? '');
@@ -289,6 +308,7 @@ function buildParams(): Record<string, unknown> {
     }
   } else {
     if (props.type === 'Collaborate' || props.type === 'GroupCollaborate') {
+      if (draft.completeCount != null && !Number.isNaN(draft.completeCount)) p.completeCount = draft.completeCount;
       if (draft.completeRate != null && !Number.isNaN(draft.completeRate)) p.completeRate = draft.completeRate;
       if (props.type === 'GroupCollaborate' && draft.groupJoin) p.groupJoin = draft.groupJoin;
     } else if (props.type === 'Captain') {

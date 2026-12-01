@@ -8,5 +8,5 @@ public sealed class UrgeOperationHandler(IWorkflowService wf) : ISailOperationHa
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["Urge"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
-        => wf.UrgeProcessAsync(ctx.Runner, ct);
+        => wf.UrgeProcessAsync(ctx.Context, ct);
 }

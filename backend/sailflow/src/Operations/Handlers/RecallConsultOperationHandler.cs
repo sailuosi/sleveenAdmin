@@ -8,5 +8,5 @@ public sealed class RecallConsultOperationHandler(IWorkflowService wf) : ISailOp
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["RecallConsult"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
-        => wf.RecallConsultProcessAsync(ctx.Runner, ct);
+        => wf.RecallConsultProcessAsync(ctx.Context, ct);
 }

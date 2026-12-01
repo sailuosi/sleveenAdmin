@@ -11,7 +11,7 @@ public sealed class LeaveConditionPrepare : NextStepPrepare
     {
         if (ctx?.Conditions == null || ctx.Conditions.ContainsKey("days"))
             return false;
-        var channel = ctx.Runner?.BizChannel;
+        var channel = ctx.Context?.BizChannel;
         if (!string.IsNullOrWhiteSpace(channel)
             && (string.Equals(channel, SailLeaveStatus.BizChannel, StringComparison.OrdinalIgnoreCase)
                 || channel.Contains("leave", StringComparison.OrdinalIgnoreCase)))
@@ -22,7 +22,7 @@ public sealed class LeaveConditionPrepare : NextStepPrepare
 
     protected override void Contribute(NextStepRouteContext ctx)
     {
-        var bizPk = ctx.BizPK ?? ctx.Runner?.BizPK;
+        var bizPk = ctx.BizPK ?? ctx.Context?.BizPK;
         if (string.IsNullOrWhiteSpace(bizPk) || ctx.Sail == null)
             return;
 

@@ -10,7 +10,7 @@ public sealed class SendBackOperationHandler(IWorkflowService wf) : ISailOperati
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
     {
-        var next = ctx.Runner?.NextActivityPerformers;
+        var next = ctx.Context?.NextActivityPerformers;
         if (next == null || next.Count == 0)
             return Task.FromResult(Fail("SendBackTargetMissing", "SendBack requires NextActivityPerformers target."));
 
@@ -18,7 +18,7 @@ public sealed class SendBackOperationHandler(IWorkflowService wf) : ISailOperati
         if (string.IsNullOrWhiteSpace(targetId))
             return Task.FromResult(Fail("SendBackTargetMissing", "SendBack target ActivityId is empty."));
 
-        return wf.SendBackProcessAsync(ctx.Runner, ct);
+        return wf.SendBackProcessAsync(ctx.Context, ct);
     }
 
     static WfExecutedResult Fail(string reason, string message)

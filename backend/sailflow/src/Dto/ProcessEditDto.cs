@@ -41,6 +41,9 @@ public class ProcessEditSaveRequest
     public string? ManagerUserIds { get; set; }
     public string? ExtraJson { get; set; }
 
+    /// <summary>流程说明（富文本 HTML）</summary>
+    public string? InstructionHtml { get; set; }
+
     /// <summary>稳定业务标识</summary>
     public string? BusinessType { get; set; }
 

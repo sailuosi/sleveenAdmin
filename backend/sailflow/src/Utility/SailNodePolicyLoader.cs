@@ -4,23 +4,23 @@ using sailflow.service;
 
 namespace SleveenAdmin.Sailflow.Utility;
 
-/// <summary>从 Runner / 任务上下文加载当前节点 NodePolicy。</summary>
+/// <summary>从 Context / 任务上下文加载当前节点 NodePolicy。</summary>
 public static class SailNodePolicyLoader
 {
-    public static SailNodePolicyDto LoadForRunner(SailClient sail, FlowCommandContext? runner)
+    public static SailNodePolicyDto LoadForContext(SailClient sail, FlowCommandContext? context)
     {
-        if (sail == null || runner == null)
+        if (sail == null || context == null)
             return SailNodePolicyCatalog.Merge(null);
 
         try
         {
             string? activityId = null;
-            string? processId = runner.ProcessId;
-            string? version = runner.Version;
+            string? processId = context.ProcessId;
+            string? version = context.Version;
 
-            if (!string.IsNullOrWhiteSpace(runner.TaskId))
+            if (!string.IsNullOrWhiteSpace(context.TaskId))
             {
-                var view = new WorkflowService(sail).GetTaskView(runner.TaskId);
+                var view = new WorkflowService(sail).GetTaskView(context.TaskId);
                 if (view != null)
                 {
                     if (!string.IsNullOrWhiteSpace(view.ActivityId))
@@ -32,7 +32,7 @@ public static class SailNodePolicyLoader
                 }
             }
 
-            activityId ??= FirstNextActivityId(runner);
+            activityId ??= FirstNextActivityId(context);
 
             if (string.IsNullOrWhiteSpace(processId) || string.IsNullOrWhiteSpace(activityId))
                 return SailNodePolicyCatalog.Merge(null);
@@ -67,9 +67,9 @@ public static class SailNodePolicyLoader
         }
     }
 
-    static string? FirstNextActivityId(FlowCommandContext runner)
+    static string? FirstNextActivityId(FlowCommandContext context)
     {
-        var keys = runner.NextActivityPerformers?.Keys;
+        var keys = context.NextActivityPerformers?.Keys;
         return keys?.FirstOrDefault(k => !string.IsNullOrWhiteSpace(k));
     }
 }

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <formcard title="流程实例管理" width="" flex stretch>
     <template #toolbar>
       <div class="sf-formcard-toolbar">
@@ -18,6 +18,10 @@
           @keyup.enter="reload"
         />
         <el-button :loading="loading" @click="reload">刷新</el-button>
+        <el-tag v-if="!isPlatformAdmin" type="info" size="small">
+          点击标题打开运维弹窗（需平台管理员或流程 Manager）
+        </el-tag>
+        <el-tag v-else type="success" size="small">平台管理员</el-tag>
       </div>
     </template>
     <flexpan :flex="true" height="100%">
@@ -35,11 +39,12 @@
           v-loading="loading"
           @query="getlist"
         >
-          <vccol field="op" caption="操作" width="148px" type="text" disabled align="center" headerAlign="center">
+          <vccol field="op" caption="操作" width="220px" type="text" disabled align="center" headerAlign="center">
             <template #default="{ row }">
               <el-link type="primary" @click="goDetail(row)">详情</el-link>
+              <el-link type="primary" class="sf-op-link" @click="openOps(row)">运维</el-link>
               <el-link
-                v-if="canForceEnd(row)"
+                v-if="isPlatformAdmin && canForceEnd(row)"
                 type="danger"
                 class="sf-op-link"
                 :disabled="endingId === rowId(row)"
@@ -47,34 +52,62 @@
               >
                 强制结束
               </el-link>
+              <el-link
+                v-if="isPlatformAdmin && canForceEnd(row)"
+                type="warning"
+                class="sf-op-link"
+                :disabled="syncingId === rowId(row)"
+                @click="onPortalSync(row)"
+              >
+                门户补推
+              </el-link>
             </template>
           </vccol>
-          <vccol field="processName" caption="流程" min-width="140px" type="text" />
-          <vccol field="appName" caption="应用" min-width="120px" type="text" />
-          <vccol field="appInstanceId" caption="业务单号" min-width="140px" type="text" />
-          <vccol field="createdUserName" caption="发起人" width="110px" type="text" />
-          <vccol field="processState" caption="状态" width="88px" type="text" disabled>
+          <vccol field="ProcessName" caption="流程" min-width="140px" type="text" align="left" headerAlign="left" />
+          <vccol field="Title" caption="应用" min-width="140px" type="text" disabled align="left" headerAlign="left">
             <template #default="{ row }">
-              {{ processStateLabel(row) }}
+              <el-link type="primary" @click="openOps(row)">
+                {{ row.Title || row.ProcessName || '-' }}
+              </el-link>
             </template>
           </vccol>
-          <vccol field="createdDateTime" caption="发起时间" width="168px" type="datetime" />
+          <vccol field="BizPK" caption="业务单号" min-width="140px" type="text" align="left" headerAlign="left" />
+          <vccol field="CreatedUserName" caption="发起人" width="110px" type="text" align="left" headerAlign="left" />
+          <vccol field="ProcessStateLabel" caption="状态" width="88px" type="text" disabled align="center" headerAlign="center">
+            <template #default="{ row }">
+              <el-tag v-if="row.ProcessStateTag" :type="row.ProcessStateTag" size="small" effect="light">
+                {{ row.ProcessStateLabel || PROCESS_STATE_LABEL[row.ProcessState] || row.ProcessState || '-' }}
+              </el-tag>
+              <span v-else>{{ row.ProcessStateLabel || PROCESS_STATE_LABEL[row.ProcessState] || row.ProcessState || '-' }}</span>
+            </template>
+          </vccol>
+          <vccol field="CreatedDateTime" caption="发起时间" width="168px" type="datetime" align="left" headerAlign="left" />
         </vclist>
       </template>
     </flexpan>
+
+    <SailInstanceOpsDialog
+      v-model="opsVisible"
+      :process-instance-id="opsProcessInstanceId"
+      @changed="getlist"
+    />
   </formcard>
 </template>
 
 <script setup>
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import formcard from '@/ui/panels/formcard.vue';
 import flexpan from '@/ui/common/flexpan.vue';
 import vclist from '@/ui/common/vclist/vclist.vue';
 import vccol from '@/ui/common/vclist/vccol.vue';
+import SailInstanceOpsDialog from '@sail/components/ops/SailInstanceOpsDialog.vue';
 import { querySailProcessList } from '@sail/api/workbench';
 import { terminateProcess } from '@sail/api/runtime';
+import { syncPortalPush } from '@sail/api/portal';
+import { getUnitScopeContext } from '@sail/api/unitScope';
+import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 
 defineOptions({ name: 'SailProcessManagerPage' });
 
@@ -89,41 +122,38 @@ const PROCESS_STATE_LABEL = {
   8: '已终止'
 };
 
-/** Ready / Running / Suspended — 与引擎 Terminate 可终止态一致 */
 const FORCE_END_STATES = new Set([1, 2, 5]);
 
 const router = useRouter();
 const loading = ref(false);
 const endingId = ref('');
+const syncingId = ref('');
+const isPlatformAdmin = ref(false);
 const mlist = ref([]);
 const total = ref(0);
 const keyword = ref('');
 const processState = ref(undefined);
 const queryParams = ref({ pageSize: 20, pageNum: 1 });
-
-function pick(row, ...keys) {
-  for (const k of keys) {
-    const v = row?.[k];
-    if (v != null && v !== '') return v;
-  }
-  return '';
-}
+const opsVisible = ref(false);
+const opsProcessInstanceId = ref('');
 
 function rowId(row) {
-  return String(pick(row, 'processInstanceId', 'ProcessInstanceId', 'id', 'Id') || '');
-}
-
-function rowState(row) {
-  return Number(pick(row, 'processState', 'ProcessState') || 0);
-}
-
-function processStateLabel(row) {
-  const st = rowState(row);
-  return PROCESS_STATE_LABEL[st] || String(st || '-');
+  return String(row?.ProcessInstanceId || row?.Id || '');
 }
 
 function canForceEnd(row) {
-  return FORCE_END_STATES.has(rowState(row));
+  return FORCE_END_STATES.has(Number(row?.ProcessState || 0));
+}
+
+async function loadOpsContext() {
+  try {
+    const raw = await getUnitScopeContext();
+    const data = unpackSailResult(raw);
+    const entity = pickField(data, 'Entity', 'entity') || data || {};
+    isPlatformAdmin.value = !!(entity.isPlatformAdmin || entity.IsPlatformAdmin);
+  } catch {
+    isPlatformAdmin.value = false;
+  }
 }
 
 const getlist = () => {
@@ -135,14 +165,14 @@ const getlist = () => {
     processState: processState.value ?? null,
     mine: false
   })
-    .then(res => {
-      mlist.value = res?.records || res?.Records || res?.Items || [];
-      total.value = res?.total ?? res?.Total ?? 0;
+    .then((res) => {
+      mlist.value = res?.Records || res?.records || res?.Items || [];
+      total.value = res?.Total ?? res?.total ?? 0;
     })
-    .catch(err => {
+    .catch((err) => {
       mlist.value = [];
       total.value = 0;
-      window.$message?.error?.(err?.message || String(err));
+      ElMessage.error(err?.message || String(err));
     })
     .finally(() => {
       loading.value = false;
@@ -161,12 +191,19 @@ function goDetail(row) {
   });
 }
 
+function openOps(row) {
+  const id = rowId(row);
+  if (!id) return;
+  opsProcessInstanceId.value = id;
+  opsVisible.value = true;
+}
+
 async function onForceEnd(row) {
   const id = rowId(row);
-  if (!id || !canForceEnd(row)) return;
+  if (!id || !canForceEnd(row) || !isPlatformAdmin.value) return;
   try {
     await ElMessageBox.confirm(
-      '确认强制结束该流程实例？运行中/挂起实例将被终止（≠ 关闭 / 作废），相关待办一并收口。',
+      '确认强制结束该流程实例？运行中/挂起实例将被终止，相关待办一并收口。操作将记入运维审计。',
       '强制结束',
       { type: 'warning', confirmButtonText: '强制结束', cancelButtonText: '取消' }
     );
@@ -178,21 +215,56 @@ async function onForceEnd(row) {
   try {
     await terminateProcess({
       ProcessInstanceId: id,
-      BizPK: String(pick(row, 'bizPK', 'BizPK') || ''),
-      BizChannel: String(pick(row, 'bizChannel', 'BizChannel') || ''),
-      ProcessId: String(pick(row, 'processId', 'ProcessId') || ''),
-      Version: String(pick(row, 'version', 'Version') || '')
+      BizPK: String(row?.BizPK || ''),
+      BizChannel: String(row?.BizChannel || ''),
+      ProcessId: String(row?.ProcessId || ''),
+      Version: String(row?.Version || '')
     });
-    window.$message?.success?.('已强制结束');
+    ElMessage.success('已强制结束');
     getlist();
   } catch (err) {
-    window.$message?.error?.(err?.message || String(err));
+    ElMessage.error(err?.message || String(err));
   } finally {
     endingId.value = '';
   }
 }
 
-onMounted(getlist);
+async function onPortalSync(row) {
+  const id = rowId(row);
+  if (!id || !isPlatformAdmin.value) return;
+  try {
+    await ElMessageBox.confirm(
+      '按该实例等待中任务补推门户待办？需 UnifiedReport:Enabled=true。',
+      '门户补推',
+      { type: 'info', confirmButtonText: '补推', cancelButtonText: '取消' }
+    );
+  } catch {
+    return;
+  }
+
+  syncingId.value = id;
+  try {
+    const raw = await syncPortalPush(id, {
+      processId: String(row?.ProcessId || ''),
+      version: String(row?.Version || '')
+    });
+    const data = unpackSailResult(raw);
+    if ((data?.Status ?? data?.status) === -1) {
+      ElMessage.error(data?.Message || data?.message || '补推失败');
+      return;
+    }
+    ElMessage.success(data?.Message || data?.message || '补推完成');
+  } catch (err) {
+    ElMessage.error(err?.message || String(err));
+  } finally {
+    syncingId.value = '';
+  }
+}
+
+onMounted(async () => {
+  await loadOpsContext();
+  getlist();
+});
 </script>
 
 <style scoped>

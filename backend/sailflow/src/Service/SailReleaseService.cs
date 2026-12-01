@@ -9,6 +9,7 @@ using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Entity;
 using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.UnitScope;
+using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
 
@@ -71,6 +72,10 @@ public class SailReleaseService
             DisableReleases(processId, ver);
             return null;
         }
+
+        var opinionErrors = SailOpinionTrackHelper.ValidatePublishXml(process.XmlContent);
+        if (opinionErrors.Count > 0)
+            throw new InvalidOperationException(string.Join("；", opinionErrors));
 
         var meta = _meta.GetMeta(processId, ver);
         var businessType = (meta?.BusinessType ?? "").Trim();
@@ -219,6 +224,53 @@ public class SailReleaseService
         return true;
     }
 
+    /// <summary>
+    /// 换归属：撤掉指向本流程的生效路由并禁用发布快照；新入口在下次启用时 PutRoute。
+    /// </summary>
+    public void OnOwnershipChanged(
+        string processId,
+        string version,
+        SailProcessAuthBag? before,
+        SailProcessAuthBag after)
+    {
+        EnsureTables();
+        var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
+        var beforeType = (before?.AuthType ?? "").Trim();
+        var afterType = (after.AuthType ?? "").Trim();
+        var beforeId = (before?.AuthId ?? "").Trim();
+        var afterId = (after.AuthId ?? "").Trim();
+        var changed = !string.Equals(beforeType, afterType, StringComparison.OrdinalIgnoreCase)
+                      || !string.Equals(beforeId, afterId, StringComparison.OrdinalIgnoreCase);
+        if (!changed) return;
+
+        ClearRoutesPointingTo(processId, ver);
+        DisableReleases(processId, ver);
+    }
+
+    /// <summary>删除或换归属时：移除 sf_effective_source 中指向该流程（可选版本）的行。</summary>
+    public int ClearRoutesPointingTo(string processId, string? version = null)
+    {
+        EnsureTables();
+        if (string.IsNullOrWhiteSpace(processId)) return 0;
+        var clip = _sail.UseRunSQL().useClip();
+        clip.from<SailEffectiveSourceEntity>(out var e);
+        clip.where(() => e.ProcessId, processId.Trim());
+        var routes = clip.select(e).queryList()?.ToList() ?? new List<SailEffectiveSourceEntity>();
+        if (!string.IsNullOrWhiteSpace(version))
+        {
+            var ver = version.Trim();
+            routes = routes
+                .Where(r => string.Equals(r.Version ?? "1", ver, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        if (routes.Count == 0) return 0;
+        var repo = _sail.UseRunSQL().useRepo<SailEffectiveSourceEntity>();
+        foreach (var route in routes)
+            repo.Delete(route);
+        return routes.Count;
+    }
+
     SailEffectiveSourceEntity? FindRoute(string businessType, string unitId)
     {
         var clip = _sail.UseRunSQL().useClip();
@@ -228,7 +280,7 @@ public class SailReleaseService
         return clip.select(e).queryList().FirstOrDefault();
     }
 
-    void DisableReleases(string processId, string version)
+    public void DisableReleases(string processId, string version)
     {
         var clip = _sail.UseRunSQL().useClip();
         clip.from<SailPublishedReleaseEntity>(out var r);

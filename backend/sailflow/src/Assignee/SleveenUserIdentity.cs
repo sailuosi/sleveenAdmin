@@ -1,46 +1,32 @@
-using System.Data;
 using mooSQL.data;
 using sailflow.utils;
 using sailflow.hub.Resource;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Sailflow.Dto;
+using SleveenAdmin.Sailflow.HostCompat;
 using User = sailflow.hub.Resource.User;
 
 namespace SleveenAdmin.Sailflow.Assignee;
 
-/// <summary>R3：把引擎/资源侧用户键对齐为宿主 <c>SysUser.Account</c>。</summary>
+/// <summary>R3：引擎/资源侧用户键对齐为宿主 <c>HH_SysUser.Account</c>。</summary>
 public static class SleveenUserIdentity
 {
     public static int MasterDbPosition { get; set; } = MooSqlSetup.DefaultPosition;
 
-    /// <summary>Account → RealName（仅 Status=1）。</summary>
+    /// <summary>Account → RealName（Status=Enable 且未删）。</summary>
     public static Dictionary<string, string> LoadActiveAccounts()
     {
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
         {
             var kit = DBCash.useSQL(MasterDbPosition);
-            var rows = kit.clear()
-                .setTable("SysUser")
-                .select("Su_Account,Su_RealName")
-                .where("Su_Status", 1)
-                .query();
-            for (var i = 0; i < rows.Rows.Count; i++)
-            {
-                var account = Convert.ToString(rows.Rows[i]["Su_Account"]);
-                if (string.IsNullOrWhiteSpace(account)) continue;
-                var name = Convert.ToString(rows.Rows[i]["Su_RealName"]);
-                map[account!] = string.IsNullOrWhiteSpace(name) ? account! : name!;
-            }
+            return HostOrgSql.LoadActiveAccounts(kit);
         }
         catch
         {
-            /* 主库未就绪时跳过 */
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
-        return map;
     }
 
-    /// <summary>尝试将任意键解析为 Account（已是 Account / 匹配 RealName）。</summary>
     public static string? ToAccount(string? userId, string? userName, IReadOnlyDictionary<string, string>? accounts = null)
     {
         accounts ??= LoadActiveAccounts();
@@ -76,13 +62,8 @@ public static class SleveenUserIdentity
         }
     }
 
-    /// <summary>预载 Users 上限；超额改 search 并清空列表。</summary>
     public const int MaxInlineCandidateUsers = 100;
 
-    /// <summary>
-    /// 对齐 Account + 角色展开；不再全表回填。
-    /// 写出 CandidateMode / Count / Filter / 默认 Selector。
-    /// </summary>
     public static void EnrichNodeCandidateUsers(NodeView? node)
     {
         if (node == null) return;
@@ -91,7 +72,6 @@ public static class SleveenUserIdentity
         node.Users = dto.Users;
     }
 
-    /// <summary>用 BPMN sf:CandidateSelector 覆盖推断出的选人器（若有配置）。</summary>
     public static void ApplyCandidateSelectorOverride(NextActivityNodeDto dto, string? type, string? parms)
     {
         if (dto == null) return;
@@ -155,7 +135,6 @@ public static class SleveenUserIdentity
             return dto;
         }
 
-        // 空名单：ApproverPick / 未配角色 → anyselect，禁止全员塞入
         dto.Users = new List<User>();
         dto.CandidateCount = 0;
         dto.CandidateMode = "anyselect";
@@ -176,29 +155,82 @@ public static class SleveenUserIdentity
         return "[" + string.Join(",", parts) + "]";
     }
 
-    /// <summary>按关键字分页查宿主启用账号（Account/RealName）。</summary>
+    /// <summary>宿主选人分页：直查 <c>HR_Human</c>（引擎 User 仅 UserId/UserName）。</summary>
     public static (List<User> Users, int Total) QueryHostUsers(string? keyword, int page, int pageSize)
+    {
+        var (rows, total) = QueryPickUsers(null, keyword, page, pageSize);
+        var users = rows
+            .Select(r => new User { UserId = r.UserId, UserName = r.UserName })
+            .ToList();
+        return (users, total);
+    }
+
+    /// <summary>
+    /// 办理选人：直查 <c>HR_Human</c>；多条件关键字（空格切割，同 ManComm）；含单位/部门/层级/岗位。
+    /// <paramref name="actorAccount"/> 非空时按 <c>Bd_PickMap</c> 选择权过滤。
+    /// <paramref name="authScope"/> 选择权配置编码；空则 <c>SYSDEFAULT</c>。
+    /// 无有效过滤（UnitId、Keyword 皆空）时默认限定本单位（<c>HR_Org_FK</c>）；无本单位则空列表。
+    /// </summary>
+    public static (List<SailPickUserDto> Users, int Total) QueryPickUsers(
+        string? unitId,
+        string? keyword,
+        int page,
+        int pageSize,
+        string? actorAccount = null,
+        string? authScope = null)
     {
         page = page < 1 ? 1 : page;
         pageSize = pageSize < 1 ? 20 : Math.Min(pageSize, MaxInlineCandidateUsers);
-        var all = LoadActiveAccounts()
-            .Select(kv => new User { UserId = kv.Key, UserName = kv.Value })
-            .ToList();
-        if (!string.IsNullOrWhiteSpace(keyword))
+
+        Guid? orgOid = null;
+        if (!string.IsNullOrWhiteSpace(unitId) && Guid.TryParse(unitId.Trim(), out var parsed) && parsed != Guid.Empty)
+            orgOid = parsed;
+
+        var hasKeyword = !string.IsNullOrWhiteSpace(keyword);
+
+        try
         {
-            var kw = keyword.Trim();
-            all = all
-                .Where(u =>
-                    (u.UserId?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                    (u.UserName?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false))
-                .ToList();
+            var kit = DBCash.useSQL(MasterDbPosition);
+            // §2.2：无 UnitId 且无关键字 → 默认本单位；无本单位 → 空（禁止全库）
+            if (orgOid == null && !hasKeyword)
+            {
+                var defaultUnit = !string.IsNullOrWhiteSpace(actorAccount)
+                    ? HostOrgSql.LookupUserHrUnitId(kit, actorAccount!)
+                    : null;
+                if (defaultUnit is not { } uid || uid == Guid.Empty)
+                    return (new List<SailPickUserDto>(), 0);
+                orgOid = uid;
+            }
+
+            return HostOrgSql.PageHumans(kit, keyword, orgOid, page, pageSize, actorAccount, authScope);
         }
-        var total = all.Count;
-        var slice = all.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-        return (slice, total);
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("[sailflow] QueryPickUsers HR_Human failed: " + ex.Message);
+            return (new List<SailPickUserDto>(), 0);
+        }
     }
 
-    /// <summary>角色范围内关键字分页。</summary>
+    /// <summary>办理选虚拟用户：直查 <c>HH_SysUser</c>（排除已有人事档案）。</summary>
+    public static (List<SailPickUserDto> Users, int Total) QueryPickVirtualUsers(
+        string? keyword,
+        int page,
+        int pageSize)
+    {
+        page = page < 1 ? 1 : page;
+        pageSize = pageSize < 1 ? 20 : Math.Min(pageSize, MaxInlineCandidateUsers);
+        try
+        {
+            var kit = DBCash.useSQL(MasterDbPosition);
+            return HostOrgSql.PageVirtualUsers(kit, keyword, page, pageSize);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("[sailflow] QueryPickVirtualUsers failed: " + ex.Message);
+            return (new List<SailPickUserDto>(), 0);
+        }
+    }
+
     public static (List<User> Users, int Total) QueryRoleUsers(string[]? roleIds, string? keyword, int page, int pageSize)
     {
         page = page < 1 ? 1 : page;
@@ -239,7 +271,9 @@ public static class SleveenUserIdentity
                 GroupRole = p.GroupRole,
                 UnitId = p.UnitId,
                 UnitCode = p.UnitCode,
-                UnitName = p.UnitName
+                UnitName = p.UnitName,
+                Weight = p.Weight > 0 ? p.Weight : 1m,
+                ProxySignId = p.ProxySignId
             });
         }
         return result;

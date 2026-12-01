@@ -8,5 +8,5 @@ public sealed class RemoveAssigneeOperationHandler(IWorkflowService wf) : ISailO
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["RemoveAssignee"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
-        => wf.RemoveAssigneeProcessAsync(ctx.Runner, ct);
+        => wf.RemoveAssigneeProcessAsync(ctx.Context, ct);
 }

@@ -12,15 +12,15 @@ public static class SailExtraOperationGate
 {
     public static WfExecutedResult? TryReject(
         string buttonId,
-        FlowCommandContext runner,
+        FlowCommandContext context,
         IWorkflowService wf,
         SailProcessExtraService extraSvc)
     {
-        if (string.IsNullOrWhiteSpace(buttonId) || runner == null || extraSvc == null || wf == null)
+        if (string.IsNullOrWhiteSpace(buttonId) || context == null || extraSvc == null || wf == null)
             return null;
 
         var (processId, version, processInstanceId, starterId) =
-            ResolveProcess(runner, wf);
+            ResolveProcess(context, wf);
         if (string.IsNullOrWhiteSpace(processId))
             return null;
 
@@ -36,7 +36,7 @@ public static class SailExtraOperationGate
         if (string.Equals(buttonId, "Close", StringComparison.OrdinalIgnoreCase))
         {
             // 发起人撤销：受 allowCancel 约束；非发起人视为管理关闭，放行
-            var userId = runner.UserId ?? "";
+            var userId = context.UserId ?? "";
             if (!string.IsNullOrWhiteSpace(starterId)
                 && string.Equals(userId, starterId, StringComparison.OrdinalIgnoreCase)
                 && !extra.AllowCancelRunningProcess)
@@ -49,18 +49,18 @@ public static class SailExtraOperationGate
     }
 
     static (string? processId, string? version, string? processInstanceId, string? starterId)
-        ResolveProcess(FlowCommandContext runner, IWorkflowService wf)
+        ResolveProcess(FlowCommandContext context, IWorkflowService wf)
     {
-        string? processId = runner.ProcessId;
-        string? version = runner.Version;
+        string? processId = context.ProcessId;
+        string? version = context.Version;
         string? processInstanceId = null;
         string? starterId = null;
 
-        if (!string.IsNullOrWhiteSpace(runner.TaskId))
+        if (!string.IsNullOrWhiteSpace(context.TaskId))
         {
             try
             {
-                var task = wf.GetTaskView(runner.TaskId);
+                var task = wf.GetTaskView(context.TaskId);
                 if (task != null)
                 {
                     processId ??= task.ProcessId;
@@ -72,12 +72,12 @@ public static class SailExtraOperationGate
         }
 
         if (string.IsNullOrWhiteSpace(processInstanceId)
-            && !string.IsNullOrWhiteSpace(runner.ProcessInstanceId))
-            processInstanceId = runner.ProcessInstanceId;
+            && !string.IsNullOrWhiteSpace(context.ProcessInstanceId))
+            processInstanceId = context.ProcessInstanceId;
 
         if (string.IsNullOrWhiteSpace(processInstanceId)
-            && runner.Conditions != null
-            && runner.Conditions.TryGetValue("ProcessInstanceId", out var piCond)
+            && context.Conditions != null
+            && context.Conditions.TryGetValue("ProcessInstanceId", out var piCond)
             && !string.IsNullOrWhiteSpace(piCond))
             processInstanceId = piCond;
 

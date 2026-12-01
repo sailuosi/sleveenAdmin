@@ -23,16 +23,18 @@ public static class SailAuthIdentity
         user?.FindFirstValue("realName");
 
     /// <summary>覆盖 FlowCommandContext 操作人。</summary>
-    public static void BindRunner(ClaimsPrincipal? user, FlowCommandContext? runner)
+    public static void BindRunner(ClaimsPrincipal? user, FlowCommandContext? runner) => BindContext(user, runner);
+
+    public static void BindContext(ClaimsPrincipal? user, FlowCommandContext? context)
     {
-        if (runner == null) return;
+        if (context == null) return;
         var account = RequireAccount(user);
-        runner.UserId = account;
+        context.UserId = account;
         var realName = TryRealName(user);
         if (!string.IsNullOrWhiteSpace(realName))
-            runner.UserName = realName;
-        else if (string.IsNullOrWhiteSpace(runner.UserName))
-            runner.UserName = account;
+            context.UserName = realName;
+        else if (string.IsNullOrWhiteSpace(context.UserName))
+            context.UserName = account;
     }
 
     /// <summary>

@@ -8,5 +8,5 @@ public sealed class TerminateOperationHandler(IWorkflowService wf) : ISailOperat
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["Terminate"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default) =>
-        Task.FromResult(wf.TerminateProcess(ctx.Runner));
+        Task.FromResult(wf.TerminateProcess(ctx.Context));
 }

@@ -2,6 +2,8 @@ using Microsoft.Extensions.Configuration;
 using sailflow.assignee;
 using sailflow.assignee.Hosting;
 using sailflow.assignee.Store;
+using sailflow.biz.Assignee;
+using sailflow.data.Storage;
 using sailflow.hosting;
 using sailflow.storage;
 using SleveenAdmin.Foundation.Data;
@@ -13,7 +15,7 @@ namespace SleveenAdmin.Sailflow.Assignee;
 public static class SleveenAssigneeSailExtensions
 {
     /// <summary>
-    /// R3：UnitMap / JobRelative / RoleGroup / deptBoss 覆盖；身份键统一 Account。
+    /// R3：UnitMap / JobRelative / RoleGroup / deptBoss / DeptMembers 覆盖；身份键统一 Account。
     /// 组织人员契约具化见 <c>UseSleveenOrgResource</c>（与 Assignee Lookup 分离）。
     /// </summary>
     public static SailClient UseSleveenOrgLookups(
@@ -34,38 +36,54 @@ public static class SleveenAssigneeSailExtensions
             {
                 Sail = client
             });
+        // 部门所有人（≠ deptBoss）
+        client.useAssigneeResolver(
+            new DeptMembersAssigneeResolver(MooSqlSetup.DefaultPosition)
+            {
+                Sail = client
+            });
+
+        // OrgRelative：覆盖 biz 无 Graph 注册；DeptLeader 回落 Sail:DeptLeaderRoleIds
+        var unitLeaders = SplitIds(configuration?["Sail:UnitLeaderRoleIds"] ?? "");
+        var unitCharge = SplitIds(configuration?["Sail:UnitChargeLeaderRoleIds"] ?? "");
+        var deptLeaders = SplitIds(
+            configuration?["Sail:DeptLeaderRoleIds"]
+            ?? configuration?["Sail:SameAsStarter:LeaderRoleIds"]
+            ?? "");
+        var deptCharge = SplitIds(configuration?["Sail:DeptChargeLeaderRoleIds"] ?? "");
+        var graph = new HostOrgDutyGraph(
+            unitLeaderRoleIds: unitLeaders,
+            unitChargeRoleIds: unitCharge,
+            deptLeaderRoleIds: deptLeaders,
+            deptChargeRoleIds: deptCharge,
+            masterDbPosition: MooSqlSetup.DefaultPosition);
+        client.useAssigneeResolver(new OrgRelativeAssigneeResolver(graph));
         return client;
     }
 
     /// <summary>
-    /// 实例预选办理人：注册 <see cref="IPreselectAssigneeStorage"/> + Type=<c>Preselect</c>
-    /// Mode Store（表 <c>sf_preselect_assignee</c>）。
+    /// 实例预选办理人：注册 Type=<c>Preselect</c> + Storage(<c>sf_preselect_assignee</c>) + Mode Store。
     /// 须在 <see cref="UseSleveenOrgLookups"/> / UseBizAssignees 之后调用。
     /// </summary>
     public static SailClient UseSleveenPreselectAssignees(
         this SailClient client,
-        SleveenPreselectAssigneeStore? store = null)
+        SleveenPreselectAssigneeStore store)
     {
         ArgumentNullException.ThrowIfNull(client);
-        if (!client.Storages.TryGet<IPreselectAssigneeStorage>(out _))
-            client.Storages.Register(new SleveenPreselectAssigneeStorage());
-        store ??= new SleveenPreselectAssigneeStore(client);
+        ArgumentNullException.ThrowIfNull(store);
+        client.useStorage<IPreselectAssigneeStorage>(new SleveenPreselectAssigneeStorage());
         return client.UsePreselectAssignees(store);
     }
 
     /// <summary>
-    /// Pick 自选落库：注册 <see cref="IPickedAssigneeStorage"/> + Mode Store（表 <c>sf_picked_assignee</c>）。
-    /// 管道仅在节点 Params <c>persistPick=true</c> 时读写；未调用则仍为 <c>NoopPickedAssigneeStore</c>。
+    /// Pick 自选落库：Storage(<c>sf_picked_assignee</c>) + <see cref="IPickedAssigneeStore"/>（与预选分表）。
+    /// 节点须 <c>persistPick=true</c> 才会 Load/Store。
     /// </summary>
-    public static SailClient UseSleveenPickedAssignees(
-        this SailClient client,
-        SleveenPickedAssigneeStore? store = null)
+    public static SailClient UseSleveenPickedAssignees(this SailClient client)
     {
         ArgumentNullException.ThrowIfNull(client);
-        if (!client.Storages.TryGet<IPickedAssigneeStorage>(out _))
-            client.Storages.Register(new SleveenPickedAssigneeStorage());
-        store ??= new SleveenPickedAssigneeStore(client);
-        return client.UsePickedAssignees(store);
+        client.useStorage<IPickedAssigneeStorage>(new SleveenPickedAssigneeStorage());
+        return client.UsePickedAssignees(new SleveenPickedAssigneeStore(client));
     }
 
     /// <summary>

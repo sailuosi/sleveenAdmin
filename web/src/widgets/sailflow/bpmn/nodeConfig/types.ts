@@ -33,10 +33,10 @@ export type SailNodePolicy = {
    */
   sendBackTarget: 'Prev' | 'Starter' | 'History';
   /**
-   * §J 维② 再发送：ForwardNormal | ReturnToSender
-   * 默认 ReturnToSender
+   * §J 维② 再发送：ForwardNormal | ReturnToSender | UserChoose
+   * 默认 ReturnToSender；UserChoose=通过与返送均露，由被退回人自选
    */
-  resubmitMode: 'ForwardNormal' | 'ReturnToSender';
+  resubmitMode: 'ForwardNormal' | 'ReturnToSender' | 'UserChoose';
   /**
    * §C 字段编辑性：field / title / permission
    * permission = editable | readonly | hidden | masked（旧 READ/WRITE/NONE 加载时归一）
@@ -67,6 +67,35 @@ export type SailNodeActionRef = {
   expression: string;
 };
 
+/** 节点批示策略（sf:OpinionPolicy，独立于 NodePolicy） */
+export type SailOpinionAttitude = {
+  code: string;
+  label: string;
+  bindVerb?: string;
+  varKey?: string;
+  /** 点选该态度时自动填入的默认意见；空=不联动 */
+  defaultComment?: string;
+  /** 办结写席：Agreed / Refused / Abstain */
+  seatEffect?: string;
+};
+
+export type SailOpinionPolicyModel = {
+  groupKey: string;
+  showAttitude: boolean;
+  /** Custom（缺省）或 Vote（固定 Yes/No/None） */
+  attitudeModel: string;
+  sameUserMode: string;
+  sortMode: string;
+  defaultComment: string;
+  signFields: string;
+  allowReply: boolean;
+  allowAttachment: boolean;
+  requireAuth: boolean;
+  /** 墙上显示的动词 Id（含 Opinion）；空数组=未写属性，前端视为全部显示 */
+  wallVerbs: string[];
+  attitudes: SailOpinionAttitude[];
+};
+
 export type SailNodeConfigModel = {
   id: string;
   name: string;
@@ -76,7 +105,8 @@ export type SailNodeConfigModel = {
   /** BPMN multi-instance: '' | parallel | sequential */
   loopCharacteristics: string;
   loopCardinality: string;
-  /** 待办人定范围 */
+  /** 待办人：操作模式 selectModel + 人员范围 Scope */
+  assigneeSelectModel: string;
   assigneeResolveType: string;
   assigneeResolveParams: string;
   /** 运行时选人器（sf:CandidateSelector） */
@@ -98,7 +128,32 @@ export type SailNodeConfigModel = {
   actions: SailNodeActionRef[];
   buttons: SailButtonSetting[];
   policy: SailNodePolicy;
+  /** 批示区策略；流程未开墙时 UI 只读提示 */
+  opinion: SailOpinionPolicyModel;
+  /** 流程级分组字典（只读供选 groupKey） */
+  wallGroups: Array<{ key: string; title: string }>;
+  wallEnabled: boolean;
 };
+
+export function defaultOpinionPolicy(): SailOpinionPolicyModel {
+  return {
+    groupKey: '',
+    showAttitude: true,
+    attitudeModel: 'Custom',
+    sameUserMode: 'ShowAll',
+    sortMode: 'TimeAsc',
+    defaultComment: '',
+    signFields: 'name,date,time',
+    allowReply: false,
+    allowAttachment: false,
+    requireAuth: false,
+    wallVerbs: [],
+    attitudes: [
+      { code: 'agree', label: '同意', varKey: 'opinionAttitude', seatEffect: 'Agreed' },
+      { code: 'disagree', label: '不同意', bindVerb: 'Reject', varKey: 'opinionAttitude', seatEffect: 'Refused' }
+    ]
+  };
+}
 
 export function defaultNodePolicy(): SailNodePolicy {
   return {

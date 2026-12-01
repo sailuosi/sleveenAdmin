@@ -1,4 +1,8 @@
-import { defaultButtonsSetting, parseButtonsJson } from '../buttonsCatalog';
+import {
+  defaultButtonsSetting,
+  mergeButtonsSetting,
+  type SailButtonSetting
+} from '../buttonsCatalog';
 import {
   ensureChildExtension,
   ensureExtensionElements,
@@ -8,12 +12,22 @@ import {
   type ModdleEl
 } from '../utils/sfExtension';
 import {
+  findProcessBo,
+  isWallEffectivelyEnabled,
+  OPINION_POLICY,
+  readAttitudes,
+  readWallGroups,
+  writeAttitudes
+} from '../utils/opinionUtil';
+import {
   defaultNodePolicy,
+  defaultOpinionPolicy,
   type SailNodeActionRef,
   type SailNodeConfigModel,
   type SailNodeFormRef,
   type SailNodePerformerRef,
-  type SailNodePolicy
+  type SailNodePolicy,
+  type SailOpinionPolicyModel
 } from './types';
 import { normalizeFieldMode } from '../../utils/fieldModes';
 
@@ -24,6 +38,22 @@ type Modeling = {
 
 function str(v: unknown) {
   return v == null ? '' : String(v);
+}
+
+function isCountersignLeave(type: string) {
+  return type === 'Collaborate' || type === 'GroupCollaborate' || type === 'Captain';
+}
+
+function isSequenceMerge(raw: string) {
+  const s = String(raw ?? '').trim();
+  return s === '1' || s === 'Sequence';
+}
+
+function normalizeMergeType(raw: unknown) {
+  const s = str(raw);
+  if (s === '1' || s === 'Sequence') return '1';
+  if (s === '2' || s === 'Parallel') return '2';
+  return '0';
 }
 
 function normalizeFieldPerm(p: {
@@ -72,7 +102,9 @@ function parsePolicy(json: string | undefined | null): SailNodePolicy {
           ? raw.sendBackTarget
           : base.sendBackTarget,
       resubmitMode:
-        raw.resubmitMode === 'ForwardNormal' || raw.resubmitMode === 'ReturnToSender'
+        raw.resubmitMode === 'ForwardNormal' ||
+        raw.resubmitMode === 'ReturnToSender' ||
+        raw.resubmitMode === 'UserChoose'
           ? raw.resubmitMode
           : base.resubmitMode
     };
@@ -107,6 +139,10 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
   const ms = getExtension(bo, 'sf:MultiSignDetail');
   const buttons = getExtension(bo, 'sf:ButtonsSetting');
   const policyExt = getExtension(bo, 'sf:NodePolicy');
+  const opinionExt = getExtension(bo, OPINION_POLICY) || getExtension(bo, 'sf:opinionPolicy');
+  const processBo = findProcessBo(element);
+  const wallGroups = readWallGroups(processBo).map(g => ({ key: g.key, title: g.title || g.key }));
+  const wallEnabled = isWallEffectivelyEnabled(processBo);
 
   const performers = readCollection(bo, 'sf:Performers', 'values').map(p => ({
     name: str(p.name),
@@ -150,6 +186,7 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     documentation: readDoc(bo),
     loopCharacteristics,
     loopCardinality: str(bo.loopCardinality),
+    assigneeSelectModel: str(resolve?.selectModel) || 'Pick',
     assigneeResolveType: str(resolve?.type),
     assigneeResolveParams: str(resolve?.params),
     candidateSelectorType: str(candSel?.type),
@@ -158,7 +195,7 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     leaveJudgeParams: str(leave?.params),
     multiSign: {
       complexType: str(ms?.complexType) || '0',
-      mergeType: str(ms?.mergeType) || '0',
+      mergeType: normalizeMergeType(ms?.mergeType),
       compareType: str(ms?.compareType) || '0',
       completeOrder: str(ms?.completeOrder)
     },
@@ -166,9 +203,89 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     forms,
     notifications,
     actions,
-    buttons: parseButtonsJson(buttons?.json != null ? String(buttons.json) : ''),
-    policy: parsePolicy(policyExt?.json != null ? String(policyExt.json) : '')
+    buttons: readButtonsFromExtension(buttons),
+    policy: parsePolicy(policyExt?.json != null ? String(policyExt.json) : ''),
+    opinion: readOpinionPolicy(opinionExt),
+    wallGroups,
+    wallEnabled
   };
+}
+
+function boolAttr(v: unknown, fallback = false): boolean {
+  if (v == null || v === '') return fallback;
+  const s = String(v).toLowerCase();
+  if (s === 'true' || s === '1') return true;
+  if (s === 'false' || s === '0') return false;
+  return fallback;
+}
+
+function readOpinionPolicy(ext: ModdleEl | undefined): SailOpinionPolicyModel {
+  const base = defaultOpinionPolicy();
+  if (!ext) return base;
+  const attitudes = readAttitudes(ext);
+  const wallVerbsRaw = str(ext.wallVerbs ?? ext.get?.('wallVerbs'));
+  const attitudeModel =
+    str(ext.attitudeModel ?? ext.get?.('attitudeModel')) || 'Custom';
+  const isVote = /^vote$/i.test(attitudeModel);
+  return {
+    groupKey: str(ext.groupKey ?? ext.get?.('groupKey')),
+    showAttitude: boolAttr(ext.showAttitude ?? ext.get?.('showAttitude'), true),
+    attitudeModel: isVote ? 'Vote' : 'Custom',
+    sameUserMode: str(ext.sameUserMode ?? ext.get?.('sameUserMode')) || 'ShowAll',
+    sortMode: str(ext.sortMode ?? ext.get?.('sortMode')) || 'TimeAsc',
+    defaultComment: str(ext.defaultComment ?? ext.get?.('defaultComment')),
+    signFields: str(ext.signFields ?? ext.get?.('signFields')) || 'name,date,time',
+    allowReply: boolAttr(ext.allowReply ?? ext.get?.('allowReply')),
+    allowAttachment: boolAttr(ext.allowAttachment ?? ext.get?.('allowAttachment')),
+    requireAuth: boolAttr(ext.requireAuth ?? ext.get?.('requireAuth')),
+    wallVerbs: wallVerbsRaw
+      ? wallVerbsRaw.split(',').map(s => s.trim()).filter(Boolean)
+      : [],
+    attitudes: isVote
+      ? [
+          { code: 'Yes', label: '同意', varKey: 'opinionAttitude', seatEffect: 'Agreed' },
+          { code: 'No', label: '不同意', varKey: 'opinionAttitude', seatEffect: 'Refused' },
+          { code: 'None', label: '弃权', varKey: 'opinionAttitude', seatEffect: 'Abstain' }
+        ]
+      : attitudes.length
+        ? attitudes
+        : base.attitudes
+  };
+}
+
+function readButtonsFromExtension(ext: ModdleEl | undefined): SailButtonSetting[] {
+  if (!ext) return defaultButtonsSetting();
+  const values = (ext.values || ext.get?.('values') || []) as ModdleEl[];
+  if (Array.isArray(values) && values.length) {
+    const raw: SailButtonSetting[] = values.map(el => ({
+      id: str(el.id),
+      type: str(el.type) || undefined,
+      enable: String(el.enable ?? 'true').toLowerCase() !== 'false',
+      displayName: str(el.displayName),
+      selectModel: str(el.selectModel) || undefined,
+      scopeType: str(el.scopeType) || undefined,
+      params: str(el.params) || undefined,
+      minSelect: el.minSelect != null && el.minSelect !== '' ? Number(el.minSelect) : undefined,
+      maxSelect: el.maxSelect != null && el.maxSelect !== '' ? Number(el.maxSelect) : undefined,
+      sort: el.sort != null && el.sort !== '' ? Number(el.sort) : undefined,
+      priority: el.priority != null && el.priority !== '' ? Number(el.priority) : undefined,
+      icon: str(el.icon) || undefined,
+      theme: str(el.theme) || undefined,
+      plat: str(el.plat) || undefined,
+      commentRequire:
+        el.commentRequire == null || el.commentRequire === ''
+          ? undefined
+          : boolAttr(el.commentRequire, false),
+      // 缺省不写 false，留给码表（VoteSubmit 默认态度必选）
+      attitudeRequire:
+        el.attitudeRequire == null || el.attitudeRequire === ''
+          ? undefined
+          : boolAttr(el.attitudeRequire, false)
+    })).filter(b => b.id);
+    return mergeButtonsSetting(raw);
+  }
+  // 无子元素：缺省码表（不做旧 @json 兼容）
+  return defaultButtonsSetting();
 }
 
 function setCollection(
@@ -220,6 +337,7 @@ export function saveNodeConfig(
 
   // 重新取 BO（updateProperties 后仍同一引用）
   const resolve = ensureChildExtension(bo, 'sf:AssigneeResolve', moddle);
+  resolve.selectModel = model.assigneeSelectModel || 'Pick';
   resolve.type = model.assigneeResolveType;
   resolve.params = model.assigneeResolveParams;
 
@@ -231,23 +349,101 @@ export function saveNodeConfig(
   leave.type = model.leaveJudgeType;
   leave.params = model.leaveJudgeParams;
 
-  // 仅有效会签类型写入 MultiSignDetail；0/空视为不启用并移除扩展
-  const msComplex = String(model.multiSign?.complexType ?? '').trim();
-  if (msComplex === '1' || msComplex === '2') {
+  // 会签类 Leave + 串行 → SignTogether Sequence；并行默认扁平不写 MultiSign
+  if (isCountersignLeave(String(model.leaveJudgeType ?? '')) && isSequenceMerge(model.multiSign?.mergeType ?? '')) {
     const ms = ensureChildExtension(bo, 'sf:MultiSignDetail', moddle);
-    ms.complexType = model.multiSign.complexType;
-    ms.mergeType = model.multiSign.mergeType;
-    ms.compareType = model.multiSign.compareType;
-    ms.completeOrder = model.multiSign.completeOrder;
+    ms.complexType = 'SignTogether';
+    ms.mergeType = 'Sequence';
+    delete ms.compareType;
+    delete ms.completeOrder;
   } else {
     removeChildExtension(bo, 'sf:MultiSignDetail');
   }
 
-  const buttons = ensureChildExtension(bo, 'sf:ButtonsSetting', moddle);
-  buttons.json = JSON.stringify(model.buttons?.length ? model.buttons : defaultButtonsSetting());
+  const buttonsList = model.buttons?.length ? model.buttons : defaultButtonsSetting();
+  const buttonRows = buttonsList.map(b => {
+    const row: Record<string, string> = {
+      id: b.id,
+      enable: b.enable !== false ? 'true' : 'false',
+      displayName: b.displayName || b.id
+    };
+    if (b.type) row.type = b.type;
+    if (b.selectModel) row.selectModel = b.selectModel;
+    if (b.scopeType) row.scopeType = b.scopeType;
+    if (b.params) row.params = b.params;
+    if (b.minSelect != null) row.minSelect = String(b.minSelect);
+    if (b.maxSelect != null) row.maxSelect = String(b.maxSelect);
+    if (b.sort != null) row.sort = String(b.sort);
+    if (b.priority != null) row.priority = String(b.priority);
+    if (b.icon) row.icon = b.icon;
+    if (b.theme) row.theme = b.theme;
+    if (b.plat) row.plat = b.plat;
+    if (b.commentRequire != null) row.commentRequire = b.commentRequire ? 'true' : 'false';
+    if (b.attitudeRequire != null) row.attitudeRequire = b.attitudeRequire ? 'true' : 'false';
+    return row;
+  });
+  setCollection(
+    bo,
+    moddle,
+    'sf:ButtonsSetting',
+    'values',
+    'sf:Button',
+    buttonRows,
+    [
+      'id',
+      'type',
+      'enable',
+      'displayName',
+      'selectModel',
+      'scopeType',
+      'params',
+      'minSelect',
+      'maxSelect',
+      'sort',
+      'priority',
+      'icon',
+      'theme',
+      'plat',
+      'commentRequire',
+      'attitudeRequire'
+    ]
+  );
+  const buttonsExt = getExtension(bo, 'sf:ButtonsSetting');
+  if (buttonsExt && 'json' in buttonsExt) {
+    delete (buttonsExt as { json?: string }).json;
+  }
 
   const policy = ensureChildExtension(bo, 'sf:NodePolicy', moddle);
   policy.json = JSON.stringify(model.policy);
+
+  // 批示策略：有 groupKey 或态度时落盘；否则移除
+  const op = model.opinion || defaultOpinionPolicy();
+  const isVote = /^vote$/i.test(String(op.attitudeModel || ''));
+  const hasOpinion =
+    !!String(op.groupKey || '').trim() ||
+    isVote ||
+    (Array.isArray(op.attitudes) && op.attitudes.some(a => !!a.code));
+  if (hasOpinion) {
+    const opinion = ensureChildExtension(bo, OPINION_POLICY, moddle);
+    opinion.groupKey = String(op.groupKey || '').trim();
+    opinion.showAttitude = op.showAttitude !== false ? 'true' : 'false';
+    opinion.attitudeModel = isVote ? 'Vote' : '';
+    opinion.sameUserMode = op.sameUserMode || 'ShowAll';
+    opinion.sortMode = op.sortMode || 'TimeAsc';
+    opinion.defaultComment = op.defaultComment || '';
+    opinion.signFields = op.signFields || 'name,date,time';
+    opinion.allowReply = op.allowReply ? 'true' : 'false';
+    opinion.allowAttachment = op.allowAttachment ? 'true' : 'false';
+    opinion.requireAuth = op.requireAuth ? 'true' : 'false';
+    opinion.wallVerbs = Array.isArray(op.wallVerbs)
+      ? op.wallVerbs.map(s => String(s || '').trim()).filter(Boolean).join(',')
+      : '';
+    // Vote：不落自定义 attitude（引擎注入）；Custom 才写列表
+    writeAttitudes(element, modeling, moddle, isVote ? [] : op.attitudes || []);
+  } else {
+    removeChildExtension(bo, OPINION_POLICY);
+    removeChildExtension(bo, 'sf:opinionPolicy');
+  }
 
   setCollection(
     bo,

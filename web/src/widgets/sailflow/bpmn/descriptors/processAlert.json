@@ -1,0 +1,19 @@
+{
+  "processAlert": [
+    {
+      "name": "ProcessAlert",
+      "superClass": ["Element"],
+      "properties": [
+        { "name": "remindMode", "isAttr": true, "type": "String" },
+        { "name": "fixedHours", "isAttr": true, "type": "String" },
+        { "name": "warnEnable", "isAttr": true, "type": "String" },
+        { "name": "warnHours", "isAttr": true, "type": "String" },
+        { "name": "overdueEnable", "isAttr": true, "type": "String" },
+        { "name": "overdueHours", "isAttr": true, "type": "String" },
+        { "name": "lifecycleEnable", "isAttr": true, "type": "String" },
+        { "name": "idleDays", "isAttr": true, "type": "String" },
+        { "name": "notifyStarterOnEnd", "isAttr": true, "type": "String" }
+      ]
+    }
+  ]
+}

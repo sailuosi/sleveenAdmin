@@ -29,23 +29,23 @@ public static class SailRejectModeMapper
             _ => RejectModeCodes.Previous
         };
 
-    public static void ApplyToRunner(FlowCommandContext runner, SailNodePolicyDto policy)
+    public static void ApplyToContext(FlowCommandContext context, SailNodePolicyDto policy)
     {
-        ArgumentNullException.ThrowIfNull(runner);
+        ArgumentNullException.ThrowIfNull(context);
         policy ??= SailNodePolicyCatalog.Defaults;
-        runner.ControlParameterSheet ??= new ControlParameterSheet();
-        runner.ControlParameterSheet.RejectMode = ToRejectMode(policy.RejectHandlerType);
+        context.ControlParameterSheet ??= new ControlParameterSheet();
+        context.ControlParameterSheet.RejectMode = ToRejectMode(policy.RejectHandlerType);
         if (string.Equals(
-                runner.ControlParameterSheet.RejectMode,
+                context.ControlParameterSheet.RejectMode,
                 RejectModeCodes.Specified,
                 StringComparison.OrdinalIgnoreCase))
         {
-            runner.ControlParameterSheet.RejectReturnActivityId =
+            context.ControlParameterSheet.RejectReturnActivityId =
                 policy.ReturnNodeId?.Trim() ?? "";
         }
         else
         {
-            runner.ControlParameterSheet.RejectReturnActivityId = "";
+            context.ControlParameterSheet.RejectReturnActivityId = "";
         }
     }
 }

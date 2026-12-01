@@ -8,5 +8,5 @@ public sealed class ReverseOperationHandler(IWorkflowService wf) : ISailOperatio
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["Reverse"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
-        => wf.ReverseProcessAsync(ctx.Runner, ct);
+        => wf.ReverseProcessAsync(ctx.Context, ct);
 }

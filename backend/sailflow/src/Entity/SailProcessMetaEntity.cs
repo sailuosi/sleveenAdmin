@@ -53,8 +53,12 @@ public class SailProcessMetaEntity
     public string BusinessType { get; set; } = "";
 
     /// <summary>更多设置整包 JSON（撤销/撤回/编码规则/去重/标题/摘要/通知/打印模板）</summary>
-    [SooColumn(Name = "extra_json")]
+    [SooColumn(Name = "extra_json", DataType = DataFam.Text, Tag = "sail.text")]
     public string ExtraJson { get; set; } = "{}";
+
+    /// <summary>流程说明（富文本 HTML；办理页「流程说明」页签）</summary>
+    [SooColumn(Name = "instruction_html", DataType = DataFam.Text, Tag = "sail.text")]
+    public string InstructionHtml { get; set; } = "";
 
     [SooColumn(Name = "updated_at")]
     public DateTime? UpdatedAt { get; set; }

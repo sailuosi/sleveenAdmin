@@ -305,6 +305,18 @@ Sail 与常见 BPM 按钮同名时，**语义可能不同**，产品文案必须
 | 队长细则 | **已落地** R8 | Captain + gateRoles；组员可办、关卡办完组完成 |
 | 同码覆盖诊断 | **已落地** R9 | 注册覆盖日志 + IsOverridden 运行诊断 |
 | Org/User 覆盖 Lookup | **已落地** R3 | UnitMap→SysOrg/SysUser；RoleGroup→AuthVisitorBag/AuthDutyItem（无 SysRole 表）；JobRelative→maps 或访客袋 Code 占位；身份键 Account |
+| 批示意见区 | **已落地** | WriteOpinion / 意见墙 / @提及 / 密码二次确认；设计器 `sf:opinionWall` + 节点 opinionPolicy |
+| 票签 VoteSubmit | **已落地** | 办理 Handler + 码表；保留认领 TakeOn |
+| 发起大厅 / 收藏最近 | **已落地** | `/sail/process-start` + `sf_process_favorite` |
+| 关联流程 | **已落地** | `WfRelation` + 详情 Tab |
+| 常选人 / 选人加厚 | **已落地** | `sf_users_choose` + Scope/三栏选人；HostOrgSql→SysUser/HR |
+| 门户深链 | **已落地** | `/sail/task/{pi}/{taskId}`；`PortalDeepLink` PC/手机契约见 [sailflow-portal-deeplink.md](./sailflow-portal-deeplink.md) |
+| 门户推送日志 | **已落地** | `/sail/portal-push` |
+| 流程预警 | **已落地** | `sf:processAlert` + Job + 办结通知 |
+| 标题规则 | **已落地** | `SailTitleRuleCatalog` + 设计器字段 |
+| 抄送已阅 | **已落地** | `sf_copyto_read` MarkRead |
+| 实例运维面板 | **已落地** | 强制结束/补推 + `sf_admin_operation` |
+| 手机 H5 / PickMap | 可选后置 | 未建 apph5；PickMap 不迁 bid 表 |
 
 待办人管道 S0–S4 已落地；**R1–R9** 见 [sailflow-assignee-candidate-design.md](./sailflow-assignee-candidate-design.md) §7.5 与引擎 `特性说明-待办人管道.md` §0。
 
@@ -346,6 +358,7 @@ Sail 与常见 BPM 按钮同名时，**语义可能不同**，产品文案必须
 | 2026-11-01 | R1–R9 主干落地；缺口表改为已落地；保存前校验；Account 选人 |
 | 2026-11-01 | Host 能力包：`UseDebugConsoleHook` / `UseLeaveStatusHook` / `UsePortalScheduleTaskNotifier`；链到最佳实践文档 |
 | 2026-11-16 | **ExtraJson 运行时闭环**：Title/编码/摘要/撤回撤销闸/去重/HTTP/打印模板；`UseProcessExtraRuntime` |
+| 2026-12-01 | **回灌 bidaibuddy**：批示墙、发起大厅、关联流程、门户深链/日志、流程预警、选人加厚、VoteSubmit（保留 TakeOn） |
 
 ### ExtraJson 验收（短）
 

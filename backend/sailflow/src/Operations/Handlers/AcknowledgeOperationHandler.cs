@@ -8,5 +8,5 @@ public sealed class AcknowledgeOperationHandler(IWorkflowService wf) : ISailOper
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["Acknowledge"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
-        => wf.AcknowledgeProcessAsync(ctx.Runner, ct);
+        => wf.AcknowledgeProcessAsync(ctx.Context, ct);
 }

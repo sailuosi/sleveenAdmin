@@ -8,5 +8,5 @@ public sealed class ResendOperationHandler(IWorkflowService wf) : ISailOperation
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["Resend"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
-        => wf.ResendProcessAsync(ctx.Runner, ct);
+        => wf.ResendProcessAsync(ctx.Context, ct);
 }

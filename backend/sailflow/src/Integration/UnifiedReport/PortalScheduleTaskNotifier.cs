@@ -51,16 +51,20 @@ public sealed class PortalScheduleTaskNotifier : ReliableTaskNotifierBase
 
         var taskInfo = BuildTaskInfo(ctx);
         // Entrusted（委派建受托待办）与 Created 一样推新日程
-        var opType = ctx.Kind is TaskNotifyKind.Created or TaskNotifyKind.Entrusted
+        string opType = ctx.Kind is TaskNotifyKind.Created or TaskNotifyKind.Entrusted
             ? OpPush
-            : OpUpdate;
+            : ctx.Kind == TaskNotifyKind.Cancelled
+                ? "删除待办"
+                : OpUpdate;
 
         try
         {
             if (ctx.Kind is TaskNotifyKind.Created or TaskNotifyKind.Entrusted)
                 await _client.AddScheduleAsync(taskInfo, ct).ConfigureAwait(false);
+            else if (ctx.Kind == TaskNotifyKind.Cancelled)
+                await _client.DeleteScheduleAsync(taskInfo, ct).ConfigureAwait(false);
             else
-                // Completed / Cancelled / Urged：更新日程；催办不改待办状态，仅推送提醒痕迹
+                // Completed / Urged：更新日程；催办不改待办状态，仅推送提醒痕迹
                 await _client.UpdateScheduleAsync(taskInfo, ct).ConfigureAwait(false);
 
             TryInsertRecord(taskInfo, opType, success: true, null);
@@ -108,8 +112,8 @@ public sealed class PortalScheduleTaskNotifier : ReliableTaskNotifierBase
             CreateUserName = createName,
             ReceiveUserCode = receiveCode,
             ReceiveUserName = receiveName,
-            PcUrl = BuildPcUrl(ctx.TaskId, ctx.ProcessInstanceId),
-            PhUrl = string.IsNullOrWhiteSpace(_options.PhUrlBase) ? "" : _options.PhUrlBase.Trim(),
+            PcUrl = PortalDeepLink.BuildPcUrl(_options, ctx.ProcessInstanceId, ctx.TaskId),
+            PhUrl = PortalDeepLink.BuildPhUrl(_options, ctx.ProcessInstanceId, ctx.TaskId),
             CountUrl = "",
             OpenType = "",
             RemindType = "0000",
@@ -120,7 +124,7 @@ public sealed class PortalScheduleTaskNotifier : ReliableTaskNotifierBase
             UpdateTime = now,
         };
 
-        if (ctx.Kind == TaskNotifyKind.Created)
+        if (ctx.Kind is TaskNotifyKind.Created or TaskNotifyKind.Entrusted)
         {
             dto.State = "0";
             dto.StartTime = task?.CreatedDateTime?.ToLocalTime().ToString(TimeFormat) ?? now;
@@ -132,21 +136,6 @@ public sealed class PortalScheduleTaskNotifier : ReliableTaskNotifierBase
         }
 
         return dto;
-    }
-
-    private string BuildPcUrl(string? taskId, string? processInstanceId)
-    {
-        var baseUrl = (_options.PcUrlBase ?? "").Trim();
-        var tid = Uri.EscapeDataString(taskId ?? "");
-        var pid = Uri.EscapeDataString(processInstanceId ?? "");
-        var path = $"sail/process-detail?taskId={tid}&processInstanceId={pid}";
-        if (string.IsNullOrEmpty(baseUrl))
-            return "/" + path;
-        if (baseUrl.EndsWith('/') || baseUrl.EndsWith('#'))
-            return baseUrl + path;
-        if (baseUrl.EndsWith("#/", StringComparison.Ordinal))
-            return baseUrl + path;
-        return baseUrl.TrimEnd('/') + "/" + path;
     }
 
     private void TryInsertRecord(TaskInfoDto taskInfo, string opType, bool success, string? resultMsg)

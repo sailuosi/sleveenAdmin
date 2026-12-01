@@ -10,6 +10,8 @@ import { SfActionPropertiesProviderModule } from './provider/sfActionProvider';
 import { SfAiServiceTaskPropertiesProviderModule } from './provider/sfAiServiceTaskProvider';
 import { SfAssigneePropertiesProviderModule } from './provider/sfAssigneeProvider';
 import { SfButtonsPropertiesProviderModule } from './provider/sfButtonsProvider';
+import { SfOpinionPolicyPropertiesProviderModule } from './provider/sfOpinionPolicyProvider';
+import { SfOpinionWallPropertiesProviderModule } from './provider/sfOpinionWallProvider';
 import { SfBoundaryPropertiesProviderModule } from './provider/sfBoundaryProvider';
 import { installNodeConfigHeaderGear } from './ui/installNodeConfigHeaderGear';
 import { SfFormsPropertiesProviderModule } from './provider/sfFormsProvider';
@@ -37,6 +39,7 @@ import 'bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css';
 import '@bpmn-io/properties-panel/assets/properties-panel.css';
 import 'bpmn-js-token-simulation/assets/css/bpmn-js-token-simulation.css';
 import './ui/buttonsSetting.css';
+import './ui/opinionWall.css';
 
 export type SailBpmnModeler = InstanceType<typeof BpmnModeler>;
 
@@ -80,6 +83,8 @@ export function createModeler(options: CreateModelerOptions | HTMLElement): Sail
       SfMultiSignPropertiesProviderModule,
       SfAssigneePropertiesProviderModule,
       SfButtonsPropertiesProviderModule,
+      SfOpinionWallPropertiesProviderModule,
+      SfOpinionPolicyPropertiesProviderModule,
       SfPerformersPropertiesProviderModule,
       SfNotificationsPropertiesProviderModule,
       SfFormsPropertiesProviderModule,

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="sf-detail-page" v-loading="loading">
     <el-alert
       v-if="err"
@@ -17,25 +17,60 @@
               编号：{{ field(task || processInstance, 'AppInstanceId', 'appInstanceId') || '-' }}
             </span>
             <div class="sf-detail-page__head-actions">
-              <el-button link :loading="loading" @click="load">刷新</el-button>
-              <el-button
-                link
-                type="warning"
-                :loading="nextTreeLoading"
-                :disabled="!task"
-                @click="probeNextActivityTree"
-              >
-                调试下一跳
+              <SailOperationBar
+                v-if="task && (canHandle || canWithdraw || canResend || canClose || canJump)"
+                layout="header"
+                :task="task"
+                :process-instance="processInstance"
+                :next-nodes="nextNodes"
+                :previous-nodes="previousNodes"
+                :form-values="formValues"
+                :field-modes="fieldModes"
+                :form-ref="formRef"
+                :can-handle="canHandle"
+                :show-approve="showApproveByPolicy"
+                :show-withdraw="canWithdraw"
+                :show-resend="canResend"
+                :show-close="canClose"
+                :show-jump="canJump"
+                :has-back-src="hasBackSrc"
+                :is-last-task="isLastTask"
+                :buttons-setting="buttonsSetting"
+                :assignee-role="assigneeRole"
+                :consult-pending="consultPending"
+                :open-participant-count="openParticipantCount"
+                :sign-enable="signEnable"
+                :reason-require="reasonRequire"
+                :opinion-policy="opinionPolicy"
+                :removable-assignees="removableAssignees"
+                :current-assignees="currentAssignees"
+                @done="onDone"
+                @custom="onCustomButton"
+                @next-nodes="onOpinionNextNodes"
+              />
+              <el-button v-if="!hasCustomBtn('Refresh')" link :loading="loading" @click="load">
+                刷新
               </el-button>
-              <el-button link @click="onPrint">打印</el-button>
-              <el-button link @click="router.back()">返回</el-button>
+              <el-button v-if="!hasCustomBtn('Print')" link @click="onPrint">打印</el-button>
+              <el-button v-if="!hasCustomBtn('Back')" link @click="router.back()">返回</el-button>
             </div>
           </div>
           <el-divider class="sf-detail-page__divider" />
+          <el-alert
+            v-if="taskTips"
+            class="sf-detail-page__tips sf-no-print"
+            type="warning"
+            show-icon
+            :closable="false"
+            :title="taskTips"
+          />
           <div class="sf-detail-page__title-row">
             <h1 class="sf-detail-page__title">
               {{ displayTitle }}
             </h1>
+            <el-tag v-if="taskHurry > 0" type="danger" size="small" effect="plain">
+              {{ hurryLabel(taskHurry) }}
+            </el-tag>
             <el-tag :type="processStateTag.type" size="small" effect="light">
               {{ processStateTag.label }}
             </el-tag>
@@ -72,8 +107,14 @@
         <el-tabs v-model="activeTab" class="sf-detail-page__tabs">
           <el-tab-pane label="审批详情" name="form">
             <div class="sf-detail-page__pane">
+              <SailLeaveBizPanel
+                v-if="isLeaveBiz"
+                class="sf-detail-page__leave"
+                :leave-id="leaveBizId"
+                :editable="canHandle && isLeaveOwner"
+              />
               <SailFormRender
-                v-if="formConf || formFieldsJson"
+                v-else-if="formConf || formFieldsJson"
                 ref="formRef"
                 v-model="formValues"
                 :conf="formConf"
@@ -94,6 +135,22 @@
                   upload-mode="button"
                 />
               </div>
+
+              <SailOpinionWall
+                v-if="opinionWall?.enabled || opinionWall?.Enabled"
+                ref="opinionWallRef"
+                :wall="opinionWall"
+                :sign-fields="opinionPolicySignFields"
+                :can-write="canWriteOpinion"
+                :write-group-key="opinionWriteGroupKey"
+                :allow-reply="opinionAllowReply"
+                :allow-attachment="opinionAllowAttachment"
+                :require-auth="opinionRequireAuth"
+                :show-attitude="opinionShowAttitude"
+                :attitudes="opinionAttitudes"
+                :submitting="detailWriteLoading"
+                @submit="onOpinionWallSubmit"
+              />
 
               <div
                 v-if="ruleSetCodes.length || aiConfigUuids.length"
@@ -124,8 +181,24 @@
             </div>
           </el-tab-pane>
 
-          <el-tab-pane label="流转记录" name="record">
+          <el-tab-pane label="流程图" name="diagram" lazy>
             <div class="sf-detail-page__pane">
+              <SailProcessDiagramViewer
+                :xml="processXml"
+                :activity-instances="activityInstances"
+                :current-activity-id="currentDiagramActivityId"
+              />
+            </div>
+          </el-tab-pane>
+
+          <el-tab-pane label="流程记录" name="record">
+            <div class="sf-detail-page__pane">
+              <SailOpinionWall
+                v-if="opinionWall?.enabled || opinionWall?.Enabled"
+                :wall="opinionWall"
+                :sign-fields="opinionPolicySignFields"
+                :can-write="false"
+              />
               <el-alert
                 v-if="nextNodeHint"
                 type="info"
@@ -183,73 +256,91 @@
               <el-empty v-else description="暂无活动记录" :image-size="72" />
             </div>
           </el-tab-pane>
+
+          <el-tab-pane label="关联流程" name="related" lazy>
+            <div class="sf-detail-page__pane">
+              <div class="sf-detail-page__rel-toolbar sf-no-print">
+                <el-button
+                  v-if="currentProcessInstanceId"
+                  type="primary"
+                  plain
+                  size="small"
+                  @click="openRelatePicker"
+                >
+                  关联流程
+                </el-button>
+              </div>
+              <el-table
+                v-loading="relationsLoading"
+                :data="relations"
+                size="small"
+                empty-text="暂无关联流程（可在工具栏点击「关联流程」添加）"
+              >
+                <el-table-column label="标题" min-width="160" show-overflow-tooltip>
+                  <template #default="{ row }">
+                    {{
+                      field(row, 'TargetTitle', 'targetTitle') ||
+                      field(row, 'TargetProcessName', 'targetProcessName') ||
+                      '—'
+                    }}
+                  </template>
+                </el-table-column>
+                <el-table-column label="流程" min-width="120" show-overflow-tooltip>
+                  <template #default="{ row }">
+                    {{ field(row, 'TargetProcessName', 'targetProcessName') || '—' }}
+                  </template>
+                </el-table-column>
+                <el-table-column label="状态" width="90">
+                  <template #default="{ row }">
+                    {{ relatedStateLabel(field(row, 'TargetProcessState', 'targetProcessState')) }}
+                  </template>
+                </el-table-column>
+                <el-table-column label="关联人" width="100" show-overflow-tooltip>
+                  <template #default="{ row }">
+                    {{
+                      field(row, 'CreatorName', 'creatorName') ||
+                      field(row, 'CreatorId', 'creatorId') ||
+                      '—'
+                    }}
+                  </template>
+                </el-table-column>
+                <el-table-column label="关联时间" width="150">
+                  <template #default="{ row }">
+                    {{ formatTime(field(row, 'CreatedAt', 'createdAt')) }}
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="150" fixed="right">
+                  <template #default="{ row }">
+                    <el-link type="primary" @click="openRelatedDetail(row)">打开</el-link>
+                    <el-link
+                      type="danger"
+                      style="margin-left: 10px"
+                      @click="unlinkRelation(row)"
+                    >
+                      取消关联
+                    </el-link>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+          </el-tab-pane>
+
+          <el-tab-pane label="流程说明" name="instruction" lazy>
+            <div class="sf-detail-page__pane">
+              <div
+                v-if="instructionHtml"
+                class="sf-detail-page__instruction"
+                v-html="instructionHtml"
+              />
+              <el-empty v-else description="暂无流程说明" :image-size="72" />
+            </div>
+          </el-tab-pane>
         </el-tabs>
       </el-card>
 
-      <div
-        v-if="
-          activeTab === 'form' &&
-          task &&
-          (canHandle || canWithdraw || canResend || canClose || canJump)
-        "
-        class="sf-detail-page__footer sf-no-print"
-      >
-        <SailOperationBar
-          :task="task"
-          :process-instance="processInstance"
-          :next-nodes="nextNodes"
-          :previous-nodes="previousNodes"
-          :form-values="formValues"
-          :field-modes="fieldModes"
-          :form-ref="formRef"
-          :can-handle="canHandle"
-          :show-approve="showApproveByPolicy"
-          :show-withdraw="canWithdraw"
-          :show-resend="canResend"
-          :show-close="canClose"
-          :show-jump="canJump"
-          :has-back-src="hasBackSrc"
-          :is-last-task="isLastTask"
-          :buttons-setting="buttonsSetting"
-          :assignee-role="assigneeRole"
-          :consult-pending="consultPending"
-          :open-participant-count="openParticipantCount"
-          :sign-enable="signEnable"
-          :reason-require="reasonRequire"
-          :removable-assignees="removableAssignees"
-          :current-assignees="currentAssignees"
-          @done="onDone"
-        />
-      </div>
+      <ProcessInstancePickerDialog ref="relatePickerRef" @done="loadRelations" />
     </div>
 
-    <el-dialog
-      v-model="nextTreeVisible"
-      title="GetNextActivityRoleUserTree 调试"
-      width="720px"
-      append-to-body
-      destroy-on-close
-      class="sf-no-print"
-    >
-      <el-alert
-        :title="nextTreeSummary"
-        :type="nextTreeOk ? 'success' : 'error'"
-        show-icon
-        :closable="false"
-        class="sf-detail-page__next-tree-alert"
-      />
-      <pre class="sf-detail-page__next-tree-pre">{{ nextTreeJson }}</pre>
-      <template #footer>
-        <el-button
-          v-if="nextTreeOk && probedNextNodes.length"
-          type="primary"
-          @click="applyProbedNextNodes"
-        >
-          应用到本页办理栏（{{ probedNextNodes.length }}）
-        </el-button>
-        <el-button @click="nextTreeVisible = false">关闭</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -260,24 +351,42 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   buttonsOperation,
   getApprovalWorkbench,
-  getNextActivityRoleUserTree
+  writeOpinion,
+  verifyOpinionAuth
 } from '@sail/api/runtime';
+import type {
+  OpinionAttitudeOpt,
+  OpinionWallSubmitPayload
+} from '@sail/components/runtime/SailOpinionWall.vue';
 import { queryProcessFile } from '@sail/api/process';
 import { useSailCurrentUser } from '@sail/adapters/currentUser';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 import { formatTime } from '@sail/utils/formatTime';
 import { parseProcessAssets } from '@sail/utils/parseProcessAssets';
-import { parseButtonsSettingForActivity } from '@sail/utils/parseButtonsSetting';
 import { resolvePublicFileUrl } from '@sail/utils/publicFileUrl';
+import { hurryLabel } from '@sail/utils/rowPara';
 import {
   defaultButtonsSetting,
   mergeButtonsSetting,
+  isCustomButton,
   type SailButtonSetting
 } from '@sail/bpmn/buttonsCatalog';
 import SailOperationBar from '@sail/components/runtime/SailOperationBar.vue';
+import SailOpinionWall from '@sail/components/runtime/SailOpinionWall.vue';
 import SailFormRender from '@sail/components/runtime/SailFormRender.vue';
+import SailProcessDiagramViewer from '@sail/components/runtime/SailProcessDiagramViewer.vue';
+import SailLeaveBizPanel from '@sail/components/SailLeaveBizPanel.vue';
+import ProcessInstancePickerDialog from '@sail/components/ProcessInstancePickerDialog.vue';
 import HHAttachPanel from '@/components/hh-attach/HHAttachPanel.vue';
+import {
+  deleteProcessRelation,
+  listProcessRelations
+} from '@sail/api/relation';
 import { filterFormValuesByFields } from '@sail/utils/formCreate';
+import {
+  parseOpinionPolicyFromXml,
+  parseOpinionWallFromXml
+} from '@sail/utils/parseOpinionFromXml';
 
 defineOptions({ name: 'SailProcessDetailPage' });
 
@@ -294,17 +403,13 @@ const nextNodes = ref<Record<string, unknown>[]>([]);
 const previousNodes = ref<Record<string, unknown>[]>([]);
 /** 会签/加签是否最后一人；缺省 true 兼容旧 workbench */
 const isLastTask = ref(true);
-const nextTreeLoading = ref(false);
-const nextTreeVisible = ref(false);
-const nextTreeOk = ref(false);
-const nextTreeSummary = ref('');
-const nextTreeJson = ref('');
-const probedNextNodes = ref<Record<string, unknown>[]>([]);
 const activityInstances = ref<Record<string, unknown>[]>([]);
 /** key=ActivityInstanceId → { comment, signPicUrl } */
 const activityOpinions = ref<
   Record<string, { comment?: string; signPicUrl?: string }>
 >({});
+/** 实例对应发布版 BPMN XML（流程图 + 按钮解析共用） */
+const processXml = ref('');
 const formConf = ref('');
 const formFieldsJson = ref('');
 const formTitle = ref('');
@@ -321,16 +426,73 @@ const hasBackSrc = ref(false);
 const assigneeRole = ref<number | null>(null);
 const consultPending = ref(false);
 const openParticipantCount = ref(0);
-/** §J 维②：ForwardNormal | ReturnToSender */
-const resubmitMode = ref<'ForwardNormal' | 'ReturnToSender'>('ReturnToSender');
+/** §J 维②：ForwardNormal | ReturnToSender | UserChoose */
+const resubmitMode = ref<'ForwardNormal' | 'ReturnToSender' | 'UserChoose'>('ReturnToSender');
 const allowWithdrawTask = ref(false);
 const allowCancelRunningProcess = ref(true);
 const printTemplateEnable = ref(false);
 const printTemplate = ref('');
 const displaySummary = ref('');
+const instructionHtml = ref('');
+const relations = ref<Record<string, unknown>[]>([]);
+const relationsLoading = ref(false);
+const relatePickerRef = ref<InstanceType<typeof ProcessInstancePickerDialog> | null>(null);
 const cancelLoading = ref(false);
 const signEnable = ref(false);
 const reasonRequire = ref(false);
+const opinionWall = ref<Record<string, unknown> | null>(null);
+const opinionPolicy = ref<Record<string, unknown> | null>(null);
+const opinionPolicySignFields = computed(() =>
+  String(pickField(opinionPolicy.value, 'SignFields', 'signFields') || 'name,date,time')
+);
+const opinionAllowReply = computed(() => {
+  const v = pickField(opinionPolicy.value, 'AllowReply', 'allowReply');
+  return v === true || v === 'true';
+});
+const opinionAllowAttachment = computed(() => {
+  const v = pickField(opinionPolicy.value, 'AllowAttachment', 'allowAttachment');
+  return v === true || v === 'true';
+});
+const opinionRequireAuth = computed(() => {
+  const v = pickField(opinionPolicy.value, 'RequireAuth', 'requireAuth');
+  return v === true || v === 'true';
+});
+const opinionWriteGroupKey = computed(() =>
+  String(pickField(opinionPolicy.value, 'GroupKey', 'groupKey') || '').trim()
+);
+const opinionAttitudes = computed((): OpinionAttitudeOpt[] => {
+  const raw = pickField(opinionPolicy.value, 'Attitudes', 'attitudes');
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(row => {
+      if (!row || typeof row !== 'object') return null;
+      const r = row as Record<string, unknown>;
+      const code = String(r.code ?? r.Code ?? r.value ?? r.Value ?? '').trim();
+      if (!code) return null;
+      const label = String(r.label ?? r.Label ?? r.name ?? r.Name ?? code).trim() || code;
+      const defaultComment =
+        String(r.defaultComment ?? r.DefaultComment ?? '').trim() || undefined;
+      return { code, label, defaultComment };
+    })
+    .filter((x): x is OpinionAttitudeOpt => !!x);
+});
+const opinionShowAttitude = computed(() => {
+  const show = pickField(opinionPolicy.value, 'ShowAttitude', 'showAttitude');
+  const enabled = show === undefined || show === null || show === true || show === 'true';
+  return enabled && opinionAttitudes.value.length > 0;
+});
+const canWriteOpinion = computed(() => {
+  const wallOn = !!(opinionWall.value?.enabled || opinionWall.value?.Enabled);
+  if (!wallOn || !opinionWriteGroupKey.value) return false;
+  // 办理中或发起人（只读详情也可预写）
+  if (canHandle.value) return true;
+  const starter = String(
+    pickField(processInstance.value || {}, 'CreatedUserId', 'createdUserId') || ''
+  );
+  return !!starter && starter === String(userId.value || '');
+});
+const opinionWallRef = ref<{ resetDraft: () => void } | null>(null);
+const detailWriteLoading = ref(false);
 const removableAssignees = ref<
   Array<{ TaskId?: string; UserId?: string; UserName?: string; taskId?: string; userId?: string; userName?: string }>
 >([]);
@@ -346,6 +508,11 @@ const displayTitle = computed(() => {
     String(field(task.value || processInstance.value, 'AppName', 'appName', 'BizChannel', 'bizChannel') || '') ||
     '流程办理'
   );
+});
+const taskTips = computed(() => String(field(task.value, 'Tips', 'tips') || '').trim());
+const taskHurry = computed(() => {
+  const n = Number(field(task.value, 'Hurry', 'hurry'));
+  return Number.isFinite(n) ? n : 0;
 });
 
 const PROCESS_STATE: Record<number, { label: string; type: 'info' | 'success' | 'warning' | 'danger' }> = {
@@ -373,6 +540,17 @@ const canHandle = computed(() => {
   return assigned === userId.value && (state === 1 || state === 2);
 });
 
+/** 流程图当前节点：优先待办 ActivityId，否则取办理中/待办实例 */
+const currentDiagramActivityId = computed(() => {
+  const fromTask = String(field(task.value, 'ActivityId', 'activityId') || '');
+  if (fromTask) return fromTask;
+  const ready = activityInstances.value.find((a) => {
+    const st = Number(field(a, 'ActivityState', 'activityState') || 0);
+    return st === 1 || st === 2;
+  });
+  return String(field(ready || null, 'ActivityId', 'activityId') || '');
+});
+
 /** 附件主键：有待办用 TaskId，否则 ProcessInstanceId */
 const attachBizId = computed(() => {
   const tid = String(field(task.value, 'Id', 'id', 'TaskId', 'taskId') || '').trim();
@@ -380,6 +558,39 @@ const attachBizId = computed(() => {
   return String(
     field(processInstance.value, 'Id', 'id', 'ProcessInstanceId', 'processInstanceId') || ''
   ).trim();
+});
+
+const currentProcessInstanceId = computed(() =>
+  String(
+    field(processInstance.value, 'ProcessInstanceId', 'processInstanceId', 'Id', 'id') ||
+      field(task.value, 'ProcessInstanceId', 'processInstanceId') ||
+      ''
+  ).trim()
+);
+
+const leaveBizId = computed(() => {
+  const fromQuery = String(route.query.leaveId || '').trim();
+  if (fromQuery) return fromQuery;
+  return String(
+    field(task.value || processInstance.value, 'BizPK', 'bizPK', 'AppInstanceId', 'appInstanceId') ||
+      ''
+  ).trim();
+});
+
+const isLeaveBiz = computed(() => {
+  if (route.query.leaveId) return true;
+  const ch = String(
+    field(task.value || processInstance.value, 'BizChannel', 'bizChannel', 'AppName', 'appName') ||
+      ''
+  );
+  return ch.toLowerCase() === 'sailleave';
+});
+
+const isLeaveOwner = computed(() => {
+  const starter = String(
+    field(processInstance.value, 'CreatedUserId', 'createdUserId') || ''
+  );
+  return !!userId.value && starter === userId.value;
 });
 
 const processRunning = computed(() => {
@@ -411,22 +622,23 @@ const canCancel = computed(() => {
 
 /**
  * §G/§J：有 BackSrc 且策略允许返送时露出 Resend。
- * ReturnToSender → 突出返送；ForwardNormal → 默认不露 Resend（仍可管理例外，此处收紧）。
+ * ReturnToSender → 只返送；ForwardNormal → 只正常发送；UserChoose → 通过与返送均露。
  */
 const canResend = computed(() => {
   if (!hasBackSrc.value) return false;
   if (resubmitMode.value === 'ForwardNormal' && canHandle.value) return false;
   return (
-    (canHandle.value && resubmitMode.value === 'ReturnToSender') ||
+    (canHandle.value &&
+      (resubmitMode.value === 'ReturnToSender' || resubmitMode.value === 'UserChoose')) ||
     (canWithdraw.value && hasBackSrc.value)
   );
 });
 
-/** ForwardNormal + BackSrc：正常发送；ReturnToSender：仍可显示通过作管理例外？——互斥时默认只返送 */
+/** ForwardNormal / UserChoose：露通过；ReturnToSender：只返送 */
 const showApproveByPolicy = computed(() => {
   if (!canHandle.value) return false;
   if (!hasBackSrc.value) return true;
-  return resubmitMode.value === 'ForwardNormal';
+  return resubmitMode.value === 'ForwardNormal' || resubmitMode.value === 'UserChoose';
 });
 /** 管理关闭：非发起人撤销场景；发起人走 canCancel */
 const canClose = computed(() => {
@@ -484,78 +696,20 @@ function activityTimelineType(a: Record<string, unknown>) {
   return 'info';
 }
 
-/** 直接调 GetNextActivityRoleUserTree，便于对照 workbench 被吞掉的异常/空列表 */
-async function probeNextActivityTree() {
-  if (!task.value) {
-    ElMessage.warning('当前无待办任务');
-    return;
-  }
-  nextTreeLoading.value = true;
-  try {
-    const t = task.value;
-    const data = await getNextActivityRoleUserTree({
-      TaskId: String(pickField(t, 'TaskId', 'taskId', 'Id', 'id') || ''),
-      ProcessId: String(pickField(t, 'ProcessId', 'processId') || ''),
-      Version: String(pickField(t, 'Version', 'version') || '1'),
-      BizPK: String(pickField(t, 'BizPK', 'bizPK') || ''),
-      BizChannel: String(pickField(t, 'BizChannel', 'bizChannel') || ''),
-      UserId: userId.value,
-      UserName: userName.value,
-      Conditions: Object.fromEntries(
-        Object.entries(formValues.value || {}).map(([k, v]) => [k, v == null ? '' : String(v)])
-      )
-    });
-    const status = data?.Status ?? data?.status;
-    const msg = String(data?.Message ?? data?.message ?? '');
-    const entity = data?.Entity ?? data?.entity ?? data;
-    const list = Array.isArray(entity)
-      ? (entity as Record<string, unknown>[])
-      : Array.isArray((entity as any)?.StepList)
-        ? ((entity as any).StepList as Record<string, unknown>[])
-        : [];
-    probedNextNodes.value = list;
-    nextTreeOk.value = status !== -1 && status !== '-1';
-    nextTreeSummary.value = nextTreeOk.value
-      ? `成功：共 ${list.length} 个下一跳节点`
-      : `失败：${msg || '未知错误'}`;
-    nextTreeJson.value = JSON.stringify(
-      {
-        status,
-        message: msg || null,
-        count: list.length,
-        entity: entity
-      },
-      null,
-      2
-    );
-    nextTreeVisible.value = true;
-  } catch (e: unknown) {
-    nextTreeOk.value = false;
-    probedNextNodes.value = [];
-    nextTreeSummary.value = e instanceof Error ? e.message : String(e);
-    nextTreeJson.value = nextTreeSummary.value;
-    nextTreeVisible.value = true;
-  } finally {
-    nextTreeLoading.value = false;
-  }
-}
-
-function applyProbedNextNodes() {
-  nextNodes.value = [...probedNextNodes.value];
-  nextTreeVisible.value = false;
-  ElMessage.success(`已写入办理栏 nextNodes（${nextNodes.value.length}）`);
-}
-
 async function load() {
   loading.value = true;
   err.value = '';
   try {
-    const taskId = route.query.taskId
-      ? String(route.query.taskId).trim() || null
-      : null;
-    const processInstanceId = route.query.processInstanceId
-      ? String(route.query.processInstanceId).trim() || null
-      : null;
+    const taskId =
+      (route.params.taskId ? String(route.params.taskId).trim() : '') ||
+      (route.query.taskId ? String(route.query.taskId).trim() : '') ||
+      null;
+    const processInstanceId =
+      (route.params.processInstanceId
+        ? String(route.params.processInstanceId).trim()
+        : '') ||
+      (route.query.processInstanceId ? String(route.query.processInstanceId).trim() : '') ||
+      null;
     if (!taskId && !processInstanceId) {
       err.value = '缺少 taskId 或 processInstanceId';
       return;
@@ -598,7 +752,7 @@ async function load() {
       pickField(entity, 'ResubmitMode', 'resubmitMode') || 'ReturnToSender'
     );
     resubmitMode.value =
-      mode === 'ForwardNormal' ? 'ForwardNormal' : 'ReturnToSender';
+      mode === 'ForwardNormal' || mode === 'UserChoose' ? mode : 'ReturnToSender';
     nextNodes.value =
       (pickField<Record<string, unknown>[]>(entity, 'NextNodes', 'nextNodes') as Record<
         string,
@@ -696,6 +850,9 @@ async function load() {
     );
     printTemplate.value = String(pickField(extra, 'PrintTemplate', 'printTemplate') || '');
     displaySummary.value = String(pickField(entity, 'Summary', 'summary') || '');
+    instructionHtml.value = String(
+      pickField(entity, 'InstructionHtml', 'instructionHtml') || ''
+    ).trim();
 
     const policy = (pickField(entity, 'NodePolicy', 'nodePolicy') as Record<string, unknown>) || {};
     signEnable.value = !!(
@@ -706,6 +863,10 @@ async function load() {
       pickField(policy, 'ReasonRequire', 'reasonRequire') === true ||
       pickField(policy, 'ReasonRequire', 'reasonRequire') === 'true'
     );
+    opinionWall.value =
+      (pickField(entity, 'OpinionWall', 'opinionWall') as Record<string, unknown>) || null;
+    opinionPolicy.value =
+      (pickField(entity, 'OpinionPolicy', 'opinionPolicy') as Record<string, unknown>) || null;
     const removableRaw = pickField(entity, 'RemovableAssignees', 'removableAssignees');
     removableAssignees.value = Array.isArray(removableRaw)
       ? (removableRaw as typeof removableAssignees.value)
@@ -716,6 +877,17 @@ async function load() {
       : [];
 
     await loadProcessAssets();
+    // Workbench 未下发时，从已加载流程 XML 回落解析（墙条目仍需 Host 填 Track）
+    if (!opinionWall.value) {
+      const wall = parseOpinionWallFromXml(processXml.value);
+      if (wall) opinionWall.value = wall as unknown as Record<string, unknown>;
+    }
+    if (!opinionPolicy.value) {
+      const activityId = String(pickField(task.value, 'ActivityId', 'activityId') || '');
+      const pol = parseOpinionPolicyFromXml(processXml.value, activityId);
+      if (pol) opinionPolicy.value = pol as unknown as Record<string, unknown>;
+    }
+    await loadRelations();
   } catch (e: unknown) {
     err.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -723,9 +895,72 @@ async function load() {
   }
 }
 
+function relatedStateLabel(raw: unknown) {
+  const n = Number(raw);
+  return Number.isFinite(n) ? PROCESS_STATE[n]?.label || String(n) : '—';
+}
+
+async function loadRelations() {
+  const pi = currentProcessInstanceId.value;
+  if (!pi) {
+    relations.value = [];
+    return;
+  }
+  relationsLoading.value = true;
+  try {
+    const data = await listProcessRelations(pi);
+    const r = unpackSailResult<Record<string, unknown>[]>(data);
+    relations.value = r.ok && Array.isArray(r.entity) ? r.entity : [];
+  } catch {
+    relations.value = [];
+  } finally {
+    relationsLoading.value = false;
+  }
+}
+
+function openRelatePicker() {
+  const pi = currentProcessInstanceId.value;
+  if (!pi) {
+    ElMessage.warning('缺少流程实例');
+    return;
+  }
+  relatePickerRef.value?.open({ sourcePiId: pi, excludePiId: pi });
+}
+
+function openRelatedDetail(row: Record<string, unknown>) {
+  const targetPi = String(field(row, 'TargetPiId', 'targetPiId') || '').trim();
+  if (!targetPi) return;
+  router.push({ path: '/sail/process-detail', query: { processInstanceId: targetPi } });
+}
+
+async function unlinkRelation(row: Record<string, unknown>) {
+  const id = String(field(row, 'Id', 'id') || '').trim();
+  const sourcePiId = String(field(row, 'SourcePiId', 'sourcePiId') || currentProcessInstanceId.value);
+  const targetPiId = String(field(row, 'TargetPiId', 'targetPiId') || '').trim();
+  try {
+    await ElMessageBox.confirm('确认取消该关联？', '取消关联', { type: 'warning' });
+  } catch {
+    return;
+  }
+  try {
+    const data = await deleteProcessRelation({
+      id: id || undefined,
+      sourcePiId: sourcePiId || undefined,
+      targetPiId: targetPiId || undefined
+    });
+    const r = unpackSailResult(data);
+    if (!r.ok) throw new Error(r.message || '取消失败');
+    ElMessage.success('已取消关联');
+    await loadRelations();
+  } catch (e: unknown) {
+    ElMessage.error(e instanceof Error ? e.message : String(e));
+  }
+}
+
 async function loadProcessAssets() {
   ruleSetCodes.value = [];
   aiConfigUuids.value = [];
+  processXml.value = '';
   const processId = String(
     field(processInstance.value, 'ProcessId', 'processId') ||
       field(task.value, 'ProcessId', 'processId') ||
@@ -742,20 +977,143 @@ async function loadProcessAssets() {
     if ((data?.Status ?? data?.status) === -1) return;
     const file = (data?.Entity ?? data?.entity ?? data) as Record<string, unknown>;
     const xml = String(pickField(file, 'XmlContent', 'xmlContent') || '');
+    processXml.value = xml;
     const refs = parseProcessAssets(xml);
     ruleSetCodes.value = refs.ruleSetCodes;
     aiConfigUuids.value = refs.aiConfigUuids;
-    const activityId = String(field(task.value, 'ActivityId', 'activityId') || '');
-    if (activityId && xml) {
-      buttonsSetting.value = parseButtonsSettingForActivity(xml, activityId);
-    }
+    // ButtonsSetting 以 Workbench 为唯一信源（含咨询裁剪），不再用 XML 覆盖
   } catch {
     /* ignore */
   }
 }
 
+function resolveWriteActivityInstanceId(): string {
+  const fromTask = String(
+    pickField(task.value || {}, 'ActivityInstanceId', 'activityInstanceId') || ''
+  ).trim();
+  if (fromTask) return fromTask;
+  const ready = activityInstances.value.find(a => {
+    const st = Number(pickField(a, 'ActivityState', 'activityState') || 0);
+    return st === 1 || st === 2;
+  });
+  if (ready) {
+    return String(
+      pickField(ready, 'ActivityInstanceId', 'activityInstanceId', 'Id', 'id') || ''
+    ).trim();
+  }
+  const last = activityInstances.value[activityInstances.value.length - 1];
+  return String(
+    pickField(last || {}, 'ActivityInstanceId', 'activityInstanceId', 'Id', 'id') || ''
+  ).trim();
+}
+
+async function ensureOpinionAuth(password?: string): Promise<boolean> {
+  if (!opinionRequireAuth.value) return true;
+  const pwd = String(password || '').trim();
+  if (!pwd) {
+    ElMessage.warning('请输入登录密码完成身份验证');
+    return false;
+  }
+  try {
+    const res = await verifyOpinionAuth({ Password: pwd });
+    const packed = unpackSailResult(res);
+    if (!packed.ok) {
+      ElMessage.error(packed.message || '身份验证失败');
+      return false;
+    }
+    return true;
+  } catch (e: unknown) {
+    ElMessage.error(e instanceof Error ? e.message : '身份验证失败');
+    return false;
+  }
+}
+
+async function onOpinionWallSubmit(payload: OpinionWallSubmitPayload) {
+  if (!canWriteOpinion.value) {
+    ElMessage.warning('当前无权写批示');
+    return;
+  }
+  const msg = String(payload.msg || '').trim();
+  if (!msg) {
+    ElMessage.warning('请输入批示意见');
+    return;
+  }
+  const activityInstanceId = resolveWriteActivityInstanceId();
+  if (!activityInstanceId) {
+    ElMessage.warning('缺少活动实例，无法写批示');
+    return;
+  }
+  detailWriteLoading.value = true;
+  try {
+    if (!(await ensureOpinionAuth(payload.authPassword))) return;
+    const res = await writeOpinion({
+      TaskId: String(pickField(task.value || {}, 'TaskId', 'taskId', 'Id', 'id') || '').trim() || null,
+      ActivityInstanceId: activityInstanceId,
+      ProcessInstanceId:
+        String(
+          pickField(processInstance.value || {}, 'ProcessInstanceId', 'processInstanceId', 'Id', 'id') ||
+            pickField(task.value || {}, 'ProcessInstanceId', 'processInstanceId') ||
+            ''
+        ).trim() || null,
+      Msg: msg,
+      Attitude: payload.attitude || undefined,
+      GroupKey: opinionWriteGroupKey.value || undefined,
+      ReplyToTrackId: payload.replyToTrackId || undefined,
+      AuthVerified: opinionRequireAuth.value ? true : undefined,
+      Mentions: payload.mentions?.length ? payload.mentions : undefined,
+      Attachments: opinionAllowAttachment.value ? payload.attachments : undefined
+    });
+    const packed = unpackSailResult(res);
+    if (!packed.ok) throw new Error(packed.message || '写批示失败');
+    ElMessage.success('批示已保存');
+    opinionWallRef.value?.resetDraft();
+    await load();
+  } catch (e: unknown) {
+    ElMessage.error(e instanceof Error ? e.message : String(e));
+  } finally {
+    detailWriteLoading.value = false;
+  }
+}
+
+function onOpinionNextNodes(nodes: Record<string, unknown>[]) {
+  nextNodes.value = Array.isArray(nodes) ? nodes : [];
+}
+
 function onDone() {
   router.push({ path: '/sail/task-todo' });
+}
+
+function hasCustomBtn(id: string) {
+  return buttonsSetting.value.some(
+    b => isCustomButton(b) && b.enable !== false && String(b.id) === id
+  );
+}
+
+function onCustomButton(b: SailButtonSetting) {
+  const id = String(b?.id || '');
+  switch (id) {
+    case 'Print':
+      onPrint();
+      break;
+    case 'Back':
+      router.back();
+      break;
+    case 'Refresh':
+      load();
+      break;
+    case 'RelateProcess':
+      openRelatePicker();
+      break;
+    case 'Save':
+      ElMessage.info('保存：请由业务页接入草稿保存接口');
+      break;
+    case 'Download':
+    case 'Export':
+      ElMessage.info(`${b.displayName || id}：请由业务页接入导出/下载`);
+      break;
+    default:
+      ElMessage.info(`未识别的自定义按钮：${id}`);
+  }
 }
 
 async function onCancel() {
@@ -770,7 +1128,7 @@ async function onCancel() {
     const t = task.value || {};
     const data = await buttonsOperation({
       ButtonId: 'Close',
-      Runner: {
+      Context: {
         UserId: userId.value,
         UserName: userName.value,
         ProcessId: String(pickField(pi, 'ProcessId', 'processId') || pickField(t, 'ProcessId', 'processId') || ''),
@@ -838,15 +1196,20 @@ function onPrint() {
   window.print();
 }
 
-watch(() => route.query, load, { immediate: true });
+watch(
+  () => [route.query, route.params.processInstanceId, route.params.taskId],
+  load,
+  { immediate: true }
+);
 </script>
 
 <style scoped>
 .sf-detail-page {
   width: 100%;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
-  min-height: 0;
+  height: auto !important;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -858,23 +1221,20 @@ watch(() => route.query, load, { immediate: true });
   flex-shrink: 0;
 }
 .sf-detail-page__main {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 0;
   position: relative;
 }
 .sf-detail-page__card {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   border-radius: 10px;
 }
 .sf-detail-page__card :deep(.el-card__body) {
-  flex: 1;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   padding: 14px 20px 72px;
@@ -891,7 +1251,10 @@ watch(() => route.query, load, { immediate: true });
 }
 .sf-detail-page__head-actions {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   flex-shrink: 0;
 }
 .sf-detail-page__divider {
@@ -943,8 +1306,7 @@ watch(() => route.query, load, { immediate: true });
   color: #878c93;
 }
 .sf-detail-page__tabs {
-  flex: 1;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   margin-top: 8px;
@@ -953,12 +1315,21 @@ watch(() => route.query, load, { immediate: true });
   margin-bottom: 8px;
 }
 .sf-detail-page__tabs :deep(.el-tabs__content) {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  flex: 0 0 auto;
+  overflow: visible;
 }
 .sf-detail-page__pane {
   padding: 8px 0 16px;
+}
+.sf-detail-page__rel-toolbar {
+  margin-bottom: 10px;
+}
+.sf-detail-page__instruction {
+  line-height: 1.7;
+  word-break: break-word;
+}
+.sf-detail-page__instruction :deep(img) {
+  max-width: 100%;
 }
 .sf-detail-page__next-hint {
   margin-bottom: 12px;
@@ -1010,33 +1381,6 @@ watch(() => route.query, load, { immediate: true });
   padding-top: 12px;
   border-top: 1px dashed var(--el-border-color-lighter);
 }
-.sf-detail-page__footer {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 12px;
-  z-index: 20;
-  border-radius: 8px;
-  background: var(--el-bg-color);
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
-  overflow: visible;
-}
-.sf-detail-page__next-tree-alert {
-  margin-bottom: 10px;
-}
-.sf-detail-page__next-tree-pre {
-  margin: 0;
-  max-height: 420px;
-  overflow: auto;
-  padding: 12px;
-  font-size: 12px;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
-  background: var(--el-fill-color-light);
-  border-radius: 6px;
-}
-
 @media print {
   .sf-no-print {
     display: none !important;
@@ -1052,5 +1396,22 @@ watch(() => route.query, load, { immediate: true });
   .sf-detail-page__card :deep(.el-card__body) {
     padding-bottom: 16px;
   }
+  /* 批示墙在打印中保留；操作条/回复按钮已 sf-no-print */
+  .sf-detail-page :deep(.sf-opinion-wall) {
+    page-break-inside: avoid;
+  }
+}
+</style>
+
+<!-- 父级 mainpan 固定 100% 高时，内容无法撑开外层滚动；办理页改为随内容增高 -->
+<style>
+.mainpan-lv2:has(> .sf-detail-page),
+.borderless-content .mainpan-lv2:has(> .sf-detail-page) {
+  height: auto !important;
+  min-height: 100%;
+}
+.mainpan-lv2:has(> .sf-detail-page) > .sf-detail-page {
+  height: auto !important;
+  min-height: 100%;
 }
 </style>

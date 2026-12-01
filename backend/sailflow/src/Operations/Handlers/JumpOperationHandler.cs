@@ -8,5 +8,5 @@ public sealed class JumpOperationHandler(IWorkflowService wf) : ISailOperationHa
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["Jump"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
-        => wf.JumpProcessAsync(ctx.Runner, cancellationToken: ct);
+        => wf.JumpProcessAsync(ctx.Context, cancellationToken: ct);
 }

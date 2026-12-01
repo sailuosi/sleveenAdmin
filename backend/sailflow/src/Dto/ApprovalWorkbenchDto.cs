@@ -56,7 +56,7 @@ public class ApprovalWorkbenchDto
     /// <summary>§J 维①：Prev | Starter | History（节点优先；Extra 非空可覆盖）。</summary>
     public string SendBackTarget { get; set; } = "Starter";
 
-    /// <summary>§J 维②：ForwardNormal | ReturnToSender（节点优先；Extra 非空可覆盖）。</summary>
+    /// <summary>§J 维②：ForwardNormal | ReturnToSender | UserChoose（节点优先；Extra 非空可覆盖）。</summary>
     public string ResubmitMode { get; set; } = "ReturnToSender";
 
     /// <summary>节点产品策略摘要（空人/超时/退回两维等）。</summary>
@@ -71,11 +71,11 @@ public class ApprovalWorkbenchDto
     /// <summary>打开中的沟通参与者数量（ConsultPending 时 &gt; 0）。</summary>
     public int OpenParticipantCount { get; set; }
 
-    /// <summary>当前活动生效 LeaveJudge Type（认领显隐用）。</summary>
-    public string? LeaveJudgeType { get; set; }
-
-    /// <summary>TakeOn 将旁关的同伴打开待办数；&gt;0 且 Leave 为 Race/GroupRace 时认领可见。</summary>
+    /// <summary>认领：同伴打开待办数（Race/GroupRace）。</summary>
     public int TakeOnPeerCount { get; set; }
+
+    /// <summary>当前任务离开判定类型（供认领按钮）。</summary>
+    public string? LeaveJudgeType { get; set; }
 
     /// <summary>流程 ExtraJson 运行时摘要（闸控 / 打印 / 展示）。</summary>
     public SailProcessExtraRuntimeDto? Extra { get; set; }
@@ -83,8 +83,17 @@ public class ApprovalWorkbenchDto
     /// <summary>流程摘要（变量 __sail_summary__）。</summary>
     public string? Summary { get; set; }
 
+    /// <summary>流程说明（富文本 HTML，来自 sf_process_meta.instruction_html）。</summary>
+    public string? InstructionHtml { get; set; }
+
     /// <summary>活动办结意见/签名（key=ActivityInstanceId）。</summary>
     public Dictionary<string, ActivityOpinionDto> ActivityOpinions { get; set; } = new();
+
+    /// <summary>批示墙（流程有效开启时下发；空组也保留）。</summary>
+    public OpinionWallDto? OpinionWall { get; set; }
+
+    /// <summary>当前节点批示策略（办理弹窗态度/默认意见）。</summary>
+    public OpinionPolicyRuntimeDto? OpinionPolicy { get; set; }
 }
 
 public sealed class RemovableAssigneeDto

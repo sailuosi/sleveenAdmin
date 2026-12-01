@@ -8,5 +8,5 @@ public sealed class WithdrawOperationHandler(IWorkflowService wf) : ISailOperati
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["Withdraw"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
-        => wf.WithdrawProcessAsync(ctx.Runner, ct);
+        => wf.WithdrawProcessAsync(ctx.Context, ct);
 }

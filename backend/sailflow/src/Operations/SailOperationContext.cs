@@ -6,5 +6,5 @@ namespace SleveenAdmin.Sailflow.Operations;
 public sealed class SailOperationContext
 {
     public required string ButtonId { get; init; }
-    public required FlowCommandContext Runner { get; init; }
+    public required FlowCommandContext Context { get; init; }
 }

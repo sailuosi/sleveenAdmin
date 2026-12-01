@@ -11,6 +11,7 @@ using sailflow.hub.Form;
 using sailflow.hub.Resource;
 using sailflow.utils;
 using SleveenAdmin.Sailflow.Assignee;
+using SleveenAdmin.Sailflow.Auth;
 using SleveenAdmin.Sailflow.Dto;
 using SleveenAdmin.Sailflow.Operations;
 using SleveenAdmin.Sailflow.Service;
@@ -35,7 +36,13 @@ public partial class Wf2XmlController : ControllerBase
     private readonly SailProcessMetaService _processMeta;
     private readonly SailProcessExtraService _processExtra;
     private readonly SailUnitAccess _unitAccess;
+    private readonly SailProcessCatalogService _catalog;
     private readonly SailReleaseService _release;
+    private readonly SailInstanceOpsAccess _instanceOps;
+    private readonly SailAdminOperationService _adminOps;
+    private readonly SailInstanceOpsPanelService _instanceOpsPanel;
+    private readonly SailOpinionMentionNotify _opinionMention;
+    private readonly SailOpinionAuthService _opinionAuth;
     private readonly ILogger<Wf2XmlController> _logger;
 
     public Wf2XmlController(
@@ -46,7 +53,13 @@ public partial class Wf2XmlController : ControllerBase
         SailProcessMetaService processMeta,
         SailProcessExtraService processExtra,
         SailUnitAccess unitAccess,
+        SailProcessCatalogService catalog,
         SailReleaseService release,
+        SailInstanceOpsAccess instanceOps,
+        SailAdminOperationService adminOps,
+        SailInstanceOpsPanelService instanceOpsPanel,
+        SailOpinionMentionNotify opinionMention,
+        SailOpinionAuthService opinionAuth,
         ILogger<Wf2XmlController> logger)
     {
         _workflowService = workflowService;
@@ -56,7 +69,13 @@ public partial class Wf2XmlController : ControllerBase
         _processMeta = processMeta;
         _processExtra = processExtra;
         _unitAccess = unitAccess;
+        _catalog = catalog;
         _release = release;
+        _instanceOps = instanceOps;
+        _adminOps = adminOps;
+        _instanceOpsPanel = instanceOpsPanel;
+        _opinionMention = opinionMention;
+        _opinionAuth = opinionAuth;
         _logger = logger;
     }
 
@@ -66,27 +85,24 @@ public partial class Wf2XmlController : ControllerBase
     {
         try
         {
-            var list = _queryService.GetProcessListSimple().ToList();
+            // 热路径：轻量列（无 XmlContent）、内存 Auth 过滤、零 Ensure
+            var list = _catalog.GetListSimpleMeta();
             var filtered = _unitAccess.FilterProcesses(User, list, workspace).ToList();
-            var shaped = filtered.Select(p =>
+            var shaped = filtered.Select(p => (object)new
             {
-                var auth = _unitAccess.GetProcessAuth(p.ProcessId, p.Version ?? "1");
-                return (object)new
-                {
-                    p.ProcessId,
-                    p.ProcessName,
-                    p.ProcessCode,
-                    p.Version,
-                    p.Status,
-                    p.AppType,
-                    p.Description,
-                    p.Icon,
-                    p.ProcessDefId,
-                    AuthType = auth.AuthType,
-                    AuthCode = auth.AuthCode,
-                    AuthId = auth.AuthId,
-                    AuthLevel = auth.AuthLevel
-                };
+                p.ProcessId,
+                p.ProcessName,
+                p.ProcessCode,
+                p.Version,
+                p.Status,
+                p.AppType,
+                p.Description,
+                p.Icon,
+                p.ProcessDefId,
+                AuthType = p.AuthType,
+                AuthCode = p.AuthCode,
+                AuthId = p.AuthId,
+                AuthLevel = p.AuthLevel
             }).ToList();
             return ResponseResult<List<object>>.Success(shaped);
         }
@@ -265,9 +281,28 @@ public partial class Wf2XmlController : ControllerBase
         if (entity == null) throw new InvalidOperationException("process not found");
         _unitAccess.RequireProcessAccess(User, entity, write: true);
         if (SailSoftDelete.IsDeleted(entity.Deleted)) return;
+
+        EnsureNoActiveInstances(processId);
+        _release.DisableReleases(processId, version);
+        _release.ClearRoutesPointingTo(processId, version);
+
         SailSoftDelete.MarkDeleted(v => entity.Deleted = v, t => entity.DeleteTime = t);
         entity.UpdatedDateTime = DateTime.Now;
         _workflowService.UpdateProcess(entity);
+    }
+
+    void EnsureNoActiveInstances(string processId)
+    {
+        var clip = _sail.UseRunSQL().useClip();
+        clip.from<ProcessInstanceEntity>(out var pi);
+        clip.where(() => pi.ProcessId, processId);
+        var list = clip.select(pi).queryList() ?? new List<ProcessInstanceEntity>();
+        var active = list.Count(x =>
+            x.ProcessState == (short)ProcessStateEnum.Running
+            || x.ProcessState == (short)ProcessStateEnum.Ready
+            || x.ProcessState == (short)ProcessStateEnum.Suspended);
+        if (active > 0)
+            throw new InvalidOperationException($"流程仍有 {active} 个未完结实例，无法删除");
     }
 
     void SoftDeleteProcessByDefId(string processDefId)
@@ -324,6 +359,8 @@ public partial class Wf2XmlController : ControllerBase
             catch (Exception releaseEx)
             {
                 _logger.LogWarning(releaseEx, "Publish snapshot/route failed after UsingState change");
+                if (body.UsingState == 1)
+                    return ResponseResult.Error("流程状态已更新，但发布快照/生效路由失败：" + releaseEx.Message);
             }
             return ResponseResult.Success("UpdateProcessUsingState ok");
         }

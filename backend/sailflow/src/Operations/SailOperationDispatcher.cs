@@ -46,7 +46,7 @@ public sealed class SailOperationDispatcher
 
     public async Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
     {
-        var gated = SailExtraOperationGate.TryReject(ctx.ButtonId, ctx.Runner, _wf, _extra);
+        var gated = SailExtraOperationGate.TryReject(ctx.ButtonId, ctx.Context, _wf, _extra);
         if (gated != null)
             return gated;
 
@@ -65,15 +65,15 @@ public sealed class SailOperationDispatcher
             try
             {
                 _formBiz.NotifyAfterOperation(
-                    ctx.Runner?.BizChannel,
+                    ctx.Context?.BizChannel,
                     ctx.ButtonId,
                     new SailFormBizContext
                     {
-                        FormCode = ctx.Runner?.BizChannel ?? "",
-                        BizChannel = ctx.Runner?.BizChannel ?? "",
-                        BizPK = ctx.Runner?.BizPK ?? "",
-                        UserId = ctx.Runner?.UserId ?? "",
-                        UserName = ctx.Runner?.UserName ?? "",
+                        FormCode = ctx.Context?.BizChannel ?? "",
+                        BizChannel = ctx.Context?.BizChannel ?? "",
+                        BizPK = ctx.Context?.BizPK ?? "",
+                        UserId = ctx.Context?.UserId ?? "",
+                        UserName = ctx.Context?.UserName ?? "",
                         ButtonId = ctx.ButtonId
                     });
             }

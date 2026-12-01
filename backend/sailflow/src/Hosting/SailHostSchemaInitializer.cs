@@ -60,12 +60,16 @@ public static class SailHostSchemaInitializer
 
     public static string EnsureHostTables(SQLBuilder kit) => EnsureAllTables(kit, includeAi: true);
 
+    /// <summary>
+    /// sail.id → Guid/uuid；sail.text → Text（大字段）；依赖 mooSQL columnTypeByTag 运行时登记。
+    /// </summary>
+    static DBTableCreator UseSailColumnTypes(DBTableCreator wk) => wk
+        .columnTypeByTag("sail.id", DataFam.Guid)
+        .columnTypeByTag("sail.text", DataFam.Text);
+
     static string EnsureCoreTables(SQLBuilder kit)
     {
-        var wk = kit.useDBInit()
-            .upsertMode()
-            .columnTypeByTag("sail.id", DataFam.Guid)
-            .columnTypeByTag("sail.xml", DataFam.Json)
+        var wk = UseSailColumnTypes(kit.useDBInit().upsertMode())
             .createTable<ProcessEntity>()
             .createTable<ProcessInstanceEntity>()
             .createTable<ActivityInstanceEntity>()
@@ -137,10 +141,7 @@ public static class SailHostSchemaInitializer
 
     static string EnsureAiTables(SQLBuilder kit)
     {
-        var wk = kit.useDBInit()
-            .upsertMode()
-            .columnTypeByTag("sail.id", DataFam.Guid)
-            .columnTypeByTag("sail.xml", DataFam.Json)
+        var wk = UseSailColumnTypes(kit.useDBInit().upsertMode())
             .createTable<AiModelProviderEntity>()
             .createTable<AiActivityConfigEntity>();
         return wk.WorkingProgress?.ToString() ?? string.Empty;
@@ -148,10 +149,7 @@ public static class SailHostSchemaInitializer
 
     static string EnsureProductTables(SQLBuilder kit)
     {
-        var wk = kit.useDBInit()
-            .upsertMode()
-            .columnTypeByTag("sail.id", DataFam.Guid)
-            .columnTypeByTag("sail.xml", DataFam.Json)
+        var wk = UseSailColumnTypes(kit.useDBInit().upsertMode())
             .createTable<SailLeaveEntity>()
             .createTable<SailProcessCategoryEntity>()
             .createTable<SailProcessMetaEntity>()
@@ -163,9 +161,17 @@ public static class SailHostSchemaInitializer
             .createTable<SailPickedAssigneeEntity>()
             .createTable<SailSurrogateEntity>()
             .createTable<SailProcessIdSeqEntity>()
-            .createTable<SailApprovalPhraseEntity>();
+            .createTable<SailApprovalPhraseEntity>()
+            .createTable<SailUsersChooseEntity>()
+            .createTable<SailProcessFavoriteEntity>()
+            .createTable<SailCopytoReadEntity>()
+            .createTable<SailAdminOperationEntity>()
+            .createTable<SailProcessRelationEntity>()
+            .createTable<SailProcessAlertLogEntity>();
         TryCreateIndex(kit, "IX_sf_preselect_pi_act", "sf_preselect_assignee",
             "process_instance_id", "activity_id");
+        TryCreateIndex(kit, "IX_sf_process_alert_log_pi_kind", "sf_process_alert_log",
+            "process_instance_id", "kind", "fire_key");
         TryCreateIndex(kit, "IX_sf_picked_pi_act", "sf_picked_assignee",
             "process_instance_id", "activity_id");
         TryCreateIndex(kit, "IX_sf_surrogate_grantor", "sf_surrogate",
@@ -174,6 +180,18 @@ public static class SailHostSchemaInitializer
             "process_id", "bucket");
         TryCreateIndex(kit, "IX_sf_approval_phrase_user", "sf_approval_phrase",
             "user_id", "enabled", "sort_order");
+        TryCreateIndex(kit, "IX_sf_users_choose_owner", "sf_users_choose",
+            "owner_id", "last_used_at");
+        TryCreateIndex(kit, "IX_sf_process_favorite_user", "sf_process_favorite",
+            "user_id", "process_id");
+        TryCreateIndex(kit, "IX_sf_copyto_read_ct_user", "sf_copyto_read",
+            "process_copyto_id", "user_id");
+        TryCreateIndex(kit, "IX_sf_admin_operation_pi", "sf_admin_operation",
+            "process_instance_id", "op_type", "created_at");
+        TryCreateIndex(kit, "IX_sf_proc_relation_source", "sf_proc_relation",
+            "source_pi_id", "created_at");
+        TryCreateIndex(kit, "IX_sf_proc_relation_src_tgt", "sf_proc_relation",
+            "source_pi_id", "target_pi_id");
         return wk.WorkingProgress?.ToString() ?? string.Empty;
     }
 

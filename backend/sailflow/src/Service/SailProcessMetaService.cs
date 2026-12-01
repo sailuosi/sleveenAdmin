@@ -80,7 +80,7 @@ public class SailProcessMetaService
 
         if (string.IsNullOrWhiteSpace(req.ProcessId))
         {
-            // ProcessId 须为合法 BPMN NCName（不可数字开头），否则设计器 import 失败
+            // ProcessId = Guid（p_process_id）；BPMN process@id 由 ToBpmnElementId 转 Process_{N}
             var processId = ProcessXmlBuilder.NewProcessId();
             var fileEntity = new ProcessFileEntity
             {
@@ -256,6 +256,8 @@ public class SailProcessMetaService
         m.StartDeptIds = string.IsNullOrWhiteSpace(req.StartDeptIds) ? "[]" : req.StartDeptIds!;
         m.ManagerUserIds = string.IsNullOrWhiteSpace(req.ManagerUserIds) ? "[]" : req.ManagerUserIds!;
         m.ExtraJson = string.IsNullOrWhiteSpace(req.ExtraJson) ? "{}" : req.ExtraJson!;
+        if (req.InstructionHtml != null)
+            m.InstructionHtml = req.InstructionHtml;
         if (req.BusinessType != null)
             m.BusinessType = req.BusinessType.Trim();
     }
@@ -271,6 +273,7 @@ public class SailProcessMetaService
         StartUserIds = "[]",
         StartDeptIds = "[]",
         ManagerUserIds = "[]",
-        ExtraJson = "{}"
+        ExtraJson = "{}",
+        InstructionHtml = ""
     };
 }

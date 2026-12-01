@@ -509,6 +509,64 @@ const builtinRoutes: CustomRoute[] = [
         }
       }
     ]
+  },
+  /** 门户深链：业务 id 放 path（saiflow §7） */
+  {
+    name: 'sail-task-deeplink',
+    path: '/sail/task/:processInstanceId/:taskId',
+    component: () => import('@/layouts/base-layout/index.vue'),
+    meta: { title: '流程办理', constant: false, hideInMenu: true },
+    children: [
+      {
+        name: 'sail-task-deeplink-page',
+        path: '',
+        component: () => import('@sail/views/process/SailProcessDetailPage.vue'),
+        meta: { title: '流程办理', constant: false, hideInMenu: true }
+      }
+    ]
+  },
+  /** S4 请假短路由详情（formCustomViewPath=/sail/leave/detail） */
+  {
+    name: 'sail-leave-detail',
+    path: '/sail/leave/detail',
+    component: () => import('@/layouts/base-layout/index.vue'),
+    meta: { title: '请假详情', constant: false, hideInMenu: true },
+    children: [
+      {
+        name: 'sail-leave-detail-page',
+        path: '',
+        component: () => import('@sail/views/demo/SailLeaveDetailPage.vue'),
+        meta: { title: '请假详情', constant: false, hideInMenu: true }
+      }
+    ]
+  },
+  {
+    name: 'sail-process-start',
+    path: '/sail/process-start',
+    component: () => import('@/layouts/base-layout/index.vue'),
+    meta: { title: '流程发起', constant: false },
+    children: [
+      {
+        name: 'sail-process-start-page',
+        path: '',
+        component: () => import('@sail/views/process/SailProcessStartHubPage.vue'),
+        meta: { title: '流程发起', constant: false }
+      }
+    ]
+  },
+  {
+    name: 'sail-portal-push',
+    path: '/sail/portal-push',
+    component: () => import('@/layouts/base-layout/index.vue'),
+    meta: { title: '门户推送日志', constant: false },
+    children: [
+      {
+        name: 'sail-portal-push-page',
+        path: '',
+        component: () => import('@sail/views/ops/SailPortalPushLogPage.vue'),
+        meta: { title: '门户推送日志', constant: false }
+      }
+    ]
   }
   // 原 ...ccflowRoute / ...nflowRoute 已移除：widgets/ccflow、nflow 未入仓，属死引用（任务3 R5）
 ];

@@ -1,0 +1,11 @@
+{
+  "Sail": {
+    "Host": {
+      "Enabled": true,
+      "EnableJobs": true,
+      "EagerBuild": false,
+      "DualWriteTaskMsg": true,
+      "OpinionMentionMsgWay": "1,4"
+    }
+  }
+}

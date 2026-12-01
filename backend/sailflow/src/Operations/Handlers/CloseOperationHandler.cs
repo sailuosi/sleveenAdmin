@@ -8,5 +8,5 @@ public sealed class CloseOperationHandler(IWorkflowService wf) : ISailOperationH
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["Close"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
-        => wf.CloseProcessAsync(ctx.Runner, ct);
+        => wf.CloseProcessAsync(ctx.Context, ct);
 }

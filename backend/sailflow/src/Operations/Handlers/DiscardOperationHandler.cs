@@ -8,5 +8,5 @@ public sealed class DiscardOperationHandler(IWorkflowService wf) : ISailOperatio
     public IReadOnlyList<string> SupportedButtonIds { get; } = ["Discard"];
 
     public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default) =>
-        Task.FromResult(wf.DiscardProcess(ctx.Runner));
+        Task.FromResult(wf.DiscardProcess(ctx.Context));
 }

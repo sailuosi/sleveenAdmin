@@ -9,6 +9,7 @@ public static class SailOperationHostingExtensions
     public static IServiceCollection AddSailOperationHandlers(this IServiceCollection services)
     {
         services.AddScoped<ISailOperationHandler, ApproveOperationHandler>();
+        services.AddScoped<ISailOperationHandler, VoteSubmitOperationHandler>();
         services.AddScoped<ISailOperationHandler, RejectOperationHandler>();
         services.AddScoped<ISailOperationHandler, SendBackOperationHandler>();
         services.AddScoped<ISailOperationHandler, SignForwardOperationHandler>();

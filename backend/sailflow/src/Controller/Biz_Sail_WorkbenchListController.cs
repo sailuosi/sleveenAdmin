@@ -5,6 +5,8 @@ using sailflow.hosting;
 using sailflow.data;
 using SleveenAdmin.Foundation.AspNet;
 using SleveenAdmin.Foundation.Models;
+using SleveenAdmin.Sailflow.HostCompat;
+using SleveenAdmin.Sailflow.Service;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Controller;
@@ -20,18 +22,30 @@ public class BizSailWorkbenchListController : ControllerBase
 {
     private readonly WorkflowQueryService _query;
     private readonly SailCopytoService _copyto;
+    private readonly SailCopytoReadService _copytoRead;
+    private readonly SailInstanceOpsAccess _instanceOps;
+    private readonly SailClient _sail;
 
-    public BizSailWorkbenchListController(WorkflowQueryService query, SailClient sail)
+    public BizSailWorkbenchListController(
+        WorkflowQueryService query,
+        SailClient sail,
+        SailCopytoReadService copytoRead,
+        SailInstanceOpsAccess instanceOps)
     {
         _query = query;
+        _sail = sail;
         _copyto = new SailCopytoService(sail);
+        _copytoRead = copytoRead;
+        _instanceOps = instanceOps;
     }
 
-    /// <summary>待办 Ready：mine=true 为我的待办；mine=false 为任务管理（全量）。</summary>
+    /// <summary>待办 Ready：mine=true 为我的待办；mine=false 为任务管理（全量，仅平台管理员）。</summary>
     [HttpPost("todo/qlist")]
     public IActionResult TodoQList([FromBody] SailWorkbenchQueryInput? input)
     {
         input ??= new SailWorkbenchQueryInput();
+        if (!input.Mine)
+            _instanceOps.RequireOpsList(User);
         var page = input.ResolvePage();
         var size = input.ResolvePageSize();
         var query = new TaskQuery
@@ -45,7 +59,8 @@ public class BizSailWorkbenchListController : ControllerBase
         SailAuthIdentity.BindTaskQueryMine(User, query);
 
         var (items, total) = _query.QueryReadyTasksPaged(query);
-        return Ok(PagedResult<TaskViewEntity>.Create(items.ToList(), page, size, total));
+        var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
+        return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
     }
 
     /// <summary>我的已办。</summary>
@@ -65,14 +80,17 @@ public class BizSailWorkbenchListController : ControllerBase
         SailAuthIdentity.BindTaskQueryMine(User, query);
 
         var (items, total) = _query.QueryCompletedTasksPaged(query);
-        return Ok(PagedResult<TaskViewEntity>.Create(items.ToList(), page, size, total));
+        var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
+        return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
     }
 
-    /// <summary>流程实例：mine=true 为我的流程；mine=false 为实例管理。</summary>
+    /// <summary>流程实例：mine=true 为我的流程；mine=false 为实例管理（仅平台管理员）。</summary>
     [HttpPost("process/qlist")]
     public IActionResult ProcessQList([FromBody] SailWorkbenchQueryInput? input)
     {
         input ??= new SailWorkbenchQueryInput();
+        if (!input.Mine)
+            _instanceOps.RequireOpsList(User);
         var page = input.ResolvePage();
         var size = input.ResolvePageSize();
         var query = new ProcessInstanceQuery
@@ -87,7 +105,8 @@ public class BizSailWorkbenchListController : ControllerBase
         SailAuthIdentity.BindProcessInstanceMine(User, query);
 
         var (items, total) = _query.QueryProcessInstancesPaged(query);
-        return Ok(PagedResult<ProcessInstanceEntity>.Create(items.ToList(), page, size, total));
+        var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
+        return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
     }
 
     /// <summary>抄送我的。</summary>
@@ -99,8 +118,27 @@ public class BizSailWorkbenchListController : ControllerBase
         var size = input.ResolvePageSize();
         var userId = SailAuthIdentity.RequireAccount(User);
         var (items, total) = _copyto.QueryMyPage(userId, page, size);
-        return Ok(PagedResult<SailProcessCopytoEntity>.Create(items.ToList(), page, size, total));
+        var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
+        var readMap = _copytoRead.MapReadTimes(items.Select(x => x.ProcessCopytoId), userId);
+        foreach (var row in rows)
+        {
+            var cid = DictStr(row, "ProcessCopytoId") ?? DictStr(row, "processCopytoId");
+            if (!string.IsNullOrWhiteSpace(cid) && readMap.TryGetValue(cid, out var rt))
+            {
+                row["ReadTime"] = rt;
+                row["IsRead"] = true;
+            }
+            else
+            {
+                row["ReadTime"] = null;
+                row["IsRead"] = false;
+            }
+        }
+        return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
     }
+
+    static string? DictStr(Dictionary<string, object?> row, string key) =>
+        row.TryGetValue(key, out var v) && v != null ? Convert.ToString(v) : null;
 }
 
 /// <summary>办理台列表查询（Biz 分页 + Sail 过滤）。不继承 sealed BizQueryInput。</summary>

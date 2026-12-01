@@ -1,6 +1,7 @@
 using mooSQL.data;
 using sailflow.hosting;
 using sailflow.hooks;
+using sailflow.service;
 using SleveenAdmin.Sailflow.Dto;
 using SleveenAdmin.Sailflow.Entity;
 using SleveenAdmin.Sailflow.Service;
@@ -22,21 +23,28 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
             return;
 
         var extra = LoadExtra(ctx.Kit, ctx.Process.ProcessId, ctx.Process.Version);
-        var formValues = ToBagMap(ctx.Runner?.Conditions);
+        var formValues = ToBagMap(ctx.Context?.Conditions);
+        var bag = SailProcessExtraTemplate.BuildBagBag(
+            ctx.Instance.ProcessName,
+            null,
+            ctx.Instance.CreatedUserName,
+            null,
+            ctx.Process.ProcessId,
+            ctx.Instance.BizCode,
+            null,
+            formValues);
 
-        // Title
-        if (extra.TitleSetting.Enable
-            && !string.IsNullOrWhiteSpace(extra.TitleSetting.Title))
+        // Title：优先 BPMN sf:titleRule（设计器齿轮），回落 extra_json.titleSetting
+        var xmlRule = SailTitleRuleCatalog.Parse(LoadProcessXml(ctx.Kit, ctx.Process.ProcessId, ctx.Process.Version));
+        if (xmlRule is { Enable: true } && !string.IsNullOrWhiteSpace(xmlRule.Template))
         {
-            var bag = SailProcessExtraTemplate.BuildBagBag(
-                ctx.Instance.ProcessName,
-                null,
-                ctx.Instance.CreatedUserName,
-                null,
-                ctx.Process.ProcessId,
-                ctx.Instance.BizCode,
-                null,
-                formValues);
+            var title = SailProcessExtraTemplate.Replace(xmlRule.Template, bag).Trim();
+            if (!string.IsNullOrWhiteSpace(title))
+                ctx.Instance.Title = title;
+        }
+        else if (extra.TitleSetting.Enable
+                 && !string.IsNullOrWhiteSpace(extra.TitleSetting.Title))
+        {
             var title = SailProcessExtraTemplate.Replace(extra.TitleSetting.Title, bag).Trim();
             if (!string.IsNullOrWhiteSpace(title))
                 ctx.Instance.Title = title;
@@ -45,13 +53,13 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
         if (string.IsNullOrWhiteSpace(ctx.Instance.Title))
             ctx.Instance.Title = ctx.Instance.ProcessName;
 
-        ctx.Runner ??= new sailflow.utils.FlowCommandContext();
-        ctx.Runner.Conditions ??= new Dictionary<string, string>();
+        ctx.Context ??= new sailflow.utils.FlowCommandContext();
+        ctx.Context.Conditions ??= new Dictionary<string, string>();
 
         // 摘要：写入 Conditions，由 Host PersistConditions 落库（此时尚无实例 Id）
         var summary = SailProcessExtraTemplate.BuildSummary(extra.SummarySetting, formValues);
         if (!string.IsNullOrWhiteSpace(summary))
-            ctx.Runner.Conditions[SailProcessExtraTemplate.SummaryVar] = summary;
+            ctx.Context.Conditions[SailProcessExtraTemplate.SummaryVar] = summary;
 
         // Process code
         if (!extra.ProcessIdRule.Enable)
@@ -62,7 +70,7 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
         if (string.IsNullOrWhiteSpace(processNo))
             return;
 
-        ctx.Runner.Conditions[SailProcessExtraTemplate.ProcessNoVar] = processNo;
+        ctx.Context.Conditions[SailProcessExtraTemplate.ProcessNoVar] = processNo;
 
         if (string.IsNullOrWhiteSpace(ctx.Instance.BizCode))
             ctx.Instance.BizCode = processNo;
@@ -91,6 +99,21 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
         {
             if (owned)
                 db.Dispose();
+        }
+    }
+
+    string? LoadProcessXml(SQLBuilder? kit, string? processId, string? version)
+    {
+        if (string.IsNullOrWhiteSpace(processId))
+            return null;
+        try
+        {
+            var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
+            return new WorkflowService(sail).GetProcessFile(processId.Trim(), ver)?.XmlContent;
+        }
+        catch
+        {
+            return null;
         }
     }
 

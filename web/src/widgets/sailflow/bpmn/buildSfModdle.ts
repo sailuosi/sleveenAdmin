@@ -23,6 +23,9 @@ import forms from './descriptors/forms.json';
 import notification from './descriptors/notification.json';
 import variable from './descriptors/variable.json';
 import subinfoes from './descriptors/subinfoes.json';
+import opinion from './descriptors/opinion.json';
+import titleRule from './descriptors/titleRule.json';
+import processAlert from './descriptors/processAlert.json';
 
 type ModdlePackage = {
   name: string;
@@ -58,6 +61,9 @@ export function buildSfModdle(): ModdlePackage {
   sf.types = sf.types.concat(notification.notifications);
   sf.types = sf.types.concat(variable.variables);
   sf.types = sf.types.concat(subinfoes.subinfoes);
+  sf.types = sf.types.concat(opinion.opinion);
+  sf.types = sf.types.concat(titleRule.titleRule);
+  sf.types = sf.types.concat(processAlert.processAlert);
 
   return sf;
 }
