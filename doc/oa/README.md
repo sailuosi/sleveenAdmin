@@ -1,32 +1,52 @@
-# OA 邮件域
+# OA 办公域
 
-sleveen-admin 企业邮箱模块（内部邮箱 + 部门邮箱 + 外部邮箱），对照 yimioa 复刻，**独立于** `SysNotice` 站内信。
+sleveen-admin OA 模块：企业邮箱 + 工作任务。**独立于** `SysNotice` 与 sailflow 流程待办。
 
 ## 目录
 
+### 邮件
+
 | 文档 | 说明 |
 |------|------|
-| [01-功能对照-yimioa邮件.md](./01-功能对照-yimioa邮件.md) | 功能 / API / 表对照 |
+| [01-功能对照-邮件.md](./01-功能对照-邮件.md) | 功能 / API / 表对照 |
 | [02-分期任务.md](./02-分期任务.md) | P0 骨架 → P1 内部 → P2 部门 → P3 外部 |
-| [03-数据模型.md](./03-数据模型.md) | 表字段、主键、注释约定 |
-| [产品/说明-内部邮箱.md](./产品/说明-内部邮箱.md) | 内部邮箱产品说明 |
+| [03-数据模型.md](./03-数据模型.md) | 邮件表字段、主键、注释约定 |
+| [产品/说明-内部邮箱.md](./产品/说明-内部邮箱.md) | 内部邮箱 |
 | [产品/说明-部门邮箱.md](./产品/说明-部门邮箱.md) | 部门邮箱与代理 |
 | [产品/说明-外部邮箱.md](./产品/说明-外部邮箱.md) | 外部 IMAP/SMTP |
+
+### 工作任务
+
+| 文档 | 说明 |
+|------|------|
+| [04-功能对照-任务.md](./04-功能对照-任务.md) | 功能 / API / 表对照 |
+| [05-分期任务-工作任务.md](./05-分期任务-工作任务.md) | P0 → P1 主任务 → P2 子任务/汇报 |
+| [06-数据模型-工作任务.md](./06-数据模型-工作任务.md) | `oa_task*` 表结构 |
+| [产品/说明-工作任务.md](./产品/说明-工作任务.md) | 产品说明 |
 
 ## 代码位置
 
 ```text
-backend/oa/                 # SleveenAdmin.Oa
-web/src/widgets/oa/         # 前端壳页与 API
+backend/oa/                 # SleveenAdmin.Oa（Mail / ExternalMail / Task）
+web/src/widgets/oa/         # 前端
 ```
 
 ## API 前缀
 
-- 内部 / 部门：`/api/OaMail/*`
-- 外部：`/api/OaExternalMail/*`
+- 内部 / 部门邮件：`/api/OaMail/*`
+- 外部邮件：`/api/OaExternalMail/*`
+- 工作任务：`/api/OaTask/*`
+
+## 易混淆
+
+| 本模块 | 不是 |
+|--------|------|
+| OA 工作任务（`oa_task`） | sailflow「任务管理 / 我的待办」引擎 Ready 任务 |
+| OA 内部邮件 | `SysNotice` 站内信 |
 
 ## 明确不做（首批）
 
 - APP / uni-app
-- 流程预警 SMTP 通道接到本模块
-- yimioa 历史 `oa_message` 数据自动迁移
+- 智能模块 / visual 通用引擎
+- Gantt；完整项目模块（仅预留 `project_id`）
+- 历史 `ft_my_task` 数据自动迁移

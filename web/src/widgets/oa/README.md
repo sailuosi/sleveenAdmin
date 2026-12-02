@@ -1,8 +1,17 @@
 # widgets/oa
 
-OA 企业邮箱前端：
+OA 办公前端：
 
-- `api/mail.ts` — 内部/部门 `/api/OaMail/*`
-- `api/externalMail.ts` — 外部 `/api/OaExternalMail/*`
-- `views/mail/OaInternalMailPage.vue` — 五 Tab（`?mode=dept` 部门身份）
-- `views/mail/OaExternalMailPage.vue` — 六 Tab（含邮箱设置）
+## 邮件
+
+- `api/mail.ts` — `/api/OaMail/*`
+- `api/externalMail.ts` — `/api/OaExternalMail/*`
+- `views/mail/OaInternalMailPage.vue` — 内部/部门
+- `views/mail/OaExternalMailPage.vue` — 外部
+
+## 工作任务
+
+- `api/task.ts` — `/api/OaTask/*`
+- `views/task/OaTaskHubPage.vue` — 我负责 / 我协作 / 我创建 / 全部
+
+注意：与 sailflow「任务管理 / 我的待办」无关。

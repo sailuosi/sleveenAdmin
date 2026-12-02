@@ -4,6 +4,7 @@ using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Oa.ExternalMail.DBLayer;
 using SleveenAdmin.Oa.Mail.DBLayer;
+using SleveenAdmin.Oa.TaskDomain.DBLayer;
 
 namespace SleveenAdmin.Oa.Hosting;
 
@@ -18,7 +19,12 @@ public sealed class OaDbInitializer
         typeof(OaExtAccountEntity),
         typeof(OaExtMailEntity),
         typeof(OaExtAttachEntity),
-        typeof(OaExtRecentEntity)
+        typeof(OaExtRecentEntity),
+        typeof(OaTaskEntity),
+        typeof(OaTaskAssigneeEntity),
+        typeof(OaTaskReportEntity),
+        typeof(OaTaskReplyEntity),
+        typeof(OaTaskAttachEntity)
     ];
 
     private readonly DBInsCash _cash;
