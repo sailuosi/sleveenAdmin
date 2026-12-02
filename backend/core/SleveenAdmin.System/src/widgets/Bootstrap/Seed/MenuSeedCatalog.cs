@@ -1879,6 +1879,33 @@ public static class MenuSeedCatalog
             },
             new SysMenu
             {
+                Id = Guid.Parse("00000000-0000-0000-0000-0000000000C6"),
+                Pid = Guid.Parse("00000000-0000-0000-0000-0000000000C0"),
+                Type = 2,
+                Name = "oa_meeting",
+                Title = "会议管理",
+                Path = "/oa/meeting",
+                Component = "widgets/oa/views/meeting/OaMeetingHubPage.vue",
+                Icon = "mdi:calendar-clock",
+                OrderNo = 4,
+                Permission = null,
+                IsHide = false,
+                CreateTime = now,
+                MenuCode = null,
+                MenuType = "1",
+                Redirect = null,
+                OutLink = null,
+                IsIframe = false,
+                IsKeepAlive = true,
+                IsAffix = false,
+                Status = 1,
+                Remark = "OA 会议室与会议预订（非流程待办）",
+                ExtPara = null,
+                MenuTheme = null,
+                IsApp = false
+            },
+            new SysMenu
+            {
                 Id = Guid.Parse("00000000-0000-0000-0000-0000000000C1"),
                 Pid = Guid.Parse("00000000-0000-0000-0000-0000000000C0"),
                 Type = 2,

@@ -1,6 +1,6 @@
 # OA 办公域
 
-sleveen-admin OA 模块：企业邮箱 + 工作任务。**独立于** `SysNotice` 与 sailflow 流程待办。
+sleveen-admin OA 模块：企业邮箱 + 工作任务 + 会议管理。**独立于** `SysNotice` 与 sailflow 流程待办。
 
 ## 目录
 
@@ -24,10 +24,19 @@ sleveen-admin OA 模块：企业邮箱 + 工作任务。**独立于** `SysNotice
 | [06-数据模型-工作任务.md](./06-数据模型-工作任务.md) | `oa_task*` 表结构 |
 | [产品/说明-工作任务.md](./产品/说明-工作任务.md) | 产品说明 |
 
+### 会议管理
+
+| 文档 | 说明 |
+|------|------|
+| [07-功能对照-会议.md](./07-功能对照-会议.md) | 功能 / API / 表对照 |
+| [08-分期任务-会议管理.md](./08-分期任务-会议管理.md) | P0 → P1 预订 → P2 回执/日程 |
+| [09-数据模型-会议管理.md](./09-数据模型-会议管理.md) | `oa_meeting*` 表结构 |
+| [产品/说明-会议管理.md](./产品/说明-会议管理.md) | 产品说明 |
+
 ## 代码位置
 
 ```text
-backend/oa/                 # SleveenAdmin.Oa（Mail / ExternalMail / Task）
+backend/oa/                 # SleveenAdmin.Oa（Mail / ExternalMail / Task / Meeting）
 web/src/widgets/oa/         # 前端
 ```
 
@@ -36,6 +45,7 @@ web/src/widgets/oa/         # 前端
 - 内部 / 部门邮件：`/api/OaMail/*`
 - 外部邮件：`/api/OaExternalMail/*`
 - 工作任务：`/api/OaTask/*`
+- 会议管理：`/api/OaMeeting/*`
 
 ## 易混淆
 
@@ -43,10 +53,11 @@ web/src/widgets/oa/         # 前端
 |--------|------|
 | OA 工作任务（`oa_task`） | sailflow「任务管理 / 我的待办」引擎 Ready 任务 |
 | OA 内部邮件 | `SysNotice` 站内信 |
+| OA 会议管理 | 公文会议纪要；流程待办 |
 
 ## 明确不做（首批）
 
 - APP / uni-app
 - 智能模块 / visual 通用引擎
-- Gantt；完整项目模块（仅预留 `project_id`）
-- 历史 `ft_my_task` 数据自动迁移
+- 会议挂流程审批、公文纪要
+- 历史 `ft_*` 会议数据自动迁移
