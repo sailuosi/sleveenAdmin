@@ -5,6 +5,7 @@ using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Oa.ExternalMail.DBLayer;
 using SleveenAdmin.Oa.Mail.DBLayer;
 using SleveenAdmin.Oa.Meeting.DBLayer;
+using SleveenAdmin.Oa.Plan.DBLayer;
 using SleveenAdmin.Oa.TaskDomain.DBLayer;
 
 namespace SleveenAdmin.Oa.Hosting;
@@ -31,7 +32,9 @@ public sealed class OaDbInitializer
         typeof(OaMeetingAttendeeEntity),
         typeof(OaMeetingReceiptEntity),
         typeof(OaMeetingAttendRecordEntity),
-        typeof(OaMeetingAttachEntity)
+        typeof(OaMeetingAttachEntity),
+        typeof(OaPlanEntity),
+        typeof(OaPlanAttachEntity)
     ];
 
     private readonly DBInsCash _cash;

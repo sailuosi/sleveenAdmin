@@ -1906,6 +1906,33 @@ public static class MenuSeedCatalog
             },
             new SysMenu
             {
+                Id = Guid.Parse("00000000-0000-0000-0000-0000000000C7"),
+                Pid = Guid.Parse("00000000-0000-0000-0000-0000000000C0"),
+                Type = 2,
+                Name = "oa_plan",
+                Title = "日程安排",
+                Path = "/oa/plan",
+                Component = "widgets/oa/views/plan/OaPlanHubPage.vue",
+                Icon = "mdi:calendar-month-outline",
+                OrderNo = 5,
+                Permission = null,
+                IsHide = false,
+                CreateTime = now,
+                MenuCode = null,
+                MenuType = "1",
+                Redirect = null,
+                OutLink = null,
+                IsIframe = false,
+                IsKeepAlive = true,
+                IsAffix = false,
+                Status = 1,
+                Remark = "OA 个人/共享日程（非会议占用、非门户待办）",
+                ExtPara = null,
+                MenuTheme = null,
+                IsApp = false
+            },
+            new SysMenu
+            {
                 Id = Guid.Parse("00000000-0000-0000-0000-0000000000C1"),
                 Pid = Guid.Parse("00000000-0000-0000-0000-0000000000C0"),
                 Type = 2,

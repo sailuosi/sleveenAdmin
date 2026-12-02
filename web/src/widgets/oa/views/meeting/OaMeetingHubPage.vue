@@ -21,7 +21,7 @@
       <el-tab-pane label="我参与的" name="attend" />
       <el-tab-pane label="全部" name="all" />
       <el-tab-pane label="会议室" name="rooms" />
-      <el-tab-pane label="日程" name="schedule" />
+      <el-tab-pane label="会议室占用" name="schedule" />
       <el-tab-pane label="我的回执" name="receipts" />
     </el-tabs>
 
@@ -53,7 +53,7 @@
       </el-table>
     </div>
 
-    <!-- 日程 -->
+    <!-- 会议室占用 -->
     <div v-else-if="activeTab === 'schedule'" class="oa-meet-body" v-loading="loading">
       <div class="oa-meet-toolbar" style="margin-bottom: 8px">
         <el-date-picker v-model="scheduleRange" type="daterange" value-format="YYYY-MM-DD" />
@@ -353,7 +353,7 @@ async function loadSchedule() {
     });
     scheduleItems.value = res?.data ?? res ?? [];
   } catch (e) {
-    ElMessage.error(e?.message || '加载日程失败');
+    ElMessage.error(e?.message || '加载会议室占用失败');
   } finally {
     loading.value = false;
   }
