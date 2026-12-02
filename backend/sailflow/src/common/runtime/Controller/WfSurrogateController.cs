@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using sailflow.data;
 using sailflow.utils;
 using SleveenAdmin.Sailflow.Entity;
 using SleveenAdmin.Sailflow.Service;
@@ -7,16 +8,20 @@ using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Controller;
 
-/// <summary>我的委托（委托代批配置 · sf_surrogate）。</summary>
+/// <summary>流程委托（委托代批配置 · sf_surrogate）。</summary>
 [Authorize]
 [Route("api/[controller]/[action]/{id?}")]
 [ApiController]
 public class WfSurrogateController : ControllerBase
 {
     readonly SailSurrogateService _svc;
+    readonly SailSurrogateResetService _reset;
 
-    public WfSurrogateController(SailSurrogateService svc) =>
+    public WfSurrogateController(SailSurrogateService svc, SailSurrogateResetService reset)
+    {
         _svc = svc ?? throw new ArgumentNullException(nameof(svc));
+        _reset = reset ?? throw new ArgumentNullException(nameof(reset));
+    }
 
     public class SurrogateQuery
     {
@@ -24,6 +29,12 @@ public class WfSurrogateController : ControllerBase
         public int PageSize { get; set; } = 20;
         public string? ProcessId { get; set; }
         public int? Enabled { get; set; }
+    }
+
+    public class SurrogateResetRequest
+    {
+        /// <summary>是否推送门户短消息给代理人/提醒人。</summary>
+        public bool Notify { get; set; } = true;
     }
 
     /// <summary>POST api/WfSurrogate/MyPage — 仅当前用户作为委托人的配置。</summary>
@@ -95,6 +106,64 @@ public class WfSurrogateController : ControllerBase
         catch (Exception ex)
         {
             return ResponseResult.Error(ex.Message);
+        }
+    }
+
+    /// <summary>POST api/WfSurrogate/Reset — 按现行规则同步本人根席打开待办的代理人。</summary>
+    [HttpPost]
+    public async Task<ResponseResult<SailSurrogateResetService.ResetResult>> Reset(
+        [FromBody] SurrogateResetRequest? body)
+    {
+        try
+        {
+            SailAuthIdentity.BindCreator(User, out var grantorId, out var grantorName);
+            var result = await _reset.ResetAsync(
+                grantorId, grantorName, body?.Notify ?? true, HttpContext.RequestAborted);
+            return ResponseResult<SailSurrogateResetService.ResetResult>.Success(result, "ok");
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult<SailSurrogateResetService.ResetResult>.Error(ex.Message);
+        }
+    }
+
+    /// <summary>POST api/WfSurrogate/AgentTodoPage — 我的代理（我作为代理人办理）。</summary>
+    [HttpPost]
+    public ResponseResult<List<TaskViewEntity>> AgentTodoPage([FromBody] SurrogateQuery? query)
+    {
+        try
+        {
+            query ??= new SurrogateQuery();
+            var me = SailAuthIdentity.RequireAccount(User);
+            var (items, total) = _svc.QueryAgentTodoPage(
+                me, query.PageIndex, query.PageSize, query.ProcessId);
+            var result = ResponseResult<List<TaskViewEntity>>.Success(items);
+            result.TotalRowsCount = total;
+            return result;
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult<List<TaskViewEntity>>.Error(ex.Message);
+        }
+    }
+
+    /// <summary>POST api/WfSurrogate/ProxiedTodoPage — 被代理的（他人代我办理）。</summary>
+    [HttpPost]
+    public ResponseResult<List<TaskViewEntity>> ProxiedTodoPage([FromBody] SurrogateQuery? query)
+    {
+        try
+        {
+            query ??= new SurrogateQuery();
+            var me = SailAuthIdentity.RequireAccount(User);
+            var (items, total) = _svc.QueryProxiedTodoPage(
+                me, query.PageIndex, query.PageSize, query.ProcessId);
+            var result = ResponseResult<List<TaskViewEntity>>.Success(items);
+            result.TotalRowsCount = total;
+            return result;
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult<List<TaskViewEntity>>.Error(ex.Message);
         }
     }
 }

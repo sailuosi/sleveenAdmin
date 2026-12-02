@@ -552,6 +552,43 @@ public static class HostOrgSql
         return LookupHrParent(kit, deptOid) ?? deptOid;
     }
 
+    /// <summary>
+    /// Account → 所属部门匹配键（O_OrgNo + HR_OrganizeOID），供委托部门型规则命中。
+    /// </summary>
+    public static IReadOnlyList<string> LookupUserDeptKeys(SQLBuilder kit, string account)
+    {
+        var keys = new List<string>();
+        var deptOid = LookupUserHrOrgId(kit, account);
+        if (deptOid is not { } oid || oid == Guid.Empty)
+            return keys;
+
+        keys.Add(oid.ToString());
+        try
+        {
+            var rows = kit.clear()
+                .setTable("HR_Organize")
+                .select("O_OrgNo, O_OrgCode")
+                .whereGuid("HR_OrganizeOID", oid)
+                .whereIsOrNull("SYS_Deleted", false)
+                .query();
+            if (rows.Rows.Count > 0)
+            {
+                var orgNo = Convert.ToString(rows.Rows[0]["O_OrgNo"])?.Trim();
+                if (!string.IsNullOrWhiteSpace(orgNo))
+                    keys.Add(orgNo);
+                var orgCode = Convert.ToString(rows.Rows[0]["O_OrgCode"])?.Trim();
+                if (!string.IsNullOrWhiteSpace(orgCode)
+                    && !keys.Contains(orgCode, StringComparer.OrdinalIgnoreCase))
+                    keys.Add(orgCode);
+            }
+        }
+        catch
+        {
+            /* 无组织表 */
+        }
+        return keys;
+    }
+
     public static string? LookupUserPostId(SQLBuilder kit, string account)
     {
         if (string.IsNullOrWhiteSpace(account)) return null;

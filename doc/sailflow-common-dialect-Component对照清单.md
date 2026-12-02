@@ -13,7 +13,7 @@
 | 发起流程 | `/sail/process-create` | `widgets/sailflow/views/process/SailProcessCreatePage.vue` | `widgets/sailflow/common/views/mine/process/SailProcessCreatePage.vue` |
 | 发起大厅 | `/sail/process-start` | `widgets/sailflow/views/process/SailProcessStartHubPage.vue` | `widgets/sailflow/common/views/mine/process/SailProcessStartHubPage.vue` |
 | 我的流程 | `/sail/process-my` | `widgets/sailflow/views/process/SailProcessMyPage.vue` | `widgets/sailflow/common/views/mine/process/SailProcessMyPage.vue` |
-| 我的委托 | `/sail/surrogate` | `widgets/sailflow/views/task/SailSurrogatePage.vue` | `widgets/sailflow/common/views/mine/task/SailSurrogatePage.vue` |
+| 流程委托 | `/sail/surrogate` | `widgets/sailflow/views/task/SailSurrogatePage.vue` | `widgets/sailflow/common/views/mine/task/SailSurrogatePage.vue` |
 | 我的常用语 | `/sail/approval-phrases` | `widgets/sailflow/views/task/SailApprovalPhrasePage.vue` | `widgets/sailflow/common/views/mine/task/SailApprovalPhrasePage.vue` |
 | 流程模板中心 | `/sail/templates` | `widgets/sailflow/views/SailTemplateGalleryPage.vue` | `widgets/sailflow/common/views/design/SailTemplateGalleryPage.vue` |
 | 单位流程配置 | `/sail/processes` | `widgets/sailflow/views/process/Page/Biz_Sail_ProcessList.vue` | `widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList.vue` |

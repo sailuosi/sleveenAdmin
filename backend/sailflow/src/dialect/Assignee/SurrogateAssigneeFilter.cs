@@ -1,15 +1,17 @@
-using mooSQL.data;
+﻿using mooSQL.data;
 using sailflow.assignee;
+using sailflow.data;
 using sailflow.hosting;
 using sailflow.utils;
 using sailflow.log;
 using SleveenAdmin.Sailflow.Entity;
+using SleveenAdmin.Sailflow.HostOrg;
 
 namespace SleveenAdmin.Sailflow.Assignee;
 
 /// <summary>
 /// 委托代批：对 Resolve 原始 Performer 查生效委托，Add 代理人并填 ProxySignId。
-/// 不接力；窗外/停用/自委托跳过；ProcessId 精确优先于全局空；同作用域取最新。
+/// 不接力；窗外/停用/自委托跳过；ProcessId 精确优先于全局空；部门型优先于默认。
 /// </summary>
 public sealed class SurrogateAssigneeFilter : IAssigneeResolveFilter
 {
@@ -50,32 +52,34 @@ public sealed class SurrogateAssigneeFilter : IAssigneeResolveFilter
             var kit = ctx.Request?.Kit?.useSQL() ?? _sail.UseRunSQL();
             try
             {
-            foreach (var root in roots)
-            {
-                var row = FindActiveSurrogate(kit, root.UserId.Trim(), processId, now);
-                if (row == null)
-                    continue;
-                if (string.IsNullOrWhiteSpace(row.AgentId))
-                    continue;
-                if (SurrogateMatchRules.IsSelfDelegate(root.UserId, row.AgentId))
-                    continue;
-                if (!existing.Add(row.AgentId.Trim()))
-                    continue;
+                var starterDeptKeys = ResolveStarterDeptKeys(kit, ctx.Request?.ProcessInstanceId);
 
-                var weight = row.Weight > 0 ? row.Weight : 1m;
-                ctx.Performers.Add(new Performer(row.AgentId.Trim(), row.AgentName ?? row.AgentId)
+                foreach (var root in roots)
                 {
-                    Weight = weight,
-                    ProxySignId = root.UserId.Trim(),
-                    GroupId = root.GroupId,
-                    GroupName = root.GroupName,
-                    GroupRole = root.GroupRole,
-                    UnitId = root.UnitId,
-                    UnitCode = root.UnitCode,
-                    UnitName = root.UnitName
-                });
-                added++;
-            }
+                    var row = FindActiveSurrogate(kit, root.UserId.Trim(), processId, now, starterDeptKeys);
+                    if (row == null)
+                        continue;
+                    if (string.IsNullOrWhiteSpace(row.AgentId))
+                        continue;
+                    if (SurrogateMatchRules.IsSelfDelegate(root.UserId, row.AgentId))
+                        continue;
+                    if (!existing.Add(row.AgentId.Trim()))
+                        continue;
+
+                    var weight = row.Weight > 0 ? row.Weight : 1m;
+                    ctx.Performers.Add(new Performer(row.AgentId.Trim(), row.AgentName ?? row.AgentId)
+                    {
+                        Weight = weight,
+                        ProxySignId = root.UserId.Trim(),
+                        GroupId = root.GroupId,
+                        GroupName = root.GroupName,
+                        GroupRole = root.GroupRole,
+                        UnitId = root.UnitId,
+                        UnitCode = root.UnitCode,
+                        UnitName = root.UnitName
+                    });
+                    added++;
+                }
             }
             finally
             {
@@ -103,16 +107,35 @@ public sealed class SurrogateAssigneeFilter : IAssigneeResolveFilter
         }
     }
 
+    static IReadOnlyList<string> ResolveStarterDeptKeys(SQLBuilder kit, string? processInstanceId)
+    {
+        if (string.IsNullOrWhiteSpace(processInstanceId))
+            return Array.Empty<string>();
+        try
+        {
+            var pi = kit.useRepo<ProcessInstanceEntity, string>().GetById(processInstanceId.Trim());
+            var starter = pi?.CreatedUserId?.Trim();
+            if (string.IsNullOrWhiteSpace(starter))
+                return Array.Empty<string>();
+            return HostOrgSql.LookupUserDeptKeys(kit, starter);
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
     static SailSurrogateEntity? FindActiveSurrogate(
         SQLBuilder kit,
         string grantorId,
         string processId,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        IReadOnlyCollection<string>? starterDeptKeys)
     {
         var clip = kit.useClip();
         clip.from<SailSurrogateEntity>(out var s)
             .where(() => s.GrantorId, grantorId);
         var list = (clip.select(s).queryList() ?? new List<SailSurrogateEntity>()).ToList();
-        return SurrogateMatchRules.PickActive(list, processId, nowUtc);
+        return SurrogateMatchRules.PickActive(list, processId, nowUtc, starterDeptKeys);
     }
 }

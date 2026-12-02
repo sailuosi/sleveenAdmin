@@ -450,7 +450,7 @@ public static class MenuSeedCatalog
                 Pid = Guid.Parse("01A1B18E-D449-750B-9536-46F87D35FBD4"),
                 Type = 2,
                 Name = "sail_surrogate",
-                Title = "我的委托",
+                Title = "流程委托",
                 Path = "/sail/surrogate",
                 Component = "widgets/sailflow/common/views/mine/task/SailSurrogatePage.vue",
                 Icon = "mdi:account-switch-outline",
