@@ -7,13 +7,13 @@
 | 目录 | 意图 |
 |------|------|
 | [common/](./common/) | 产品公用：页面、组件、api、bpmn…（`@sail` 指向此处） |
-| [dialect/](./dialect/) | 宿主方言：选人/当前用户 adapters（`@sail-dialect`） |
+| [dialect/](./dialect/) | 方言：选人/当前用户 adapters（`@sail-dialect`） |
 
 ## 约束
 
-- 菜单 Component 人工改挂；对照清单见 `doc/流程/菜单/common-dialect搬家-Component对照清单.md`。
+- 菜单 Component 人工改挂；对照清单见 [sailflow-common-dialect-Component对照清单.md](../../../../doc/sailflow-common-dialect-Component对照清单.md)。
 - 产品演进 diff 回灌 **common**，不要塞进 dialect。
 
 ## 依赖
 
-`views → components/{designer\|handle\|shared} → api`；宿主差异仅经 `@sail-dialect/adapters`。
+`views → components/{designer\|handle\|shared} → api`；admin 差异仅经 `@sail-dialect/adapters`。

@@ -4,7 +4,7 @@
 
 前端页面在 `web/src/widgets/sailflow/common`（方言 adapters 在 `dialect`），后端 API 在 `backend/sailflow/src/{common,dialect}`（`/api/sail/Probe`、`/api/Wf2Xml` 等）。
 
-**目录隔离后菜单 Component 请改挂到 `widgets/sailflow/common/views/...`**，对照表见 [sailflow-common-dialect-Component对照清单.md](./sailflow-common-dialect-Component对照清单.md)（人工改挂；过渡期有路径别名）。
+**目录隔离后菜单 Component 请改挂到 `widgets/sailflow/common/views/...`**，对照表见 [sailflow-common-dialect-Component对照清单.md](./sailflow-common-dialect-Component对照清单.md)（人工改挂；过渡期有路径别名）。结构规划见 [流程/宿主接入/规划-common与dialect目录隔离.md](./流程/宿主接入/规划-common与dialect目录隔离.md)。
 
 现行能力与接入说明见 [sailflow-features.md](./sailflow-features.md)；复刻范围与阶段勾选见 [sailflow-nflowable-feature-replication.md](./sailflow-nflowable-feature-replication.md)；**单位流程归属 / 发布即生效** 见 [sailflow-unit-workflow-configuration.md](./sailflow-unit-workflow-configuration.md)。
 

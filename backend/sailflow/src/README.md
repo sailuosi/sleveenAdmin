@@ -1,4 +1,4 @@
-# Sailflow 宿主接线层（`src/`）
+# Sailflow 接线层（`src/`）
 
 > 规划全文：[doc/流程/宿主接入/规划-common与dialect目录隔离.md](../../../doc/流程/宿主接入/规划-common与dialect目录隔离.md)
 
@@ -6,8 +6,8 @@
 
 | 目录 | 意图 |
 |------|------|
-| [common/](./common/) | 多宿主可同步的产品面（含主键规约、引擎与门面） |
-| [dialect/](./dialect/) | 关乎**业务设计**、换 admin **大概率不同** 的宿主接线 |
+| [common/](./common/) | 多 admin 可同步的产品面（含主键规约、引擎与门面） |
+| [dialect/](./dialect/) | 关乎**业务设计**、换 admin **大概率不同** 的接线 |
 
 ## 全局约束
 

@@ -2,7 +2,7 @@
 
 ## 意图
 
-多宿主可同步的工作台：views、components、api、bpmn/vue-bpmn、designer 引擎壳、install。
+多 admin 可同步的工作台：views、components、api、bpmn/vue-bpmn、designer 引擎壳、install。
 
 ## 二级（能力域）
 
