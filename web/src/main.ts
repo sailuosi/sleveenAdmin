@@ -51,7 +51,7 @@ async function setupApp() {
   });
 
   // Sailflow：form-create + FcDesigner（办理/表单设计）
-  const { installSailflow } = await import('@/widgets/sailflow/install');
+  const { installSailflow } = await import('@/widgets/sailflow/common/install');
   installSailflow(app);
 
   app.mount('#app');

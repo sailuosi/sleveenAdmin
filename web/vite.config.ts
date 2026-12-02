@@ -19,7 +19,7 @@ export default defineConfig(configEnv => {
           // token-simulation@0.36: import Ids from 'ids'；ids@3 无 default
           find: /^ids$/,
           replacement: fileURLToPath(
-            new URL('./src/widgets/sailflow/bpmn/shims/ids-default.js', import.meta.url)
+            new URL('./src/widgets/sailflow/common/bpmn/shims/ids-default.js', import.meta.url)
           )
         },
         { find: '~', replacement: fileURLToPath(new URL('./', import.meta.url)) },
@@ -35,18 +35,22 @@ export default defineConfig(configEnv => {
         },
         {
           find: '@sail',
-          replacement: fileURLToPath(new URL('./src/widgets/sailflow', import.meta.url))
+          replacement: fileURLToPath(new URL('./src/widgets/sailflow/common', import.meta.url))
+        },
+        {
+          find: '@sail-dialect',
+          replacement: fileURLToPath(new URL('./src/widgets/sailflow/dialect', import.meta.url))
         },
         {
           find: '@vue-bpmn/core',
           replacement: fileURLToPath(
-            new URL('./src/widgets/sailflow/vue-bpmn/core/index.ts', import.meta.url)
+            new URL('./src/widgets/sailflow/common/vue-bpmn/core/index.ts', import.meta.url)
           )
         },
         {
           find: '@vue-bpmn/vue',
           replacement: fileURLToPath(
-            new URL('./src/widgets/sailflow/vue-bpmn/vue/index.ts', import.meta.url)
+            new URL('./src/widgets/sailflow/common/vue-bpmn/vue/index.ts', import.meta.url)
           )
         },
         {

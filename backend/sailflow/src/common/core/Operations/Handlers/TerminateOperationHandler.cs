@@ -1,0 +1,12 @@
+using sailflow.result;
+using sailflow.service;
+
+namespace SleveenAdmin.Sailflow.Operations.Handlers;
+
+public sealed class TerminateOperationHandler(IWorkflowService wf) : ISailOperationHandler
+{
+    public IReadOnlyList<string> SupportedButtonIds { get; } = ["Terminate"];
+
+    public Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default) =>
+        Task.FromResult(wf.TerminateProcess(ctx.Context));
+}

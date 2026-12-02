@@ -167,7 +167,7 @@ const builtinRoutes: CustomRoute[] = [
     '/sail/process-detail',
     'SailProcessInstanceDetail',
     '流程详情',
-    () => import('@sail/views/process/SailProcessDetailPage.vue')
+    () => import('@sail/views/mine/process/SailProcessDetailPage.vue')
   ),
   /** 门户深链：业务 id 放 path */
   sailJumpLayout(
@@ -175,35 +175,35 @@ const builtinRoutes: CustomRoute[] = [
     '/sail/task/:processInstanceId/:taskId',
     'SailTaskDeepLink',
     '流程办理',
-    () => import('@sail/views/process/SailProcessDetailPage.vue')
+    () => import('@sail/views/mine/process/SailProcessDetailPage.vue')
   ),
   sailJumpLayout(
     'sail-leave-detail-layout',
     '/sail/leave/detail',
     'SailLeaveDetail',
     '请假详情',
-    () => import('@sail/views/demo/SailLeaveDetailPage.vue')
+    () => import('@sail/views/mine/demo/SailLeaveDetailPage.vue')
   ),
   sailJumpLayout(
     'sail-process-edit-layout',
     '/sail/process-edit',
     'sail_process_edit',
     '流程编辑',
-    () => import('@sail/views/model/form/SailProcessEditPage.vue')
+    () => import('@sail/views/design/model/form/SailProcessEditPage.vue')
   ),
   sailJumpLayout(
     'sail-designer-layout',
     '/sail/designer',
     'sail_designer',
     '流程设计器',
-    () => import('@sail/views/SailDesignerPage.vue')
+    () => import('@sail/views/design/SailDesignerPage.vue')
   ),
   sailJumpLayout(
     'sail-form-editor-layout',
     '/sail/form-editor',
     'sail_form_editor',
     '表单设计器',
-    () => import('@sail/views/form/SailFormEditorPage.vue')
+    () => import('@sail/views/design/form/SailFormEditorPage.vue')
   )
   // 原 ...ccflowRoute / ...nflowRoute 已移除：widgets/ccflow、nflow 未入仓，属死引用（任务3 R5）
 ];

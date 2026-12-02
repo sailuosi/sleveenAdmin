@@ -214,180 +214,251 @@ export const routes: AutoRouterRoute[
       component: '_widgets_portaldesign_views_designPage',
     },
     {
-      name: '_widgets_sailflow_views_demo_SailLeaveDetailPage',
-      path: '/widgets/sailflow/views/demo/SailLeaveDetailPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_demo_SailLeaveDetailPage',
-    },
     {
-      name: '_widgets_sailflow_views_demo_SailLeavePage',
-      path: '/widgets/sailflow/views/demo/SailLeavePage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_demo_SailLeavePage',
-    },
     {
-      name: '_widgets_sailflow_views_form_Page_Biz_Sail_FormList',
-      path: '/widgets/sailflow/views/form/Page/Biz_Sail_FormList',
-      layout: 'base',
-      component: '_widgets_sailflow_views_form_Page_Biz_Sail_FormList',
-    },
     {
-      name: '_widgets_sailflow_views_form_SailFormEditorPage',
-      path: '/widgets/sailflow/views/form/SailFormEditorPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_form_SailFormEditorPage',
-    },
     {
-      name: '_widgets_sailflow_views_form_SailFormListPage',
-      path: '/widgets/sailflow/views/form/SailFormListPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_form_SailFormListPage',
-    },
     {
-      name: '_widgets_sailflow_views_model_form_SailProcessEditPage',
-      path: '/widgets/sailflow/views/model/form/SailProcessEditPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_model_form_SailProcessEditPage',
-    },
     {
-      name: '_widgets_sailflow_views_ops_SailCategoryPage',
-      path: '/widgets/sailflow/views/ops/SailCategoryPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_ops_SailCategoryPage',
-    },
     {
-      name: '_widgets_sailflow_views_ops_SailOutboxPage',
-      path: '/widgets/sailflow/views/ops/SailOutboxPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_ops_SailOutboxPage',
-    },
     {
-      name: '_widgets_sailflow_views_ops_SailPortalPushLogPage',
-      path: '/widgets/sailflow/views/ops/SailPortalPushLogPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_ops_SailPortalPushLogPage',
-    },
     {
-      name: '_widgets_sailflow_views_ops_SailReportPage',
-      path: '/widgets/sailflow/views/ops/SailReportPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_ops_SailReportPage',
-    },
     {
-      name: '_widgets_sailflow_views_process_Page_Biz_Sail_ProcessList',
-      path: '/widgets/sailflow/views/process/Page/Biz_Sail_ProcessList',
-      layout: 'base',
-      component: '_widgets_sailflow_views_process_Page_Biz_Sail_ProcessList',
-    },
     {
-      name: '_widgets_sailflow_views_process_SailProcessCreatePage',
-      path: '/widgets/sailflow/views/process/SailProcessCreatePage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_process_SailProcessCreatePage',
-    },
     {
-      name: '_widgets_sailflow_views_process_SailProcessDetailPage',
-      path: '/widgets/sailflow/views/process/SailProcessDetailPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_process_SailProcessDetailPage',
-    },
     {
-      name: '_widgets_sailflow_views_process_SailProcessListPage',
-      path: '/widgets/sailflow/views/process/SailProcessListPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_process_SailProcessListPage',
-    },
     {
-      name: '_widgets_sailflow_views_process_SailProcessManagerPage',
-      path: '/widgets/sailflow/views/process/SailProcessManagerPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_process_SailProcessManagerPage',
-    },
     {
-      name: '_widgets_sailflow_views_process_SailProcessMyPage',
-      path: '/widgets/sailflow/views/process/SailProcessMyPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_process_SailProcessMyPage',
-    },
     {
-      name: '_widgets_sailflow_views_process_SailProcessStartHubPage',
-      path: '/widgets/sailflow/views/process/SailProcessStartHubPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_process_SailProcessStartHubPage',
-    },
     {
-      name: '_widgets_sailflow_views_SailAiModelPage',
-      path: '/widgets/sailflow/views/SailAiModelPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_SailAiModelPage',
-    },
     {
-      name: '_widgets_sailflow_views_SailDesignerPage',
-      path: '/widgets/sailflow/views/SailDesignerPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_SailDesignerPage',
-    },
     {
-      name: '_widgets_sailflow_views_SailDesignerVuePage',
-      path: '/widgets/sailflow/views/SailDesignerVuePage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_SailDesignerVuePage',
-    },
     {
-      name: '_widgets_sailflow_views_SailKnowledgeBasePage',
-      path: '/widgets/sailflow/views/SailKnowledgeBasePage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_SailKnowledgeBasePage',
-    },
     {
-      name: '_widgets_sailflow_views_SailRuleSetPage',
-      path: '/widgets/sailflow/views/SailRuleSetPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_SailRuleSetPage',
-    },
     {
-      name: '_widgets_sailflow_views_SailTemplateGalleryPage',
-      path: '/widgets/sailflow/views/SailTemplateGalleryPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_SailTemplateGalleryPage',
-    },
     {
-      name: '_widgets_sailflow_views_task_SailApprovalPhrasePage',
-      path: '/widgets/sailflow/views/task/SailApprovalPhrasePage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_task_SailApprovalPhrasePage',
-    },
     {
-      name: '_widgets_sailflow_views_task_SailSurrogatePage',
-      path: '/widgets/sailflow/views/task/SailSurrogatePage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_task_SailSurrogatePage',
-    },
     {
-      name: '_widgets_sailflow_views_task_SailTaskCopytoPage',
-      path: '/widgets/sailflow/views/task/SailTaskCopytoPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_task_SailTaskCopytoPage',
-    },
     {
-      name: '_widgets_sailflow_views_task_SailTaskDonePage',
-      path: '/widgets/sailflow/views/task/SailTaskDonePage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_task_SailTaskDonePage',
-    },
     {
-      name: '_widgets_sailflow_views_task_SailTaskManagerPage',
-      path: '/widgets/sailflow/views/task/SailTaskManagerPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_task_SailTaskManagerPage',
-    },
     {
-      name: '_widgets_sailflow_views_task_SailTaskTodoPage',
-      path: '/widgets/sailflow/views/task/SailTaskTodoPage',
-      layout: 'base',
-      component: '_widgets_sailflow_views_task_SailTaskTodoPage',
-    },
     {
+  {
+      name: '_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList',
+      path: '/widgets/sailflow/common/views/design/form/Page/Biz_Sail_FormList',
+      component: '_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList',
+      meta: { title: '_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_form_SailFormEditorPage',
+      path: '/widgets/sailflow/common/views/design/form/SailFormEditorPage',
+      component: '_widgets_sailflow_common_views_design_form_SailFormEditorPage',
+      meta: { title: '_widgets_sailflow_common_views_design_form_SailFormEditorPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_form_SailFormListPage',
+      path: '/widgets/sailflow/common/views/design/form/SailFormListPage',
+      component: '_widgets_sailflow_common_views_design_form_SailFormListPage',
+      meta: { title: '_widgets_sailflow_common_views_design_form_SailFormListPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_form_VC_ListVC_VC_Sail_FormList',
+      path: '/widgets/sailflow/common/views/design/form/VC/ListVC/VC_Sail_FormList',
+      component: '_widgets_sailflow_common_views_design_form_VC_ListVC_VC_Sail_FormList',
+      meta: { title: '_widgets_sailflow_common_views_design_form_VC_ListVC_VC_Sail_FormList' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_model_form_BasicInfo',
+      path: '/widgets/sailflow/common/views/design/model/form/BasicInfo',
+      component: '_widgets_sailflow_common_views_design_model_form_BasicInfo',
+      meta: { title: '_widgets_sailflow_common_views_design_model_form_BasicInfo' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_model_form_ExtraSettings',
+      path: '/widgets/sailflow/common/views/design/model/form/ExtraSettings',
+      component: '_widgets_sailflow_common_views_design_model_form_ExtraSettings',
+      meta: { title: '_widgets_sailflow_common_views_design_model_form_ExtraSettings' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_model_form_FormDesign',
+      path: '/widgets/sailflow/common/views/design/model/form/FormDesign',
+      component: '_widgets_sailflow_common_views_design_model_form_FormDesign',
+      meta: { title: '_widgets_sailflow_common_views_design_model_form_FormDesign' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_model_form_ProcessDesign',
+      path: '/widgets/sailflow/common/views/design/model/form/ProcessDesign',
+      component: '_widgets_sailflow_common_views_design_model_form_ProcessDesign',
+      meta: { title: '_widgets_sailflow_common_views_design_model_form_ProcessDesign' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_model_form_SailProcessEditPage',
+      path: '/widgets/sailflow/common/views/design/model/form/SailProcessEditPage',
+      component: '_widgets_sailflow_common_views_design_model_form_SailProcessEditPage',
+      meta: { title: '_widgets_sailflow_common_views_design_model_form_SailProcessEditPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_SailAiModelPage',
+      path: '/widgets/sailflow/common/views/design/SailAiModelPage',
+      component: '_widgets_sailflow_common_views_design_SailAiModelPage',
+      meta: { title: '_widgets_sailflow_common_views_design_SailAiModelPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_SailDesignerPage',
+      path: '/widgets/sailflow/common/views/design/SailDesignerPage',
+      component: '_widgets_sailflow_common_views_design_SailDesignerPage',
+      meta: { title: '_widgets_sailflow_common_views_design_SailDesignerPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_SailDesignerVuePage',
+      path: '/widgets/sailflow/common/views/design/SailDesignerVuePage',
+      component: '_widgets_sailflow_common_views_design_SailDesignerVuePage',
+      meta: { title: '_widgets_sailflow_common_views_design_SailDesignerVuePage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_SailKnowledgeBasePage',
+      path: '/widgets/sailflow/common/views/design/SailKnowledgeBasePage',
+      component: '_widgets_sailflow_common_views_design_SailKnowledgeBasePage',
+      meta: { title: '_widgets_sailflow_common_views_design_SailKnowledgeBasePage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_SailRuleSetPage',
+      path: '/widgets/sailflow/common/views/design/SailRuleSetPage',
+      component: '_widgets_sailflow_common_views_design_SailRuleSetPage',
+      meta: { title: '_widgets_sailflow_common_views_design_SailRuleSetPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_design_SailTemplateGalleryPage',
+      path: '/widgets/sailflow/common/views/design/SailTemplateGalleryPage',
+      component: '_widgets_sailflow_common_views_design_SailTemplateGalleryPage',
+      meta: { title: '_widgets_sailflow_common_views_design_SailTemplateGalleryPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage',
+      path: '/widgets/sailflow/common/views/manager/debug/SailFlowDebugHubPage',
+      component: '_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage',
+      meta: { title: '_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_ops_SailCategoryPage',
+      path: '/widgets/sailflow/common/views/manager/ops/SailCategoryPage',
+      component: '_widgets_sailflow_common_views_manager_ops_SailCategoryPage',
+      meta: { title: '_widgets_sailflow_common_views_manager_ops_SailCategoryPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_ops_SailOutboxPage',
+      path: '/widgets/sailflow/common/views/manager/ops/SailOutboxPage',
+      component: '_widgets_sailflow_common_views_manager_ops_SailOutboxPage',
+      meta: { title: '_widgets_sailflow_common_views_manager_ops_SailOutboxPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage',
+      path: '/widgets/sailflow/common/views/manager/ops/SailPortalPushLogPage',
+      component: '_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage',
+      meta: { title: '_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_ops_SailReportPage',
+      path: '/widgets/sailflow/common/views/manager/ops/SailReportPage',
+      component: '_widgets_sailflow_common_views_manager_ops_SailReportPage',
+      meta: { title: '_widgets_sailflow_common_views_manager_ops_SailReportPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList',
+      path: '/widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList',
+      component: '_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList',
+      meta: { title: '_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_process_SailProcessListPage',
+      path: '/widgets/sailflow/common/views/manager/process/SailProcessListPage',
+      component: '_widgets_sailflow_common_views_manager_process_SailProcessListPage',
+      meta: { title: '_widgets_sailflow_common_views_manager_process_SailProcessListPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_process_SailProcessManagerPage',
+      path: '/widgets/sailflow/common/views/manager/process/SailProcessManagerPage',
+      component: '_widgets_sailflow_common_views_manager_process_SailProcessManagerPage',
+      meta: { title: '_widgets_sailflow_common_views_manager_process_SailProcessManagerPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_process_VC_ListVC_VC_Sail_ProcessList',
+      path: '/widgets/sailflow/common/views/manager/process/VC/ListVC/VC_Sail_ProcessList',
+      component: '_widgets_sailflow_common_views_manager_process_VC_ListVC_VC_Sail_ProcessList',
+      meta: { title: '_widgets_sailflow_common_views_manager_process_VC_ListVC_VC_Sail_ProcessList' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_manager_task_SailTaskManagerPage',
+      path: '/widgets/sailflow/common/views/manager/task/SailTaskManagerPage',
+      component: '_widgets_sailflow_common_views_manager_task_SailTaskManagerPage',
+      meta: { title: '_widgets_sailflow_common_views_manager_task_SailTaskManagerPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage',
+      path: '/widgets/sailflow/common/views/mine/demo/SailLeaveDetailPage',
+      component: '_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage',
+      meta: { title: '_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_demo_SailLeavePage',
+      path: '/widgets/sailflow/common/views/mine/demo/SailLeavePage',
+      component: '_widgets_sailflow_common_views_mine_demo_SailLeavePage',
+      meta: { title: '_widgets_sailflow_common_views_mine_demo_SailLeavePage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_process_SailProcessCreatePage',
+      path: '/widgets/sailflow/common/views/mine/process/SailProcessCreatePage',
+      component: '_widgets_sailflow_common_views_mine_process_SailProcessCreatePage',
+      meta: { title: '_widgets_sailflow_common_views_mine_process_SailProcessCreatePage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_process_SailProcessDetailPage',
+      path: '/widgets/sailflow/common/views/mine/process/SailProcessDetailPage',
+      component: '_widgets_sailflow_common_views_mine_process_SailProcessDetailPage',
+      meta: { title: '_widgets_sailflow_common_views_mine_process_SailProcessDetailPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_process_SailProcessMyPage',
+      path: '/widgets/sailflow/common/views/mine/process/SailProcessMyPage',
+      component: '_widgets_sailflow_common_views_mine_process_SailProcessMyPage',
+      meta: { title: '_widgets_sailflow_common_views_mine_process_SailProcessMyPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage',
+      path: '/widgets/sailflow/common/views/mine/process/SailProcessStartHubPage',
+      component: '_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage',
+      meta: { title: '_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage',
+      path: '/widgets/sailflow/common/views/mine/task/SailApprovalPhrasePage',
+      component: '_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage',
+      meta: { title: '_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_task_SailSurrogatePage',
+      path: '/widgets/sailflow/common/views/mine/task/SailSurrogatePage',
+      component: '_widgets_sailflow_common_views_mine_task_SailSurrogatePage',
+      meta: { title: '_widgets_sailflow_common_views_mine_task_SailSurrogatePage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage',
+      path: '/widgets/sailflow/common/views/mine/task/SailTaskCopytoPage',
+      component: '_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage',
+      meta: { title: '_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_task_SailTaskDonePage',
+      path: '/widgets/sailflow/common/views/mine/task/SailTaskDonePage',
+      component: '_widgets_sailflow_common_views_mine_task_SailTaskDonePage',
+      meta: { title: '_widgets_sailflow_common_views_mine_task_SailTaskDonePage' }
+  },
+  {
+      name: '_widgets_sailflow_common_views_mine_task_SailTaskTodoPage',
+      path: '/widgets/sailflow/common/views/mine/task/SailTaskTodoPage',
+      component: '_widgets_sailflow_common_views_mine_task_SailTaskTodoPage',
+      meta: { title: '_widgets_sailflow_common_views_mine_task_SailTaskTodoPage' }
+  },
       name: '_widgets_sysext_views_AuthBag_pages_authitemlistPage',
       path: '/widgets/sysext/views/AuthBag/pages/authitemlistPage',
       layout: 'base',
@@ -688,3 +759,4 @@ export const routes: AutoRouterRoute[
       component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_UserList',
     }
   ];
+

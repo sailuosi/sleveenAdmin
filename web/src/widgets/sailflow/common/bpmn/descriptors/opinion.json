@@ -1,0 +1,51 @@
+{
+  "opinion": [
+    {
+      "name": "OpinionWall",
+      "superClass": ["Element"],
+      "properties": [
+        { "name": "enable", "isAttr": true, "type": "String" },
+        { "name": "sortMode", "isAttr": true, "type": "String" },
+        { "name": "groups", "isMany": true, "type": "OpinionGroup" }
+      ]
+    },
+    {
+      "name": "OpinionGroup",
+      "properties": [
+        { "name": "key", "isAttr": true, "type": "String" },
+        { "name": "title", "isAttr": true, "type": "String" },
+        { "name": "sort", "isAttr": true, "type": "String" },
+        { "name": "height", "isAttr": true, "type": "String" }
+      ]
+    },
+    {
+      "name": "OpinionPolicy",
+      "superClass": ["Element"],
+      "properties": [
+        { "name": "groupKey", "isAttr": true, "type": "String" },
+        { "name": "showAttitude", "isAttr": true, "type": "String" },
+        { "name": "sameUserMode", "isAttr": true, "type": "String" },
+        { "name": "sortMode", "isAttr": true, "type": "String" },
+        { "name": "defaultComment", "isAttr": true, "type": "String" },
+        { "name": "signFields", "isAttr": true, "type": "String" },
+        { "name": "allowReply", "isAttr": true, "type": "String" },
+        { "name": "allowAttachment", "isAttr": true, "type": "String" },
+        { "name": "requireAuth", "isAttr": true, "type": "String" },
+        { "name": "wallVerbs", "isAttr": true, "type": "String" },
+        { "name": "attitudeModel", "isAttr": true, "type": "String" },
+        { "name": "attitudes", "isMany": true, "type": "Attitude" }
+      ]
+    },
+    {
+      "name": "Attitude",
+      "properties": [
+        { "name": "code", "isAttr": true, "type": "String" },
+        { "name": "label", "isAttr": true, "type": "String" },
+        { "name": "bindVerb", "isAttr": true, "type": "String" },
+        { "name": "varKey", "isAttr": true, "type": "String" },
+        { "name": "defaultComment", "isAttr": true, "type": "String" },
+        { "name": "seatEffect", "isAttr": true, "type": "String" }
+      ]
+    }
+  ]
+}

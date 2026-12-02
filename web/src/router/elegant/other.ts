@@ -21,14 +21,70 @@ const MOO_VIEW_ALIAS: Record<string, string> = {
   'view.ai_assistant': '_views_ai_assistant'
 };
 
-/** 旧菜单 Component 路径 → 现文件（去掉 builtin 后动态注册依赖此兼容） */
+/** 旧菜单 Component 路径 → common/views 新路径（D11：人工改挂前兼容） */
 const SAIL_COMPONENT_PATH_ALIAS: Record<string, string> = {
   'widgets/sailflow/views/SailProcessListPage.vue':
-    'widgets/sailflow/views/process/Page/Biz_Sail_ProcessList.vue',
+    'widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList.vue',
   'widgets/sailflow/views/form/SailFormListPage.vue':
-    'widgets/sailflow/views/form/Page/Biz_Sail_FormList.vue',
+    'widgets/sailflow/common/views/design/form/Page/Biz_Sail_FormList.vue',
+  'widgets/sailflow/views/form/Page/Biz_Sail_FormList.vue':
+    'widgets/sailflow/common/views/design/form/Page/Biz_Sail_FormList.vue',
   'widgets/sailflow/views/task/SailTaskCopyPage.vue':
-    'widgets/sailflow/views/task/SailTaskCopytoPage.vue'
+    'widgets/sailflow/common/views/mine/task/SailTaskCopytoPage.vue',
+  'widgets/sailflow/views/task/SailTaskTodoPage.vue':
+    'widgets/sailflow/common/views/mine/task/SailTaskTodoPage.vue',
+  'widgets/sailflow/views/task/SailTaskDonePage.vue':
+    'widgets/sailflow/common/views/mine/task/SailTaskDonePage.vue',
+  'widgets/sailflow/views/task/SailTaskCopytoPage.vue':
+    'widgets/sailflow/common/views/mine/task/SailTaskCopytoPage.vue',
+  'widgets/sailflow/views/task/SailSurrogatePage.vue':
+    'widgets/sailflow/common/views/mine/task/SailSurrogatePage.vue',
+  'widgets/sailflow/views/task/SailApprovalPhrasePage.vue':
+    'widgets/sailflow/common/views/mine/task/SailApprovalPhrasePage.vue',
+  'widgets/sailflow/views/task/SailTaskManagerPage.vue':
+    'widgets/sailflow/common/views/manager/task/SailTaskManagerPage.vue',
+  'widgets/sailflow/views/process/SailProcessCreatePage.vue':
+    'widgets/sailflow/common/views/mine/process/SailProcessCreatePage.vue',
+  'widgets/sailflow/views/process/SailProcessStartHubPage.vue':
+    'widgets/sailflow/common/views/mine/process/SailProcessStartHubPage.vue',
+  'widgets/sailflow/views/process/SailProcessMyPage.vue':
+    'widgets/sailflow/common/views/mine/process/SailProcessMyPage.vue',
+  'widgets/sailflow/views/process/SailProcessDetailPage.vue':
+    'widgets/sailflow/common/views/mine/process/SailProcessDetailPage.vue',
+  'widgets/sailflow/views/process/SailProcessListPage.vue':
+    'widgets/sailflow/common/views/manager/process/SailProcessListPage.vue',
+  'widgets/sailflow/views/process/SailProcessManagerPage.vue':
+    'widgets/sailflow/common/views/manager/process/SailProcessManagerPage.vue',
+  'widgets/sailflow/views/process/Page/Biz_Sail_ProcessList.vue':
+    'widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList.vue',
+  'widgets/sailflow/views/SailTemplateGalleryPage.vue':
+    'widgets/sailflow/common/views/design/SailTemplateGalleryPage.vue',
+  'widgets/sailflow/views/form/SailFormEditorPage.vue':
+    'widgets/sailflow/common/views/design/form/SailFormEditorPage.vue',
+  'widgets/sailflow/views/ops/SailCategoryPage.vue':
+    'widgets/sailflow/common/views/manager/ops/SailCategoryPage.vue',
+  'widgets/sailflow/views/ops/SailReportPage.vue':
+    'widgets/sailflow/common/views/manager/ops/SailReportPage.vue',
+  'widgets/sailflow/views/ops/SailOutboxPage.vue':
+    'widgets/sailflow/common/views/manager/ops/SailOutboxPage.vue',
+  'widgets/sailflow/views/ops/SailPortalPushLogPage.vue':
+    'widgets/sailflow/common/views/manager/ops/SailPortalPushLogPage.vue',
+  'widgets/sailflow/views/SailRuleSetPage.vue':
+    'widgets/sailflow/common/views/design/SailRuleSetPage.vue',
+  'widgets/sailflow/views/SailAiModelPage.vue':
+    'widgets/sailflow/common/views/design/SailAiModelPage.vue',
+  'widgets/sailflow/views/SailKnowledgeBasePage.vue':
+    'widgets/sailflow/common/views/design/SailKnowledgeBasePage.vue',
+  'widgets/sailflow/views/demo/SailLeavePage.vue':
+    'widgets/sailflow/common/views/mine/demo/SailLeavePage.vue',
+  'widgets/sailflow/views/demo/SailLeaveDetailPage.vue':
+    'widgets/sailflow/common/views/mine/demo/SailLeaveDetailPage.vue',
+  'widgets/sailflow/views/SailDesignerPage.vue':
+    'widgets/sailflow/common/views/design/SailDesignerPage.vue',
+  'widgets/sailflow/views/SailDesignerVuePage.vue':
+    'widgets/sailflow/common/views/design/SailDesignerVuePage.vue',
+  'widgets/sailflow/views/model/form/SailProcessEditPage.vue':
+    'widgets/sailflow/common/views/design/model/form/SailProcessEditPage.vue'
 };
 
 /**

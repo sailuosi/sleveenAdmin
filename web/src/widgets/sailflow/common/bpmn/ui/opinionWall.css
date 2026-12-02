@@ -1,0 +1,115 @@
+.sf-opinion-groups-pane,
+.sf-opinion-attitudes-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.sf-opinion-groups-desc {
+  font-weight: 600;
+  color: var(--color-text, #303133);
+  margin-bottom: 4px;
+}
+
+.sf-opinion-groups-title,
+.sf-opinion-groups-item,
+.sf-opinion-attitude-row {
+  display: grid;
+  gap: 4px;
+  align-items: center;
+}
+
+.sf-opinion-groups-title,
+.sf-opinion-groups-item {
+  grid-template-columns: 1fr 1.1fr 44px 64px 28px;
+}
+
+.sf-opinion-attitude-row {
+  grid-template-columns: 0.7fr 0.7fr 0.7fr 1.4fr 28px;
+}
+
+.sf-opinion-groups-title {
+  font-weight: 600;
+  color: var(--color-text-secondary, #606266);
+  padding: 2px 0;
+}
+
+.sf-opinion-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid rgba(31, 56, 88, 0.18);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.sf-opinion-input-sort {
+  text-align: center;
+}
+
+.sf-opinion-input-height {
+  text-align: center;
+  font-size: 11px;
+}
+
+.sf-opinion-remove {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #909399;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.sf-opinion-remove:hover {
+  background: rgba(245, 108, 108, 0.12);
+  color: #f56c6c;
+}
+
+.sf-opinion-add {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border, #dcdfe6);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--color-primary, #409eff);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.sf-opinion-add:hover {
+  border-color: var(--color-primary, #409eff);
+}
+
+.sf-opinion-attitude-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sf-opinion-policy-hint {
+  padding: 0 8px 8px;
+}
+
+.sf-button-require-cell {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+  color: #606266;
+}
+
+.sf-button-require-cell label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}

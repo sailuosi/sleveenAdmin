@@ -1,0 +1,57 @@
+{
+  "assignee": [
+    {
+      "name": "AssigneeResolve",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "selectModel",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "LeaveJudge",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "CandidateSelector",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    }
+  ]
+}

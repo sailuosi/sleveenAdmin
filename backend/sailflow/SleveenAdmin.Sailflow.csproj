@@ -40,4 +40,10 @@
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.14" />
   </ItemGroup>
 
+
+  <ItemGroup>
+    <Compile Remove="_flat_backup_src/**" />
+    <None Remove="_flat_backup_src/**" />
+    <Content Remove="_flat_backup_src/**" />
+  </ItemGroup>
 </Project>

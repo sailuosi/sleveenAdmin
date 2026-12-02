@@ -2,7 +2,9 @@
 
 **种子已内置：** 启动时 `DbInitializer.EnsureSailMenus` 会幂等写入本文菜单树（`SeedIds.MenuSail*`）。已有库重启 API 即可补录；也可仍在 **系统管理 → 菜单管理** 手工调整。
 
-前端页面在 `web/src/widgets/sailflow`，后端 API 在 `backend/sailflow`（`/api/sail/Probe`、`/api/Wf2Xml` 等）。
+前端页面在 `web/src/widgets/sailflow/common`（方言 adapters 在 `dialect`），后端 API 在 `backend/sailflow/src/{common,dialect}`（`/api/sail/Probe`、`/api/Wf2Xml` 等）。
+
+**目录隔离后菜单 Component 请改挂到 `widgets/sailflow/common/views/...`**，对照表见 [sailflow-common-dialect-Component对照清单.md](./sailflow-common-dialect-Component对照清单.md)（人工改挂；过渡期有路径别名）。
 
 现行能力与接入说明见 [sailflow-features.md](./sailflow-features.md)；复刻范围与阶段勾选见 [sailflow-nflowable-feature-replication.md](./sailflow-nflowable-feature-replication.md)；**单位流程归属 / 发布即生效** 见 [sailflow-unit-workflow-configuration.md](./sailflow-unit-workflow-configuration.md)。
 
@@ -61,29 +63,29 @@
 
 | 标题 | 路由名 Name | 路径 Path | 组件 Component | 类型 | 排序 | 隐藏 |
 |------|-------------|-----------|----------------|------|------|------|
-| 我的待办 | `sail_task_todo` | `/sail/task-todo` | `widgets/sailflow/views/task/SailTaskTodoPage.vue` | 2 | 1 | 否 |
-| 我的已办 | `sail_task_done` | `/sail/task-done` | `widgets/sailflow/views/task/SailTaskDonePage.vue` | 2 | 2 | 否 |
-| 抄送我的 | `sail_task_copyto` | `/sail/task-copyto` | `widgets/sailflow/views/task/SailTaskCopytoPage.vue` | 2 | 3 | 否 |
-| 我的委托 | `sail_surrogate` | `/sail/surrogate` | `widgets/sailflow/views/task/SailSurrogatePage.vue` | 2 | 6 | 否 |
-| 我的常用语 | `sail_approval_phrases` | `/sail/approval-phrases` | `widgets/sailflow/views/task/SailApprovalPhrasePage.vue` | 2 | 7 | 否 |
-| 发起流程 | `sail_process_create` | `/sail/process-create` | `widgets/sailflow/views/process/SailProcessCreatePage.vue` | 2 | 4 | 否 |
-| 我的流程 | `sail_process_my` | `/sail/process-my` | `widgets/sailflow/views/process/SailProcessMyPage.vue` | 2 | 5 | 否 |
-| 任务管理 | `sail_task_manager` | `/sail/task-manager` | `widgets/sailflow/views/task/SailTaskManagerPage.vue` | 2 | 6 | 否 |
-| 流程实例管理 | `sail_process_manager` | `/sail/process-manager` | `widgets/sailflow/views/process/SailProcessManagerPage.vue` | 2 | 7 | 否 |
-| 流程模板中心 | `sail_templates` | `/sail/templates` | `widgets/sailflow/views/SailTemplateGalleryPage.vue` | 2 | 8 | 否 |
-| 单位流程配置 | `sail_processes` | `/sail/processes` | `widgets/sailflow/views/process/Page/Biz_Sail_ProcessList.vue` | 2 | 9 | 否 |
-| 流程表单 | `sail_forms` | `/sail/forms` | `widgets/sailflow/views/form/SailFormListPage.vue` | 2 | 10 | 否 |
-| 规则集 | `sail_rulesets` | `/sail/rulesets` | `widgets/sailflow/views/SailRuleSetPage.vue` | 2 | 11 | 否 |
-| AI 模型 | `sail_ai_models` | `/sail/ai-models` | `widgets/sailflow/views/SailAiModelPage.vue` | 2 | 12 | 否 |
-| 知识库 | `sail_knowledge` | `/sail/knowledge` | `widgets/sailflow/views/SailKnowledgeBasePage.vue` | 2 | 13 | 否 |
-| 回调死信 | `sail_outbox` | `/sail/outbox` | `widgets/sailflow/views/ops/SailOutboxPage.vue` | 2 | 14 | 否 |
-| 请假样例 | `sail_leave` | `/sail/leave` | `widgets/sailflow/views/demo/SailLeavePage.vue` | 2 | 15 | 否 |
-| 流程分类 | `sail_categories` | `/sail/categories` | `widgets/sailflow/views/ops/SailCategoryPage.vue` | 2 | 16 | 否 |
-| 流程报表 | `sail_report` | `/sail/report` | `widgets/sailflow/views/ops/SailReportPage.vue` | 2 | 17 | 否 |
-| 流程设计器 | `sail_designer` | `/sail/designer` | `widgets/sailflow/views/SailDesignerPage.vue` | 2 | 18 | **是** |
-| 表单设计器 | `sail_form_editor` | `/sail/form-editor` | `widgets/sailflow/views/form/SailFormEditorPage.vue` | 2 | 19 | **是** |
-| 流程详情 | `SailProcessInstanceDetail` | `/sail/process-detail` | `widgets/sailflow/views/process/SailProcessDetailPage.vue` | 2 | 20 | **是** |
-| 流程编辑 | `sail_process_edit` | `/sail/process-edit` | `widgets/sailflow/views/model/form/SailProcessEditPage.vue` | 2 | 21 | **是** |
+| 我的待办 | `sail_task_todo` | `/sail/task-todo` | `widgets/sailflow/common/views/mine/task/SailTaskTodoPage.vue` | 2 | 1 | 否 |
+| 我的已办 | `sail_task_done` | `/sail/task-done` | `widgets/sailflow/common/views/mine/task/SailTaskDonePage.vue` | 2 | 2 | 否 |
+| 抄送我的 | `sail_task_copyto` | `/sail/task-copyto` | `widgets/sailflow/common/views/mine/task/SailTaskCopytoPage.vue` | 2 | 3 | 否 |
+| 我的委托 | `sail_surrogate` | `/sail/surrogate` | `widgets/sailflow/common/views/mine/task/SailSurrogatePage.vue` | 2 | 6 | 否 |
+| 我的常用语 | `sail_approval_phrases` | `/sail/approval-phrases` | `widgets/sailflow/common/views/mine/task/SailApprovalPhrasePage.vue` | 2 | 7 | 否 |
+| 发起流程 | `sail_process_create` | `/sail/process-create` | `widgets/sailflow/common/views/mine/process/SailProcessCreatePage.vue` | 2 | 4 | 否 |
+| 我的流程 | `sail_process_my` | `/sail/process-my` | `widgets/sailflow/common/views/mine/process/SailProcessMyPage.vue` | 2 | 5 | 否 |
+| 任务管理 | `sail_task_manager` | `/sail/task-manager` | `widgets/sailflow/common/views/manager/task/SailTaskManagerPage.vue` | 2 | 6 | 否 |
+| 流程实例管理 | `sail_process_manager` | `/sail/process-manager` | `widgets/sailflow/common/views/manager/process/SailProcessManagerPage.vue` | 2 | 7 | 否 |
+| 流程模板中心 | `sail_templates` | `/sail/templates` | `widgets/sailflow/common/views/design/SailTemplateGalleryPage.vue` | 2 | 8 | 否 |
+| 单位流程配置 | `sail_processes` | `/sail/processes` | `widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList.vue` | 2 | 9 | 否 |
+| 流程表单 | `sail_forms` | `/sail/forms` | `widgets/sailflow/common/views/design/form/SailFormListPage.vue` | 2 | 10 | 否 |
+| 规则集 | `sail_rulesets` | `/sail/rulesets` | `widgets/sailflow/common/views/design/SailRuleSetPage.vue` | 2 | 11 | 否 |
+| AI 模型 | `sail_ai_models` | `/sail/ai-models` | `widgets/sailflow/common/views/design/SailAiModelPage.vue` | 2 | 12 | 否 |
+| 知识库 | `sail_knowledge` | `/sail/knowledge` | `widgets/sailflow/common/views/design/SailKnowledgeBasePage.vue` | 2 | 13 | 否 |
+| 回调死信 | `sail_outbox` | `/sail/outbox` | `widgets/sailflow/common/views/manager/ops/SailOutboxPage.vue` | 2 | 14 | 否 |
+| 请假样例 | `sail_leave` | `/sail/leave` | `widgets/sailflow/common/views/mine/demo/SailLeavePage.vue` | 2 | 15 | 否 |
+| 流程分类 | `sail_categories` | `/sail/categories` | `widgets/sailflow/common/views/manager/ops/SailCategoryPage.vue` | 2 | 16 | 否 |
+| 流程报表 | `sail_report` | `/sail/report` | `widgets/sailflow/common/views/manager/ops/SailReportPage.vue` | 2 | 17 | 否 |
+| 流程设计器 | `sail_designer` | `/sail/designer` | `widgets/sailflow/common/views/design/SailDesignerPage.vue` | 2 | 18 | **是** |
+| 表单设计器 | `sail_form_editor` | `/sail/form-editor` | `widgets/sailflow/common/views/design/form/SailFormEditorPage.vue` | 2 | 19 | **是** |
+| 流程详情 | `SailProcessInstanceDetail` | `/sail/process-detail` | `widgets/sailflow/common/views/mine/process/SailProcessDetailPage.vue` | 2 | 20 | **是** |
+| 流程编辑 | `sail_process_edit` | `/sail/process-edit` | `widgets/sailflow/common/views/design/model/form/SailProcessEditPage.vue` | 2 | 21 | **是** |
 
 设计器带查询参数（列表页已拼好）：
 

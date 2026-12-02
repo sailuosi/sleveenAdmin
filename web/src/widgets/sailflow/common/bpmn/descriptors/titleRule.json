@@ -1,0 +1,12 @@
+{
+  "titleRule": [
+    {
+      "name": "TitleRule",
+      "superClass": ["Element"],
+      "properties": [
+        { "name": "enable", "isAttr": true, "type": "String" },
+        { "name": "template", "isAttr": true, "type": "String" }
+      ]
+    }
+  ]
+}
