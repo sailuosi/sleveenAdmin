@@ -15,6 +15,7 @@
     <ProjectReference Include="..\SleveenAdmin.Business\SleveenAdmin.Business.csproj" />
     <ProjectReference Include="..\..\sailflow\SleveenAdmin.Sailflow.csproj" />
     <ProjectReference Include="..\..\officeman\SleveenAdmin.Officeman.csproj" />
+    <ProjectReference Include="..\..\oa\SleveenAdmin.Oa.csproj" />
     <ProjectReference Include="..\..\generators\SleveenAdmin.Generators\SleveenAdmin.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />

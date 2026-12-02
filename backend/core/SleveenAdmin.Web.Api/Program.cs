@@ -10,6 +10,8 @@ using SleveenAdmin.Business.Portal;
 using SleveenAdmin.Business.Portal.Controller;
 using SleveenAdmin.Officeman.Ebook;
 using SleveenAdmin.Officeman.Ebook.Controller;
+using SleveenAdmin.Oa.Hosting;
+using SleveenAdmin.Oa.Mail.Controller;
 using SleveenAdmin.Foundation;
 using SleveenAdmin.Foundation.AspNet;
 using SleveenAdmin.Foundation.Auth;
@@ -53,6 +55,7 @@ builder.Services.AddSleveenAdminSystem(builder.Configuration);
 builder.Services.AddSleveenAdminAi(builder.Configuration);
 builder.Services.AddSleveenAdminPortal();
 builder.Services.AddSleveenAdminOfficeman();
+builder.Services.AddSleveenAdminOa();
 builder.Services.AddSleveenAdminHangfire(builder.Configuration);
 builder.Services.AddSignalR();
 builder.Services.AddSleveenAdminWebApiServices();
@@ -131,7 +134,8 @@ builder.Services.AddControllers(options =>
     .AddApplicationPart(typeof(BizSysPortalListController).Assembly)
     .AddApplicationPart(typeof(BizSysTenantListController).Assembly)
     .AddApplicationPart(typeof(ProbeController).Assembly)
-    .AddApplicationPart(typeof(BizSaEbMatListController).Assembly);
+    .AddApplicationPart(typeof(BizSaEbMatListController).Assembly)
+    .AddApplicationPart(typeof(OaMailController).Assembly);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -177,6 +181,8 @@ using (var scope = app.Services.CreateScope())
         await portalDb.InitializeAsync();
         var ebookDb = scope.ServiceProvider.GetRequiredService<EbookDbInitializer>();
         await ebookDb.InitializeAsync();
+        var oaDb = scope.ServiceProvider.GetRequiredService<OaDbInitializer>();
+        await oaDb.InitializeAsync();
         AuthorServices.Configure(scope.ServiceProvider.GetRequiredService<AuthCacheService>());
         logger.LogInformation("Database connection verified and seed completed.");
     }
