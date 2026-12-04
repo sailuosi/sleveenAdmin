@@ -123,6 +123,8 @@ public static class SailHostSchemaInitializer
             "pv_proc_instance_id", "pv_name");
         TryCreateIndex(kit, "IX_sf_ti_pi", "sf_track",
             "ti_proc_instance_id");
+        TryCreateIndex(kit, "IX_sf_ti_pi_group", "sf_track",
+            "ti_proc_instance_id", "ti_group_key");
         TryCreateIndex(kit, "IX_sf_hook_outbox_status", "sf_hook_outbox",
             "ho_status", "ho_nxt_retry_at");
     }

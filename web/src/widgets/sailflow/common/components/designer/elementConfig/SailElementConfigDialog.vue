@@ -42,6 +42,122 @@
             </el-select>
           </el-form-item>
         </el-card>
+
+        <el-card
+          v-if="gateway.showJoin"
+          shadow="never"
+          class="sf-el-config__card sf-el-config__card--join-activate"
+        >
+          <template #header><span class="sf-el-config__h">合并激活（joinActivate）</span></template>
+          <el-form-item label="策略 Type">
+            <el-select v-model="gateway.joinActivate.type" clearable style="width: 100%">
+              <el-option
+                v-for="o in JOIN_POLICY_TYPE_OPTS"
+                :key="o.value || 'default'"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="threshold">
+            <el-input
+              v-model="gateway.joinActivate.threshold"
+              clearable
+              placeholder="空=全到齐；3 / 50%"
+            />
+          </el-form-item>
+          <el-form-item label="指定支">
+            <el-select
+              :model-value="branchIdsOf(gateway.joinActivate.branches)"
+              multiple
+              filterable
+              allow-create
+              default-first-option
+              clearable
+              style="width: 100%"
+              placeholder="入边 sequenceFlow id；空则用 threshold"
+              @update:model-value="(v) => setBranches(gateway.joinActivate, v)"
+            >
+              <el-option
+                v-for="f in gateway.incomingFlows"
+                :key="f.id"
+                :label="f.name ? `${f.name} (${f.id})` : f.id"
+                :value="f.id"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item v-if="gateway.joinActivate.branches" label="支模式">
+            <el-select v-model="gateway.joinActivate.branchMode" style="width: 100%">
+              <el-option
+                v-for="o in JOIN_BRANCH_MODE_OPTS"
+                :key="o.value"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="取消余支">
+            <el-switch v-model="gateway.joinActivate.cancelRemaining" />
+          </el-form-item>
+        </el-card>
+
+        <el-card
+          v-if="gateway.showJoin"
+          shadow="never"
+          class="sf-el-config__card sf-el-config__card--join-leave"
+        >
+          <template #header><span class="sf-el-config__h">合并离开（joinLeave）</span></template>
+          <el-form-item label="策略 Type">
+            <el-select v-model="gateway.joinLeave.type" clearable style="width: 100%">
+              <el-option
+                v-for="o in JOIN_POLICY_TYPE_OPTS"
+                :key="o.value || 'default'"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="threshold">
+            <el-input
+              v-model="gateway.joinLeave.threshold"
+              clearable
+              placeholder="空=全到齐；3 / 50%"
+            />
+          </el-form-item>
+          <el-form-item label="指定支">
+            <el-select
+              :model-value="branchIdsOf(gateway.joinLeave.branches)"
+              multiple
+              filterable
+              allow-create
+              default-first-option
+              clearable
+              style="width: 100%"
+              placeholder="入边 sequenceFlow id；空则用 threshold"
+              @update:model-value="(v) => setBranches(gateway.joinLeave, v)"
+            >
+              <el-option
+                v-for="f in gateway.incomingFlows"
+                :key="f.id"
+                :label="f.name ? `${f.name} (${f.id})` : f.id"
+                :value="f.id"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item v-if="gateway.joinLeave.branches" label="支模式">
+            <el-select v-model="gateway.joinLeave.branchMode" style="width: 100%">
+              <el-option
+                v-for="o in JOIN_BRANCH_MODE_OPTS"
+                :key="o.value"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="取消余支">
+            <el-switch v-model="gateway.joinLeave.cancelRemaining" />
+          </el-form-item>
+        </el-card>
       </template>
 
       <template v-else-if="kind === 'service' && service">
@@ -210,7 +326,9 @@ import {
 import {
   AI_OPTS,
   HTTP_OPTS,
+  JOIN_BRANCH_MODE_OPTS,
   JOIN_OPTS,
+  JOIN_POLICY_TYPE_OPTS,
   METHOD_OPTS,
   PASS_OPTS,
   SCRIPT_OPTS,
@@ -218,6 +336,7 @@ import {
   type ElementConfigKind,
   type SailEventModel,
   type SailGatewayModel,
+  type SailJoinPhaseModel,
   type SailRuleModel,
   type SailScriptModel,
   type SailServiceModel,
@@ -248,6 +367,20 @@ const model = ref<
 
 const gateway = computed(() => (kind.value === 'gateway' ? (model.value as SailGatewayModel) : null));
 const service = computed(() => (kind.value === 'service' ? (model.value as SailServiceModel) : null));
+
+function branchIdsOf(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return String(raw)
+    .split(/[,;|\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function setBranches(phase: SailJoinPhaseModel, ids: string[] | unknown) {
+  const list = Array.isArray(ids) ? ids.map((x) => String(x).trim()).filter(Boolean) : [];
+  phase.branches = list.join(',');
+  if (list.length && !phase.branchMode) phase.branchMode = 'All';
+}
 const script = computed(() => (kind.value === 'script' ? (model.value as SailScriptModel) : null));
 const rule = computed(() => (kind.value === 'rule' ? (model.value as SailRuleModel) : null));
 const sub = computed(() => (kind.value === 'subprocess' ? (model.value as SailSubProcessModel) : null));

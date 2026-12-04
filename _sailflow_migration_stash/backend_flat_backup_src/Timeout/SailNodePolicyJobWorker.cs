@@ -322,6 +322,7 @@ public sealed class SailNodePolicyJobWorker(
                 runner.UserName = string.IsNullOrWhiteSpace(task.SignName)
                     ? SailPolicyConstants.TimeoutSystemUserName
                     : task.SignName;
+                SailOpinionTrackHelper.MarkSystemAuto(runner, TrackSources.Timeout);
                 var exec = wf.RunProcess(runner);
                 if (exec.Status != WfExecutedStatus.Success)
                     RecordTimeoutFailure(task.TaskId!, TimeoutAgreeFailCounts, "agree", exec, maxAttempts);

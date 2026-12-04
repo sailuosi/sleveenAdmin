@@ -19,6 +19,8 @@ import { SfGatewayPropertiesProviderModule } from './provider/sfGatewayProvider'
 import { SfIdentityPropertiesProviderModule } from './provider/sfIdentityProvider';
 import { SfMultiSignPropertiesProviderModule } from './provider/sfMultiSignProvider';
 import { SfNotificationsPropertiesProviderModule } from './provider/sfNotificationsProvider';
+import { SfOpinionPolicyPropertiesProviderModule } from './provider/sfOpinionPolicyProvider';
+import { SfOpinionWallPropertiesProviderModule } from './provider/sfOpinionWallProvider';
 import { SfPerformersPropertiesProviderModule } from './provider/sfPerformersProvider';
 import { SfRuleTaskPropertiesProviderModule } from './provider/sfRuleTaskProvider';
 import { SfScriptTaskPropertiesProviderModule } from './provider/sfScriptTaskProvider';

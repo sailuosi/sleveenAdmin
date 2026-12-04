@@ -6,6 +6,7 @@ import {
   getExtension,
   optionName,
   optionValue,
+  removeChildExtension,
   type ModdleEl
 } from '../utils/sfExtension';
 import { isJoinTarget, isSplitSource } from '../utils/sfModelUtility';
@@ -17,9 +18,11 @@ import {
   PASS_OPTS,
   SCRIPT_OPTS,
   SPLIT_OPTS,
+  emptyJoinPhase,
   type SailBasicPropsModel,
   type SailEventModel,
   type SailGatewayModel,
+  type SailJoinPhaseModel,
   type SailRuleModel,
   type SailScriptModel,
   type SailServiceModel,
@@ -66,10 +69,98 @@ export function readDocumentation(element: unknown): string {
   return str((bo.documentation as any)?.text || (bo.documentation as any)?.body || bo.documentation);
 }
 
+function readIncomingFlows(element: unknown): Array<{ id: string; name: string }> {
+  const flow = element as {
+    incoming?: Array<{ id?: string; businessObject?: { id?: string; name?: string }; name?: string }>;
+    businessObject?: { incoming?: Array<{ id?: string; name?: string }> };
+  };
+  const list =
+    flow.incoming ??
+    (flow.businessObject?.incoming as typeof flow.incoming) ??
+    [];
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((e) => {
+      const id = str(e?.id || e?.businessObject?.id);
+      const name = str(e?.name || e?.businessObject?.name || id);
+      return id ? { id, name } : null;
+    })
+    .filter((x): x is { id: string; name: string } => !!x);
+}
+
+function parseJoinPhase(ext: ModdleEl | undefined): SailJoinPhaseModel {
+  const phase = emptyJoinPhase();
+  if (!ext) return phase;
+  phase.type = str(ext.type ?? (ext as any).get?.('type'));
+  const raw = str(ext.params ?? (ext as any).get?.('params'));
+  if (!raw) return phase;
+  try {
+    const o = JSON.parse(raw) as Record<string, unknown>;
+    phase.threshold = o.threshold == null ? '' : String(o.threshold);
+    if (Array.isArray(o.branches)) {
+      phase.branches = o.branches.map((x) => String(x)).filter(Boolean).join(',');
+    } else if (o.branches != null) {
+      phase.branches = String(o.branches);
+    }
+    const mode = String(o.branchMode || '').trim();
+    if (/^any$/i.test(mode) || /^anyOf$/i.test(mode)) phase.branchMode = 'Any';
+    else if (phase.branches) phase.branchMode = 'All';
+    phase.cancelRemaining =
+      o.cancelRemaining === true ||
+      String(o.cancelRemaining).toLowerCase() === 'true';
+  } catch {
+    // 非法 JSON：留空字段
+  }
+  return phase;
+}
+
+function buildJoinParams(phase: SailJoinPhaseModel): string {
+  const o: Record<string, unknown> = {};
+  const th = (phase.threshold || '').trim();
+  if (th) o.threshold = th;
+  const br = (phase.branches || '')
+    .split(/[,;|\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (br.length) {
+    o.branches = br.join(',');
+    o.branchMode = phase.branchMode === 'Any' ? 'Any' : 'All';
+  }
+  if (phase.cancelRemaining) o.cancelRemaining = true;
+  return Object.keys(o).length ? JSON.stringify(o) : '';
+}
+
+function joinPhaseHasContent(phase: SailJoinPhaseModel): boolean {
+  return !!(
+    (phase.type || '').trim() ||
+    (phase.threshold || '').trim() ||
+    (phase.branches || '').trim() ||
+    phase.cancelRemaining
+  );
+}
+
+function writeJoinPhase(
+  bo: ModdleEl,
+  typeName: 'sf:JoinActivate' | 'sf:JoinLeave',
+  phase: SailJoinPhaseModel,
+  moddle: Moddle
+) {
+  if (!joinPhaseHasContent(phase)) {
+    removeChildExtension(bo, typeName);
+    return;
+  }
+  const ext = ensureChildExtension(bo, typeName, moddle);
+  ext.type = (phase.type || '').trim() || undefined;
+  const params = buildJoinParams(phase);
+  ext.params = params || undefined;
+}
+
 export function loadGateway(element: unknown): SailGatewayModel {
   const flow = element as { id?: string; incoming?: unknown[]; outgoing?: unknown[] };
   const bo = getBo(element) as ModdleEl & { id?: string; name?: string };
   const ext = getExtension(bo, 'sf:GatewayDetail');
+  const activate = getExtension(bo, 'sf:JoinActivate');
+  const leave = getExtension(bo, 'sf:JoinLeave');
   return {
     id: str(bo.id || flow.id),
     name: str(bo.name),
@@ -78,7 +169,10 @@ export function loadGateway(element: unknown): SailGatewayModel {
     extraJoinType: optionValue(JOIN_OPTS, str(ext?.extraJoinType)) || '0',
     joinPassType: optionValue(PASS_OPTS, str(ext?.joinPassType)) || '0',
     showSplit: isSplitSource(flow),
-    showJoin: isJoinTarget(flow)
+    showJoin: isJoinTarget(flow),
+    incomingFlows: readIncomingFlows(element),
+    joinActivate: parseJoinPhase(activate),
+    joinLeave: parseJoinPhase(leave)
   };
 }
 
@@ -98,6 +192,8 @@ export function saveGateway(
   if (model.showJoin) {
     ext.extraJoinType = optionName(JOIN_OPTS, model.extraJoinType);
     ext.joinPassType = optionName(PASS_OPTS, model.joinPassType);
+    writeJoinPhase(bo, 'sf:JoinActivate', model.joinActivate || emptyJoinPhase(), moddle);
+    writeJoinPhase(bo, 'sf:JoinLeave', model.joinLeave || emptyJoinPhase(), moddle);
   }
   modeling.updateProperties(element, { extensionElements: bo.extensionElements });
 }

@@ -123,6 +123,14 @@ function ButtonsSettingList(props: { element: unknown; id: string }) {
     );
   };
 
+  const onRequire = (
+    index: number,
+    key: 'commentRequire' | 'attitudeRequire',
+    value: boolean
+  ) => {
+    persist(rows.map((r, i) => (i === index ? { ...r, [key]: value } : r)));
+  };
+
   return createElement(
     'div',
     { class: 'sf-button-setting-pane', 'data-entry-id': id },
@@ -137,49 +145,79 @@ function ButtonsSettingList(props: { element: unknown; id: string }) {
     ...rows.map((item, index) =>
       createElement(
         'div',
-        { class: 'sf-button-setting-item', key: item.id },
+        { class: 'sf-button-setting-block', key: item.id },
         createElement(
           'div',
-          { class: 'sf-button-setting-item-label', title: catalogName(item.id) },
-          catalogName(item.id)
+          { class: 'sf-button-setting-item' },
+          createElement(
+            'div',
+            { class: 'sf-button-setting-item-label', title: catalogName(item.id) },
+            catalogName(item.id)
+          ),
+          createElement(
+            'div',
+            { class: 'sf-button-setting-item-label' },
+            editIndex === index
+              ? createElement('input', {
+                  type: 'text',
+                  class: 'sf-editable-title-input',
+                  value: item.displayName,
+                  placeholder: catalogName(item.id),
+                  autofocus: true,
+                  onInput: (e: Event) =>
+                    onNameChange(index, (e.target as HTMLInputElement).value),
+                  onBlur: () => setEditIndex(null),
+                  onKeyDown: (e: KeyboardEvent) => {
+                    if (e.key === 'Enter') setEditIndex(null);
+                  }
+                })
+              : createElement(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 'sf-button-name-btn',
+                    onClick: () => setEditIndex(index)
+                  },
+                  (item.displayName || catalogName(item.id)) + ' ✎'
+                )
+          ),
+          createElement(
+            'div',
+            { class: 'sf-button-setting-item-label sf-button-enable-cell' },
+            createElement('input', {
+              type: 'checkbox',
+              class: 'sf-button-enable-switch',
+              checked: item.enable !== false,
+              onChange: (e: Event) =>
+                onToggle(index, (e.target as HTMLInputElement).checked)
+            })
+          )
         ),
         createElement(
           'div',
-          { class: 'sf-button-setting-item-label' },
-          editIndex === index
-            ? createElement('input', {
-                type: 'text',
-                class: 'sf-editable-title-input',
-                value: item.displayName,
-                placeholder: catalogName(item.id),
-                autofocus: true,
-                onInput: (e: Event) =>
-                  onNameChange(index, (e.target as HTMLInputElement).value),
-                onBlur: () => setEditIndex(null),
-                onKeyDown: (e: KeyboardEvent) => {
-                  if (e.key === 'Enter') setEditIndex(null);
-                }
-              })
-            : createElement(
-                'button',
-                {
-                  type: 'button',
-                  class: 'sf-button-name-btn',
-                  onClick: () => setEditIndex(index)
-                },
-                (item.displayName || catalogName(item.id)) + ' ✎'
-              )
-        ),
-        createElement(
-          'div',
-          { class: 'sf-button-setting-item-label sf-button-enable-cell' },
-          createElement('input', {
-            type: 'checkbox',
-            class: 'sf-button-enable-switch',
-            checked: item.enable !== false,
-            onChange: (e: Event) =>
-              onToggle(index, (e.target as HTMLInputElement).checked)
-          })
+          { class: 'sf-button-require-cell' },
+          createElement(
+            'label',
+            null,
+            createElement('input', {
+              type: 'checkbox',
+              checked: !!item.commentRequire,
+              onChange: (e: Event) =>
+                onRequire(index, 'commentRequire', (e.target as HTMLInputElement).checked)
+            }),
+            '意见必填'
+          ),
+          createElement(
+            'label',
+            null,
+            createElement('input', {
+              type: 'checkbox',
+              checked: !!item.attitudeRequire,
+              onChange: (e: Event) =>
+                onRequire(index, 'attitudeRequire', (e.target as HTMLInputElement).checked)
+            }),
+            '态度必选'
+          )
         )
       )
     )

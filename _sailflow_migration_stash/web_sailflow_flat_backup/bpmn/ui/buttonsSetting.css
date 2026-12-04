@@ -79,6 +79,24 @@
   background: #fff;
 }
 
+.sf-button-setting-block {
+  border: 1px solid rgba(31, 56, 88, 0.12);
+  border-top: 0;
+  background: #fff;
+}
+
+.sf-button-setting-block:first-of-type {
+  border-top: 1px solid rgba(31, 56, 88, 0.12);
+}
+
+.sf-button-setting-block .sf-button-setting-item {
+  border: 0;
+}
+
+.sf-button-setting-block .sf-button-require-cell {
+  padding: 0 10px 6px;
+}
+
 .sf-button-title-label,
 .sf-button-setting-item-label {
   width: 33%;

@@ -19,6 +19,7 @@ import performers from './descriptors/performers.json';
 import assignee from './descriptors/assignee.json';
 import buttons from './descriptors/buttons.json';
 import nodePolicy from './descriptors/nodePolicy.json';
+import opinion from './descriptors/opinion.json';
 import forms from './descriptors/forms.json';
 import notification from './descriptors/notification.json';
 import variable from './descriptors/variable.json';
@@ -57,6 +58,7 @@ export function buildSfModdle(): ModdlePackage {
   sf.types = sf.types.concat(assignee.assignee);
   sf.types = sf.types.concat(buttons.buttons);
   sf.types = sf.types.concat(nodePolicy.nodePolicy);
+  sf.types = sf.types.concat(opinion.opinion);
   sf.types = sf.types.concat(forms.forms);
   sf.types = sf.types.concat(notification.notifications);
   sf.types = sf.types.concat(variable.variables);

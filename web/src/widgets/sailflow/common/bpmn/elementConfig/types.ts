@@ -8,6 +8,18 @@ export type ElementConfigKind =
   | 'basic'
   | 'process';
 
+/** 汇聚单相位（Activate / Leave）表单模型。 */
+export type SailJoinPhaseModel = {
+  /** 空=按网关方向推断 */
+  type: string;
+  threshold: string;
+  /** 逗号分隔的 sequenceFlow id */
+  branches: string;
+  /** All=指定全部；Any=指定任一；空且无 branches 时忽略 */
+  branchMode: '' | 'All' | 'Any';
+  cancelRemaining: boolean;
+};
+
 export type SailGatewayModel = {
   id: string;
   name: string;
@@ -17,6 +29,10 @@ export type SailGatewayModel = {
   joinPassType: string;
   showSplit: boolean;
   showJoin: boolean;
+  /** 入边 sequenceFlow，供指定支多选 */
+  incomingFlows: Array<{ id: string; name: string }>;
+  joinActivate: SailJoinPhaseModel;
+  joinLeave: SailJoinPhaseModel;
 };
 
 export type SailServiceModel = {
@@ -145,6 +161,30 @@ export const PASS_OPTS = [
   { label: '按分支数', value: '1', name: 'Count' },
   { label: '强制分支', value: '2', name: 'Forced' }
 ];
+
+/** JoinPolicy Type；空=运行时按方向推断 */
+export const JOIN_POLICY_TYPE_OPTS = [
+  { label: '默认（按方向）', value: '' },
+  { label: 'And', value: 'And' },
+  { label: 'Or', value: 'Or' },
+  { label: 'XOr', value: 'XOr' },
+  { label: 'EOr', value: 'EOr' }
+];
+
+export const JOIN_BRANCH_MODE_OPTS = [
+  { label: '指定全部（All）', value: 'All' },
+  { label: '指定任一（Any）', value: 'Any' }
+];
+
+export function emptyJoinPhase(): SailJoinPhaseModel {
+  return {
+    type: '',
+    threshold: '',
+    branches: '',
+    branchMode: 'All',
+    cancelRemaining: false
+  };
+}
 
 export const AI_OPTS = [
   { label: '（无）', value: '', name: '' },

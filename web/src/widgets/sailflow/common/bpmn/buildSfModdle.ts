@@ -7,6 +7,7 @@ import magic from './descriptors/magic.json';
 import identity from './descriptors/identity.json';
 import transition from './descriptors/transition.json';
 import gateway from './descriptors/gateway.json';
+import joinPolicy from './descriptors/joinPolicy.json';
 import multisign from './descriptors/multisign.json';
 import action from './descriptors/action.json';
 import section from './descriptors/section.json';
@@ -45,6 +46,7 @@ export function buildSfModdle(): ModdlePackage {
   sf.types.push(identity.identity);
   sf.types.push(transition.transition);
   sf.types.push(gateway.gateway);
+  sf.types = sf.types.concat(joinPolicy.joinPolicy);
   sf.types.push(multisign.multisign);
   sf.types = sf.types.concat(action.action);
   sf.types = sf.types.concat(section.section);

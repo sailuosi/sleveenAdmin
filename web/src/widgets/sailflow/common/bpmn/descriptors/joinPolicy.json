@@ -1,0 +1,36 @@
+{
+  "joinPolicy": [
+    {
+      "name": "JoinActivate",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "JoinLeave",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    }
+  ]
+}
