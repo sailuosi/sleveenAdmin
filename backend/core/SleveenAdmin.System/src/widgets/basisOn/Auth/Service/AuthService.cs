@@ -21,7 +21,8 @@ using mooSQL.data;
 namespace SleveenAdmin.System.Auth.Service;
 
 [Scoped]
-public sealed class AuthService {
+public sealed class AuthService : ISailDebugTokenIssuer
+{
     private readonly MooRepository<SysUser> _users;
     private readonly MooRepository<SysMenu> _menus;
     private readonly MooRepository<SysRefreshToken> _refreshTokens;
@@ -55,6 +56,50 @@ public sealed class AuthService {
             return Task.FromResult<LoginResult?>(null);
 
         return Task.FromResult<LoginResult?>(CreateTokens(user));
+    }
+
+    /// <summary>系统级 / 流程枢纽调试切人：签发 sail-debug JWT（仅超管）。</summary>
+    public Task<SailDebugTokenIssueResult> IssueForAccountAsync(
+        string account,
+        string reason,
+        ClaimsPrincipal @operator,
+        string source = SailDebugTokenSources.System,
+        string? processInstanceId = null,
+        string? processId = null,
+        string? taskId = null,
+        CancellationToken cancellationToken = default)
+    {
+        _ = cancellationToken;
+        _ = processInstanceId;
+        _ = processId;
+        _ = taskId;
+
+        if (!AuthPrincipalHelper.BypassesPermissionCheck(@operator))
+            throw new UnauthorizedAccessException("仅超级管理员可签发调试身份");
+
+        account = (account ?? "").Trim();
+        reason = (reason ?? "").Trim();
+        source = string.IsNullOrWhiteSpace(source) ? SailDebugTokenSources.System : source.Trim();
+
+        if (string.IsNullOrWhiteSpace(account))
+            throw new ArgumentException("目标账号必填");
+        if (reason.Length < 4)
+            throw new ArgumentException("签发原因必填且至少 4 个字符");
+
+        var user = _users.Repo.GetList(u => u.Account == account).FirstOrDefault();
+        if (user is null || user.Status != UserStatus.Enabled)
+            throw new InvalidOperationException("目标用户不存在或已停用");
+
+        var login = CreateTokens(user, tokenType: "sail-debug");
+        return Task.FromResult(new SailDebugTokenIssueResult
+        {
+            AccessToken = login.Token,
+            RefreshToken = login.RefreshToken,
+            Account = user.Account,
+            RealName = user.RealName,
+            Reason = reason,
+            Source = source
+        });
     }
 
     public Task<UserInfoResult?> GetUserInfoAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -134,7 +179,7 @@ public sealed class AuthService {
             .ToList();
     }
 
-    private LoginResult CreateTokens(SysUser user)
+    private LoginResult CreateTokens(SysUser user, string? tokenType = null)
     {
         var permissions = GetUserButtons(user);
         var claims = new List<Claim>
@@ -143,6 +188,9 @@ public sealed class AuthService {
             new(ClaimTypes.Name, user.Account),
             new("uid", user.Id.ToString())
         };
+
+        if (!string.IsNullOrWhiteSpace(tokenType))
+            claims.Add(new Claim("tokenType", tokenType.Trim()));
 
         if (user.TenantId is not null)
             claims.Add(new Claim(TenantClaimTypes.TenantId, user.TenantId.Value.ToString()));

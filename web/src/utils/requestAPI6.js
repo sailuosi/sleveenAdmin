@@ -1,7 +1,7 @@
 import axios from 'axios';
-import { localStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';
 import { getAuthorization, handleExpiredRequest } from '@/service/request/shared';
+import { clearDebugTokens, isDebugSession } from '@/store/modules/auth/shared';
 
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
 const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
@@ -17,10 +17,24 @@ const expiredState = {
   errMsgStack: []
 };
 
+function isForceMainToken(config) {
+  if (config?.forceMainToken === true) return true;
+  const headers = config?.headers;
+  if (!headers) return false;
+  const v = headers.forceMainToken ?? headers.ForceMainToken;
+  return v === true || v === 'true' || v === 1 || v === '1';
+}
+
 service.interceptors.request.use(config => {
-  const token = localStg.get('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  const forceMain = isForceMainToken(config);
+  if (forceMain && config.headers) {
+    delete config.headers.forceMainToken;
+    delete config.headers.ForceMainToken;
+  }
+  config.__usedDebugToken = !forceMain && isDebugSession();
+  const Authorization = getAuthorization(forceMain);
+  if (Authorization) {
+    config.headers.Authorization = Authorization;
   }
   return config;
 });
@@ -38,10 +52,14 @@ async function forceLogout() {
 }
 
 /**
- * HTTP 401：先刷新 token 并重试一次；失败则清登录态并跳转登录。
+ * HTTP 401：debug 会话只清仿真凭证；主会话先刷新再失败则登出。
  */
 async function handleHttp401(error) {
   const config = error?.config;
+  if (config?.__usedDebugToken || isDebugSession()) {
+    clearDebugTokens();
+    return Promise.reject(error);
+  }
   if (!config || config.__retry401) {
     await forceLogout();
     return Promise.reject(error);
@@ -50,11 +68,10 @@ async function handleHttp401(error) {
   if (ok) {
     config.__retry401 = true;
     config.headers = config.headers || {};
-    const Authorization = getAuthorization();
+    const Authorization = getAuthorization(true);
     if (Authorization) Object.assign(config.headers, { Authorization });
     return service.request(config);
   }
-  // handleExpiredRequest 失败时已 resetStore
   return Promise.reject(error);
 }
 

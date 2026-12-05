@@ -29,7 +29,15 @@ export const request = createFlatRequest(
         return config;
       }
 
-      const Authorization = getAuthorization();
+      const forceMain =
+        (config as { forceMainToken?: boolean }).forceMainToken === true ||
+        config.headers?.forceMainToken === true ||
+        config.headers?.ForceMainToken === true;
+      if (config.headers) {
+        delete config.headers.forceMainToken;
+        delete config.headers.ForceMainToken;
+      }
+      const Authorization = getAuthorization(!!forceMain);
       Object.assign(config.headers, { Authorization });
 
       return config;

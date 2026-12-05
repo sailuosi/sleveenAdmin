@@ -47,7 +47,7 @@ public sealed class DebugImpersonateRequest
     public string? TaskId { get; set; }
 }
 
-/// <summary>切人成功返回（同 LoginOutput 形状）。</summary>
+/// <summary>切人成功返回（AccessToken = 登录 Token）。</summary>
 public sealed class DebugImpersonateResult
 {
     public string AccessToken { get; set; } = "";
@@ -56,4 +56,5 @@ public sealed class DebugImpersonateResult
     public string? RealName { get; set; }
     public string? ProcessInstanceId { get; set; }
     public string? TaskId { get; set; }
+    public string? Reason { get; set; }
 }

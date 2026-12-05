@@ -89,4 +89,55 @@ public class AuthController : ControllerBase
             return Unauthorized(ApiResult.Fail(ex.Message, ApiResultCodes.Unauthorized));
         }
     }
+
+    /// <summary>
+    /// 系统级签发调试身份（仅超管；Reason 必填）。
+    /// 流程枢纽请走 <c>POST api/WfDebug/Impersonate</c>（自动写原因 + 流程门闩）。
+    /// </summary>
+    [Authorize]
+    [HttpPost("issueDebugToken")]
+    [ApiResult]
+    public async Task<IActionResult> IssueDebugToken(
+        [FromBody] IssueDebugTokenInput input,
+        CancellationToken cancellationToken)
+    {
+        if (input == null || string.IsNullOrWhiteSpace(input.Account))
+            return BadRequest(ApiResult.Fail("目标账号必填"));
+        if (string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Trim().Length < 4)
+            return BadRequest(ApiResult.Fail("签发原因必填且至少 4 个字符"));
+
+        try
+        {
+            var issued = await _authService.IssueForAccountAsync(
+                account: input.Account.Trim(),
+                reason: input.Reason.Trim(),
+                @operator: User,
+                source: SailDebugTokenSources.System,
+                cancellationToken: cancellationToken);
+
+            Response.Headers["X-Token"] = issued.AccessToken;
+            Response.Headers["X-Refresh-Token"] = issued.RefreshToken;
+            return Ok(new IssueDebugTokenOutput
+            {
+                Token = issued.AccessToken,
+                RefreshToken = issued.RefreshToken,
+                Account = issued.Account,
+                RealName = issued.RealName,
+                Reason = issued.Reason,
+                Source = issued.Source
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, ApiResult.Fail(ex.Message));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ApiResult.Fail(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResult.Fail(ex.Message));
+        }
+    }
 }

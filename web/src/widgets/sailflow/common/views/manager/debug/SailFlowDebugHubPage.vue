@@ -10,6 +10,7 @@
       </div>
       <div class="sf-debug-hub__actions">
         <el-button @click="reload">刷新</el-button>
+        <el-button type="info" plain @click="onExitDebug">退出调试身份</el-button>
         <el-button type="warning" plain @click="onRelogin">重新登录</el-button>
       </div>
     </header>
@@ -19,7 +20,7 @@
       type="warning"
       :closable="false"
       show-icon
-      title="切人会覆盖当前浏览器会话。测完请点「重新登录」恢复本人；测完关闭定义上的调试模式。"
+      title="切人在新页签以调试身份办理；本枢纽页保持主账号（请求强制主 token）。测完关闭调试页签并关定义调试模式；可点「退出调试身份」清仿真凭证。"
     />
 
     <el-alert
@@ -55,7 +56,7 @@
         </el-descriptions>
 
         <div class="sf-debug-hub__section">
-          <div class="sf-debug-hub__section-h">全部待办（点人切身份并办理）</div>
+          <div class="sf-debug-hub__section-h">全部待办（点人 → 新页签调试办理）</div>
           <el-empty v-if="!openTasks.length" description="暂无待办（流程可能已结束）" :image-size="64" />
           <el-table v-else :data="openTasks" size="small" border stripe>
             <el-table-column label="节点" min-width="120">
@@ -93,6 +94,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useAuthStore } from '@/store/modules/auth';
+import { exitDebugSession, setDebugSession, setDebugToken } from '@/store/modules/auth/shared';
 import SailProcessDiagramViewer from '@sail/components/handle/SailProcessDiagramViewer.vue';
 import { getDebugHubInfo, debugImpersonate } from '@sail/api/debug';
 import { pickField, unpackSailResult } from '@sail/utils/sailResult';
@@ -176,6 +178,19 @@ async function reload() {
   }
 }
 
+function openDebugHandleTab(taskId: string) {
+  const resolved = router.resolve({
+    path: `/sail/task/${encodeURIComponent(piId.value)}/${encodeURIComponent(taskId)}`,
+    query: { isDebug: '1' }
+  });
+  const win = window.open(resolved.href, '_blank');
+  if (!win) {
+    ElMessage.warning('浏览器拦截了新页签，请允许弹窗后重试');
+    return false;
+  }
+  return true;
+}
+
 async function onSwitch(row: Record<string, unknown>) {
   const account = String(field(row, 'SignId', 'signId') || '').trim();
   const taskId = String(field(row, 'TaskId', 'taskId') || '').trim();
@@ -185,9 +200,9 @@ async function onSwitch(row: Record<string, unknown>) {
   }
   try {
     await ElMessageBox.confirm(
-      `将以「${field(row, 'SignName', 'signName') || account}」覆盖当前登录会话并打开办理页。测完请重新登录。`,
-      '切换调试身份',
-      { type: 'warning', confirmButtonText: '切换并办理', cancelButtonText: '取消' }
+      `将以「${field(row, 'SignName', 'signName') || account}」在新页签办理。本页枢纽保持主账号；请关闭旧的调试页签后再切下一办理人。`,
+      '新页签调试办理',
+      { type: 'warning', confirmButtonText: '打开办理页', cancelButtonText: '取消' }
     );
   } catch {
     return;
@@ -207,19 +222,14 @@ async function onSwitch(row: Record<string, unknown>) {
       ElMessage.error(packed.message || '切人失败');
       return;
     }
-    const pass = await authStore.loginByToken({
-      AccessToken: access,
-      RefreshToken: data?.RefreshToken || data?.refreshToken
-    });
-    if (!pass) {
-      ElMessage.error('写入会话失败');
+    setDebugToken(access, data?.RefreshToken || data?.refreshToken || '');
+    setDebugSession(true);
+    if (!openDebugHandleTab(taskId)) {
       return;
     }
-    ElMessage.success(`已切换为 ${data?.RealName || data?.realName || account}`);
-    await router.push({
-      path: `/sail/task/${encodeURIComponent(piId.value)}/${encodeURIComponent(taskId)}`,
-      query: { isDebug: '1' }
-    });
+    ElMessage.success(
+      `已打开调试页签：${data?.RealName || data?.realName || account}（请留在本枢纽页，勿整页刷新）`
+    );
   } catch (e: any) {
     ElMessage.error(e?.message || String(e));
   } finally {
@@ -227,9 +237,13 @@ async function onSwitch(row: Record<string, unknown>) {
   }
 }
 
+function onExitDebug() {
+  exitDebugSession(true);
+}
+
 async function onRelogin() {
   try {
-    await ElMessageBox.confirm('退出当前（可能已是切人身份）会话并回到登录页？', '重新登录', {
+    await ElMessageBox.confirm('退出主账号登录并回到登录页？调试页签请另行关闭。', '重新登录', {
       type: 'warning'
     });
   } catch {

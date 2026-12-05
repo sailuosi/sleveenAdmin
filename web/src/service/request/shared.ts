@@ -1,18 +1,23 @@
 import { useAuthStore } from '@/store/modules/auth';
 import { localStg } from '@/utils/storage';
+import { clearDebugTokens, getToken, isDebugSession } from '@/store/modules/auth/shared';
 import { fetchRefreshToken } from '../api';
 import type { RequestInstanceState } from './type';
 
-export function getAuthorization() {
-  const token = localStg.get('token');
-  const Authorization = token ? `Bearer ${token}` : null;
-
-  return Authorization;
+/** @param forceMain 枢纽等运维接口强制主 token */
+export function getAuthorization(forceMain = false) {
+  const token = getToken({ forceMain });
+  return token ? `Bearer ${token}` : null;
 }
 
-/** refresh token */
+/** refresh token（仅刷主会话；debug 激活时 401 只清 debug） */
 async function handleRefreshToken() {
   const { resetStore } = useAuthStore();
+
+  if (isDebugSession()) {
+    clearDebugTokens();
+    return false;
+  }
 
   const rToken = localStg.get('refreshToken') || '';
   const { error, data } = await fetchRefreshToken(rToken);

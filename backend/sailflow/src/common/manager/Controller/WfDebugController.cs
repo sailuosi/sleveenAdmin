@@ -39,7 +39,10 @@ public class WfDebugController : ControllerBase
         }
     }
 
-    /// <summary>POST api/WfDebug/Impersonate · 仅 debug 定义 + 运维权限</summary>
+    /// <summary>
+    /// POST api/WfDebug/Impersonate · 超管 + debug 定义门闩后签发调试身份。
+    /// 系统级无流程签发请 <c>POST api/auth/issueDebugToken</c>。
+    /// </summary>
     [HttpPost]
     public async Task<ResponseResult<DebugImpersonateResult>> Impersonate([FromBody] DebugImpersonateRequest? body)
     {
@@ -48,9 +51,13 @@ public class WfDebugController : ControllerBase
             if (body == null)
                 return ResponseResult<DebugImpersonateResult>.Error("body required");
             var result = await _hub.ImpersonateAsync(body, User);
-            return ResponseResult<DebugImpersonateResult>.Success(result, "已切换身份");
+            return ResponseResult<DebugImpersonateResult>.Success(result, "已签发调试身份");
         }
         catch (SailUnitAccessException ex)
+        {
+            return ResponseResult<DebugImpersonateResult>.Error(ex.Message);
+        }
+        catch (UnauthorizedAccessException ex)
         {
             return ResponseResult<DebugImpersonateResult>.Error(ex.Message);
         }

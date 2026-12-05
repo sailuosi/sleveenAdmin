@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
+import { exitDebugSession, isDebugSession } from '@/store/modules/auth/shared';
 import { useRouterPush } from '@/hooks/common/router';
 import { $t } from '@/locales';
 
@@ -9,6 +11,7 @@ defineOptions({
 
 const authStore = useAuthStore();
 const { toLogin } = useRouterPush();
+const debugOn = computed(() => isDebugSession());
 
 function loginOrRegister() {
   toLogin();
@@ -27,6 +30,10 @@ function logout() {
 }
 
 function handleCommand(command: string) {
+  if (command === 'exitDebug') {
+    exitDebugSession(true);
+    return;
+  }
   if (command === 'logout') {
     logout();
   }
@@ -42,10 +49,17 @@ function handleCommand(command: string) {
       <ButtonIcon>
         <SvgIcon icon="ph:user-circle" class="text-icon-large" />
         <span class="text-16px font-medium">{{ authStore.userInfo.userName }}</span>
+        <el-tag v-if="debugOn" type="danger" size="small" effect="dark" class="ml-8px">调试中</el-tag>
       </ButtonIcon>
     </div>
     <template #dropdown>
       <ElDropdownMenu>
+        <ElDropdownItem v-if="debugOn" command="exitDebug">
+          <div class="flex-y-center gap-8px">
+            <SvgIcon icon="ph:user-switch" class="text-18px" />
+            <span>退出调试身份</span>
+          </div>
+        </ElDropdownItem>
         <ElDropdownItem command="logout">
           <div class="flex-y-center gap-8px">
             <SvgIcon icon="ph:sign-out" class="text-18px" />
