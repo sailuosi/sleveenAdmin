@@ -18,6 +18,10 @@ public class SailPreselectAssigneeEntity
     [SooColumn(Name = "activity_id", Length = 128)]
     public string ActivityId { get; set; } = "";
 
+    /// <summary>办理角色：0 主办 / 1 协办 / 2 知会（缺省 0）。</summary>
+    [SooColumn(Name = "assignee_role")]
+    public int AssigneeRole { get; set; }
+
     /// <summary>用户编码（Account，R3）。</summary>
     [SooColumn(Name = "user_id", Length = 64)]
     public string UserId { get; set; } = "";

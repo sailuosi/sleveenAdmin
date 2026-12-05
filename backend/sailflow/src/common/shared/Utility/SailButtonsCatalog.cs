@@ -22,6 +22,8 @@ public sealed class SailButtonSettingDto
     public string? Theme { get; set; }
     /// <summary>适用平台多选字符串，如 <c>pc</c>/<c>h5</c>/<c>pc,h5</c>；空=全平台。</summary>
     public string? Plat { get; set; }
+    /// <summary>适用办理角色，如 <c>0</c>/<c>0,1</c>/<c>1,2</c>；空=码表默认。</summary>
+    public string? Roles { get; set; }
     /// <summary>批示意见必填（按钮级）。</summary>
     public bool? CommentRequire { get; set; }
     /// <summary>批示态度必选（按钮级）；空=用码表缺省（VoteSubmit 默认 true）。</summary>
@@ -95,6 +97,7 @@ public static class SailButtonsCatalog
                 Icon = hit.Icon,
                 Theme = string.IsNullOrWhiteSpace(hit.Theme) ? d.Theme : hit.Theme,
                 Plat = NullIfEmpty(hit.Plat),
+                Roles = NullIfEmpty(hit.Roles) ?? d.Roles ?? DefaultRolesFor(d.Id),
                 CommentRequire = hit.CommentRequire ?? d.CommentRequire,
                 AttitudeRequire = hit.AttitudeRequire ?? d.AttitudeRequire
             };
@@ -123,6 +126,7 @@ public static class SailButtonsCatalog
                 Icon = hit.Icon,
                 Theme = hit.Theme,
                 Plat = NullIfEmpty(hit.Plat),
+                Roles = NullIfEmpty(hit.Roles) ?? DefaultRolesFor(hit.Id),
                 CommentRequire = hit.CommentRequire,
                 AttitudeRequire = hit.AttitudeRequire
             });
@@ -130,6 +134,65 @@ public static class SailButtonsCatalog
 
         return list;
     }
+
+    /// <summary>码表默认适用角色（空配置回落）。0 主办 · 1 协办 · 2 知会。</summary>
+    public static string DefaultRolesFor(string? id)
+    {
+        if (string.Equals(id, "Acknowledge", StringComparison.OrdinalIgnoreCase))
+            return "1";
+        if (string.Equals(id, "Save", StringComparison.OrdinalIgnoreCase))
+            return "0,1";
+        if (string.Equals(id, "Print", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(id, "Download", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(id, "Back", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(id, "Refresh", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(id, "Export", StringComparison.OrdinalIgnoreCase))
+            return "0,1,2";
+        return "0";
+    }
+
+    public static HashSet<int> ParseRoles(string? roles)
+    {
+        var set = new HashSet<int>();
+        if (string.IsNullOrWhiteSpace(roles))
+            return set;
+        foreach (var part in roles.Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var p = part.Trim();
+            if (string.Equals(p, "Host", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(p, "Approver", StringComparison.OrdinalIgnoreCase)
+                || p == "0")
+                set.Add(0);
+            else if (string.Equals(p, "Assist", StringComparison.OrdinalIgnoreCase)
+                     || string.Equals(p, "Participant", StringComparison.OrdinalIgnoreCase)
+                     || p == "1")
+                set.Add(1);
+            else if (string.Equals(p, "Inform", StringComparison.OrdinalIgnoreCase) || p == "2")
+                set.Add(2);
+            else if (int.TryParse(p, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)
+                     && n is >= 0 and <= 2)
+                set.Add(n);
+        }
+        return set;
+    }
+
+    /// <summary>空 roles → 码表默认；当前席 ∈ 适用集合则匹配。</summary>
+    public static bool ButtonMatchesRole(SailButtonSettingDto? b, int? assigneeRole)
+    {
+        if (b == null)
+            return false;
+        var role = assigneeRole ?? 0;
+        var raw = NullIfEmpty(b.Roles) ?? DefaultRolesFor(b.Id);
+        var set = ParseRoles(raw);
+        if (set.Count == 0)
+            set = ParseRoles(DefaultRolesFor(b.Id));
+        return set.Contains(role);
+    }
+
+    public static List<SailButtonSettingDto> FilterByAssigneeRole(
+        IEnumerable<SailButtonSettingDto>? buttons,
+        int? assigneeRole) =>
+        (buttons ?? []).Where(b => ButtonMatchesRole(b, assigneeRole)).ToList();
 
     /// <summary>未配 priority：Approve/Acknowledge/Resend/Save→1，SendBack/Print→2，Back/Refresh/RelateProcess→3，其余→11。</summary>
     public static int DefaultPriorityFor(string? id) =>
@@ -201,6 +264,7 @@ public static class SailButtonsCatalog
                     Icon = NullIfEmpty(Attr(child, "icon")),
                     Theme = NullIfEmpty(Attr(child, "theme")),
                     Plat = NullIfEmpty(Attr(child, "plat")),
+                    Roles = NullIfEmpty(Attr(child, "roles")),
                     CommentRequire = ParseBoolNullable(Attr(child, "commentRequire")),
                     AttitudeRequire = ParseBoolNullable(Attr(child, "attitudeRequire"))
                 });
@@ -259,6 +323,7 @@ public static class SailButtonsCatalog
         Icon = d.Icon,
         Theme = d.Theme,
         Plat = d.Plat,
+        Roles = NullIfEmpty(d.Roles) ?? DefaultRolesFor(d.Id),
         CommentRequire = d.CommentRequire,
         AttitudeRequire = d.AttitudeRequire
     };

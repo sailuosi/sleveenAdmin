@@ -22,12 +22,14 @@ import {
 import {
   defaultNodePolicy,
   defaultOpinionPolicy,
+  defaultSeatResolve,
   type SailNodeActionRef,
   type SailNodeConfigModel,
   type SailNodeFormRef,
   type SailNodePerformerRef,
   type SailNodePolicy,
-  type SailOpinionPolicyModel
+  type SailOpinionPolicyModel,
+  type SailSeatResolveModel
 } from './types';
 import { normalizeFieldMode } from '../../utils/fieldModes';
 
@@ -214,6 +216,8 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     assigneeSelectModel: str(resolve?.selectModel) || 'Pick',
     assigneeResolveType: str(resolve?.type),
     assigneeResolveParams: str(resolve?.params),
+    assist: readSeatChild(resolve, 'assist'),
+    inform: readSeatChild(resolve, 'inform'),
     candidateSelectorType: str(candSel?.type),
     candidateSelectorParams: str(candSel?.params),
     leaveJudgeType: str(leave?.type),
@@ -244,6 +248,44 @@ function boolAttr(v: unknown, fallback = false): boolean {
   if (s === 'true' || s === '1') return true;
   if (s === 'false' || s === '0') return false;
   return fallback;
+}
+
+function readSeatChild(
+  parent: ModdleEl | undefined,
+  prop: 'assist' | 'inform'
+): SailSeatResolveModel {
+  const base = defaultSeatResolve();
+  if (!parent) return base;
+  const child = (parent[prop] ?? parent.get?.(prop)) as ModdleEl | undefined;
+  if (!child) return base;
+  return {
+    enabled: true,
+    selectModel: str(child.selectModel ?? child.get?.('selectModel')) || 'Pick',
+    resolveType: str(child.type ?? child.get?.('type')),
+    resolveParams: str(child.params ?? child.get?.('params'))
+  };
+}
+
+function writeSeatChild(
+  resolve: ModdleEl,
+  moddle: Moddle,
+  prop: 'assist' | 'inform',
+  typeName: 'Assist' | 'Inform',
+  seat: SailSeatResolveModel | undefined
+) {
+  if (!seat?.enabled) {
+    delete resolve[prop];
+    if (typeof resolve.set === 'function') resolve.set(prop, undefined);
+    return;
+  }
+  const el = moddle.create(`sf:${typeName}`, {
+    type: seat.resolveType || '',
+    selectModel: seat.selectModel || 'Pick',
+    params: seat.resolveParams || ''
+  }) as ModdleEl;
+  el.$parent = resolve;
+  resolve[prop] = el;
+  if (typeof resolve.set === 'function') resolve.set(prop, el);
 }
 
 function readOpinionPolicy(ext: ModdleEl | undefined): SailOpinionPolicyModel {
@@ -299,6 +341,7 @@ function readButtonsFromExtension(ext: ModdleEl | undefined): SailButtonSetting[
       icon: str(el.icon) || undefined,
       theme: str(el.theme) || undefined,
       plat: str(el.plat) || undefined,
+      roles: str(el.roles) || undefined,
       commentRequire:
         el.commentRequire == null || el.commentRequire === ''
           ? undefined
@@ -367,6 +410,8 @@ export function saveNodeConfig(
   resolve.selectModel = model.assigneeSelectModel || 'Pick';
   resolve.type = model.assigneeResolveType;
   resolve.params = model.assigneeResolveParams;
+  writeSeatChild(resolve, moddle, 'assist', 'Assist', model.assist);
+  writeSeatChild(resolve, moddle, 'inform', 'Inform', model.inform);
 
   const candSel = ensureChildExtension(bo, 'sf:CandidateSelector', moddle);
   candSel.type = model.candidateSelectorType;
@@ -409,6 +454,7 @@ export function saveNodeConfig(
     if (b.icon) row.icon = b.icon;
     if (b.theme) row.theme = b.theme;
     if (b.plat) row.plat = b.plat;
+    if (b.roles) row.roles = b.roles;
     if (b.commentRequire != null) row.commentRequire = b.commentRequire ? 'true' : 'false';
     if (b.attitudeRequire != null) row.attitudeRequire = b.attitudeRequire ? 'true' : 'false';
     return row;
@@ -435,6 +481,7 @@ export function saveNodeConfig(
       'icon',
       'theme',
       'plat',
+      'roles',
       'commentRequire',
       'attitudeRequire'
     ]

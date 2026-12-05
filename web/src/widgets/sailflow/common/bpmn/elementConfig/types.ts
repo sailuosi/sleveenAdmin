@@ -1,3 +1,5 @@
+import type { ProcessAlertModel } from '../utils/processAlertUtil';
+
 export type ElementConfigKind =
   | 'gateway'
   | 'service'
@@ -113,17 +115,7 @@ export type SailBasicPropsModel = {
   titleRuleEnable?: boolean;
   titleRuleTemplate?: string;
   /** Process：预警与生命周期（sf:processAlert） */
-  processAlert?: {
-    remindMode: 'none' | 'fixed';
-    fixedHours: number;
-    warnEnable: boolean;
-    warnHours: number;
-    overdueEnable: boolean;
-    overdueHours: number;
-    lifecycleEnable: boolean;
-    idleDays: number;
-    notifyStarterOnEnd: boolean;
-  };
+  processAlert?: ProcessAlertModel;
 };
 
 export const METHOD_OPTS = [

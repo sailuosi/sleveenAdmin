@@ -47,13 +47,19 @@ public class WfPreselectController : ControllerBase
         [FromQuery] string? processId,
         [FromQuery] string? version,
         [FromQuery] string? processInstanceId,
-        [FromQuery] string activityId)
+        [FromQuery] string activityId,
+        [FromQuery] int assigneeRole = 0)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(activityId))
                 return ResponseResult<PreselectNextProbeDto>.Error("activityId is required.");
-            var dto = _preselect.ProbeNext(processId, version, processInstanceId, activityId);
+            var dto = _preselect.ProbeNext(
+                processId,
+                version,
+                processInstanceId,
+                activityId,
+                assigneeRole);
             return ResponseResult<PreselectNextProbeDto>.Success(dto);
         }
         catch (Exception ex)
@@ -62,18 +68,19 @@ public class WfPreselectController : ControllerBase
         }
     }
 
-    /// <summary>GET api/WfPreselect/Get?processInstanceId=&amp;activityId=</summary>
+    /// <summary>GET api/WfPreselect/Get?processInstanceId=&amp;activityId=&amp;assigneeRole=</summary>
     [HttpGet]
     public ResponseResult<List<PreselectPerformerDto>> Get(
         [FromQuery] string processInstanceId,
-        [FromQuery] string activityId)
+        [FromQuery] string activityId,
+        [FromQuery] int assigneeRole = 0)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
                 return ResponseResult<List<PreselectPerformerDto>>.Error(
                     "processInstanceId and activityId are required.");
-            var list = _preselect.Load(processInstanceId, activityId)
+            var list = _preselect.Load(processInstanceId, activityId, assigneeRole)
                 .Select(PreselectPerformerDto.From)
                 .ToList();
             return ResponseResult<List<PreselectPerformerDto>>.Success(list);
@@ -119,7 +126,8 @@ public class WfPreselectController : ControllerBase
                 map,
                 req.WriterActivityId,
                 req.ProcessId,
-                req.Version);
+                req.Version,
+                req.AssigneeRole);
             return ResponseResult.Success($"replaced {n} node(s)");
         }
         catch (Exception ex)
@@ -128,7 +136,7 @@ public class WfPreselectController : ControllerBase
         }
     }
 
-    /// <summary>POST api/WfPreselect/Clear · ActivityId 空则清整单</summary>
+    /// <summary>POST api/WfPreselect/Clear · ActivityId 空则清整单；有 ActivityId 则清该节点全部角色</summary>
     [HttpPost]
     public ResponseResult Clear([FromBody] PreselectAssigneesRequest req)
     {
@@ -139,7 +147,7 @@ public class WfPreselectController : ControllerBase
             if (string.IsNullOrWhiteSpace(req.ActivityId))
                 _preselect.ClearAll(req.ProcessInstanceId);
             else
-                _preselect.Clear(req.ProcessInstanceId, req.ActivityId);
+                _preselect.ClearAllRoles(req.ProcessInstanceId, req.ActivityId);
             return ResponseResult.Success("cleared");
         }
         catch (Exception ex)

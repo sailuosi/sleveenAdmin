@@ -29,6 +29,7 @@
         { "name": "icon", "isAttr": true, "type": "String" },
         { "name": "theme", "isAttr": true, "type": "String" },
         { "name": "plat", "isAttr": true, "type": "String" },
+        { "name": "roles", "isAttr": true, "type": "String" },
         { "name": "commentRequire", "isAttr": true, "type": "String" },
         { "name": "attitudeRequire", "isAttr": true, "type": "String" }
       ]

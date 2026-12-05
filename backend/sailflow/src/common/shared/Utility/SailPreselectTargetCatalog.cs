@@ -1,10 +1,11 @@
 using System.Xml;
 using sailflow.assignee;
+using sailflow.utils;
 
 namespace SleveenAdmin.Sailflow.Utility;
 
 /// <summary>
-/// 从 BPMN 扫描 selectModel=Preselect 的用户任务（不做旧 Type=Preselect 兼容）。
+/// 从 BPMN 扫描 selectModel=Preselect 的用户任务（主办父节点 + 可选 assist/inform 子块）。
 /// </summary>
 public static class SailPreselectTargetCatalog
 {
@@ -12,6 +13,8 @@ public static class SailPreselectTargetCatalog
     {
         public string ActivityId { get; set; } = "";
         public string ActivityName { get; set; } = "";
+        /// <summary>0 主办 / 1 协办 / 2 知会。</summary>
+        public int AssigneeRole { get; set; }
         public int MinSelect { get; set; } = AssigneeSelectConstraints.DefaultMinSelect;
         public int? MaxSelect { get; set; }
         public IList<string> AllowPreselectFrom { get; set; } = new List<string> { AssigneeSelectConstraints.StartWriterCode };
@@ -54,25 +57,40 @@ public static class SailPreselectTargetCatalog
                 if (resolve == null)
                     continue;
 
-                if (!IsPreselectNode(resolve))
-                    continue;
-
-                var parms = resolve.Attributes?["params"]?.Value
-                            ?? resolve.Attributes?["sf:params"]?.Value;
-                var pair = ConfigPair.Create(
-                    "",
-                    AssigneeSelectModelCodes.Preselect,
-                    ConfigPairJson.ParseParams(parms));
                 var name = task.Attributes?["name"]?.Value?.Trim();
-                list.Add(new Target
+                var activityName = string.IsNullOrWhiteSpace(name) ? id : name!;
+
+                TryAddPreselectTarget(
+                    list,
+                    resolve,
+                    id!,
+                    activityName,
+                    (int)AssigneeRoleEnum.Host);
+
+                foreach (XmlNode child in resolve.ChildNodes)
                 {
-                    ActivityId = id,
-                    ActivityName = string.IsNullOrWhiteSpace(name) ? id : name!,
-                    MinSelect = AssigneeSelectConstraints.GetMinSelect(pair),
-                    MaxSelect = AssigneeSelectConstraints.GetMaxSelect(pair),
-                    AllowPreselectFrom = AssigneeSelectConstraints.GetAllowPreselectFrom(pair).ToList(),
-                    ParamsJson = string.IsNullOrWhiteSpace(parms) ? null : parms.Trim()
-                });
+                    if (child == null || child.NodeType != XmlNodeType.Element)
+                        continue;
+                    var local = child.LocalName ?? "";
+                    if (string.Equals(local, "assist", StringComparison.OrdinalIgnoreCase))
+                    {
+                        TryAddPreselectTarget(
+                            list,
+                            child,
+                            id!,
+                            activityName,
+                            (int)AssigneeRoleEnum.Assist);
+                    }
+                    else if (string.Equals(local, "inform", StringComparison.OrdinalIgnoreCase))
+                    {
+                        TryAddPreselectTarget(
+                            list,
+                            child,
+                            id!,
+                            activityName,
+                            (int)AssigneeRoleEnum.Inform);
+                    }
+                }
             }
         }
         catch
@@ -83,14 +101,44 @@ public static class SailPreselectTargetCatalog
         return list;
     }
 
-    /// <summary>按 ActivityId 取目标节点约束；未命中返回 null。</summary>
-    public static Target? Find(string? xml, string? activityId)
+    /// <summary>按 ActivityId + 角色取目标节点约束；未命中返回 null。</summary>
+    public static Target? Find(string? xml, string? activityId, int assigneeRole = 0)
     {
         if (string.IsNullOrWhiteSpace(activityId))
             return null;
+        var role = assigneeRole is 1 or 2 ? assigneeRole : 0;
         return ReadFromXml(xml)
             .FirstOrDefault(t =>
-                string.Equals(t.ActivityId, activityId.Trim(), StringComparison.OrdinalIgnoreCase));
+                string.Equals(t.ActivityId, activityId.Trim(), StringComparison.OrdinalIgnoreCase)
+                && t.AssigneeRole == role);
+    }
+
+    static void TryAddPreselectTarget(
+        List<Target> list,
+        XmlNode node,
+        string activityId,
+        string activityName,
+        int assigneeRole)
+    {
+        if (!IsPreselectNode(node))
+            return;
+
+        var parms = node.Attributes?["params"]?.Value
+                    ?? node.Attributes?["sf:params"]?.Value;
+        var pair = ConfigPair.Create(
+            "",
+            AssigneeSelectModelCodes.Preselect,
+            ConfigPairJson.ParseParams(parms));
+        list.Add(new Target
+        {
+            ActivityId = activityId,
+            ActivityName = activityName,
+            AssigneeRole = assigneeRole,
+            MinSelect = AssigneeSelectConstraints.GetMinSelect(pair),
+            MaxSelect = AssigneeSelectConstraints.GetMaxSelect(pair),
+            AllowPreselectFrom = AssigneeSelectConstraints.GetAllowPreselectFrom(pair).ToList(),
+            ParamsJson = string.IsNullOrWhiteSpace(parms) ? null : parms.Trim()
+        });
     }
 
     static bool IsPreselectNode(XmlNode resolve)

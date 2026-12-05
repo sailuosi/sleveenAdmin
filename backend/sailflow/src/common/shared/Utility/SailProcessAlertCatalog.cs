@@ -19,12 +19,21 @@ public sealed class SailProcessAlertDto
     public int IdleDays { get; set; } = 30;
     public bool NotifyStarterOnEnd { get; set; }
 
+    /// <summary>calendar = 自然日；workday = 工作日（跳过周六日）。</summary>
+    public string GlobalLimitDayType { get; set; } = "calendar";
+
+    /// <summary>全局时限天数；null 或 ≤0 表示无限制。</summary>
+    public int? GlobalLimitDays { get; set; }
+
+    public bool HasGlobalLimit => GlobalLimitDays is > 0;
+
     public bool HasAnyWork =>
         string.Equals(RemindMode, "fixed", StringComparison.OrdinalIgnoreCase)
         || WarnEnable
         || OverdueEnable
         || LifecycleEnable
-        || NotifyStarterOnEnd;
+        || NotifyStarterOnEnd
+        || HasGlobalLimit;
 }
 
 public static class SailProcessAlertCatalog
@@ -58,7 +67,9 @@ public static class SailProcessAlertCatalog
                 OverdueHours = PosInt(XMLHelper.GetXmlAttribute(node, "overdueHours"), 48),
                 LifecycleEnable = IsTrue(XMLHelper.GetXmlAttribute(node, "lifecycleEnable")),
                 IdleDays = PosInt(XMLHelper.GetXmlAttribute(node, "idleDays"), 30),
-                NotifyStarterOnEnd = IsTrue(XMLHelper.GetXmlAttribute(node, "notifyStarterOnEnd"))
+                NotifyStarterOnEnd = IsTrue(XMLHelper.GetXmlAttribute(node, "notifyStarterOnEnd")),
+                GlobalLimitDayType = NormDayType(XMLHelper.GetXmlAttribute(node, "globalLimitDayType")),
+                GlobalLimitDays = OptionalPosInt(XMLHelper.GetXmlAttribute(node, "globalLimitDays"))
             };
         }
         catch
@@ -73,10 +84,26 @@ public static class SailProcessAlertCatalog
         return s.Equals("fixed", StringComparison.OrdinalIgnoreCase) ? "fixed" : "none";
     }
 
+    static string NormDayType(string? raw)
+    {
+        var s = (raw ?? "").Trim();
+        return s.Equals("workday", StringComparison.OrdinalIgnoreCase) ? "workday" : "calendar";
+    }
+
     static int PosInt(string? raw, int fallback)
     {
         if (!int.TryParse(raw, out var n) || n <= 0)
             return fallback;
+        return n;
+    }
+
+    /// <summary>空 / 非正 → null（无限制）。</summary>
+    static int? OptionalPosInt(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+        if (!int.TryParse(raw.Trim(), out var n) || n <= 0)
+            return null;
         return n;
     }
 

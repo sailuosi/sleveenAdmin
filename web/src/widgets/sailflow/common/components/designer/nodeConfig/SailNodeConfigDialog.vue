@@ -88,6 +88,8 @@ function open(payload: {
   modeling = payload.modeling;
   moddle = payload.moddle;
   const m = loadNodeConfig(payload.element);
+  if (!m.assist) m.assist = { enabled: false, selectModel: 'Pick', resolveType: '', resolveParams: '' };
+  if (!m.inform) m.inform = { enabled: false, selectModel: 'Pick', resolveType: '', resolveParams: '' };
   enrichWallFromStore(m, payload.store);
   model.value = m;
   visible.value = true;

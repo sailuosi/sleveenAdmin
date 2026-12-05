@@ -22,6 +22,9 @@ public class PreselectAssigneesRequest
     /// <summary>流程版本；默认 1。</summary>
     public string? Version { get; set; }
 
+    /// <summary>办理角色：0 主办 / 1 协办 / 2 知会；缺省 0。</summary>
+    public int AssigneeRole { get; set; }
+
     /// <summary>ActivityId → 办理人列表（Replace 时必填）。</summary>
     public IDictionary<string, List<PreselectPerformerDto>>? Performers { get; set; }
 }
@@ -31,6 +34,8 @@ public class PreselectTargetDto
 {
     public string ActivityId { get; set; } = "";
     public string ActivityName { get; set; } = "";
+    /// <summary>0 主办 / 1 协办 / 2 知会。</summary>
+    public int AssigneeRole { get; set; }
     public int MinSelect { get; set; } = 1;
     public int? MaxSelect { get; set; }
     public List<string> AllowPreselectFrom { get; set; } = new() { "Start" };
@@ -45,6 +50,8 @@ public class PreselectTargetDto
 public class PreselectNextProbeDto
 {
     public string ActivityId { get; set; } = "";
+    /// <summary>0 主办 / 1 协办 / 2 知会。</summary>
+    public int AssigneeRole { get; set; }
     public bool IsPreselectTarget { get; set; }
     public bool HasPerformers { get; set; }
     public bool SkipManualPick { get; set; }

@@ -27,14 +27,21 @@ public class SleveenPickedAssigneeStore : IPickedAssigneeStore
         }
     }
 
-    public PerformerList LoadPicked(string processInstanceId, string activityId)
+    public PerformerList LoadPicked(
+        string processInstanceId,
+        string activityId,
+        int assigneeRole = 0)
     {
         var list = new PerformerList();
         if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
             return list;
 
         var kit = _sail.UseRunSQL();
-        foreach (var row in Storage.ListByActivity(kit, processInstanceId.Trim(), activityId.Trim()))
+        foreach (var row in Storage.ListByActivity(
+                     kit,
+                     processInstanceId.Trim(),
+                     activityId.Trim(),
+                     assigneeRole))
         {
             if (row == null || string.IsNullOrWhiteSpace(row.UserId))
                 continue;
@@ -55,7 +62,11 @@ public class SleveenPickedAssigneeStore : IPickedAssigneeStore
         return list;
     }
 
-    public void StorePicked(string processInstanceId, string activityId, PerformerList performers)
+    public void StorePicked(
+        string processInstanceId,
+        string activityId,
+        PerformerList performers,
+        int assigneeRole = 0)
     {
         if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
             return;
@@ -85,14 +96,27 @@ public class SleveenPickedAssigneeStore : IPickedAssigneeStore
         }
 
         var kit = _sail.UseRunSQL();
-        Storage.ReplaceByActivity(kit, processInstanceId.Trim(), activityId.Trim(), rows);
+        Storage.ReplaceByActivity(
+            kit,
+            processInstanceId.Trim(),
+            activityId.Trim(),
+            assigneeRole,
+            rows);
     }
 
-    public void ClearPicked(string processInstanceId, string activityId)
+    public void ClearPicked(string processInstanceId, string activityId, int assigneeRole = 0)
     {
         if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
             return;
         var kit = _sail.UseRunSQL();
-        Storage.ClearByActivity(kit, processInstanceId.Trim(), activityId.Trim());
+        Storage.ClearByActivity(kit, processInstanceId.Trim(), activityId.Trim(), assigneeRole);
+    }
+
+    public void ClearPickedAllRoles(string processInstanceId, string activityId)
+    {
+        if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
+            return;
+        var kit = _sail.UseRunSQL();
+        Storage.ClearAllRolesByActivity(kit, processInstanceId.Trim(), activityId.Trim());
     }
 }

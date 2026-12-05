@@ -12,7 +12,9 @@
         { "name": "overdueHours", "isAttr": true, "type": "String" },
         { "name": "lifecycleEnable", "isAttr": true, "type": "String" },
         { "name": "idleDays", "isAttr": true, "type": "String" },
-        { "name": "notifyStarterOnEnd", "isAttr": true, "type": "String" }
+        { "name": "notifyStarterOnEnd", "isAttr": true, "type": "String" },
+        { "name": "globalLimitDayType", "isAttr": true, "type": "String" },
+        { "name": "globalLimitDays", "isAttr": true, "type": "String" }
       ]
     }
   ]

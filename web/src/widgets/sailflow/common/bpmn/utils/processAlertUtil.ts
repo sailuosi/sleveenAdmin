@@ -4,6 +4,9 @@ export const PROCESS_ALERT = 'sf:ProcessAlert';
 
 export type ProcessAlertRemindMode = 'none' | 'fixed';
 
+/** calendar=自然日，workday=工作日（跳过周六日） */
+export type ProcessAlertDayType = 'calendar' | 'workday';
+
 export type ProcessAlertModel = {
   remindMode: ProcessAlertRemindMode;
   fixedHours: number;
@@ -14,6 +17,10 @@ export type ProcessAlertModel = {
   lifecycleEnable: boolean;
   idleDays: number;
   notifyStarterOnEnd: boolean;
+  /** 全局时限：自然日 / 工作日 */
+  globalLimitDayType: ProcessAlertDayType;
+  /** 全局时限天数；null / 0 / 空 = 无限制 */
+  globalLimitDays: number | null;
 };
 
 export const DEFAULT_PROCESS_ALERT: ProcessAlertModel = {
@@ -25,7 +32,9 @@ export const DEFAULT_PROCESS_ALERT: ProcessAlertModel = {
   overdueHours: 48,
   lifecycleEnable: false,
   idleDays: 30,
-  notifyStarterOnEnd: false
+  notifyStarterOnEnd: false,
+  globalLimitDayType: 'calendar',
+  globalLimitDays: null
 };
 
 function isTrue(raw: unknown): boolean {
@@ -36,6 +45,23 @@ function isTrue(raw: unknown): boolean {
 function num(raw: unknown, fallback: number): number {
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+/** 读天数：缺省 / 非正数 → null（无限制） */
+function readLimitDays(raw: unknown): number | null {
+  if (raw == null || raw === '') return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.floor(n);
+}
+
+function normDayType(raw: unknown): ProcessAlertDayType {
+  const s = String(raw ?? '').trim().toLowerCase();
+  return s === 'workday' ? 'workday' : 'calendar';
+}
+
+export function hasGlobalLimit(model: ProcessAlertModel): boolean {
+  return model.globalLimitDays != null && model.globalLimitDays > 0;
 }
 
 export function readProcessAlert(processBo: ModdleEl | undefined): ProcessAlertModel {
@@ -54,7 +80,9 @@ export function readProcessAlert(processBo: ModdleEl | undefined): ProcessAlertM
     overdueHours: num(ext.overdueHours ?? ext.get?.('overdueHours'), DEFAULT_PROCESS_ALERT.overdueHours),
     lifecycleEnable: isTrue(ext.lifecycleEnable ?? ext.get?.('lifecycleEnable')),
     idleDays: num(ext.idleDays ?? ext.get?.('idleDays'), DEFAULT_PROCESS_ALERT.idleDays),
-    notifyStarterOnEnd: isTrue(ext.notifyStarterOnEnd ?? ext.get?.('notifyStarterOnEnd'))
+    notifyStarterOnEnd: isTrue(ext.notifyStarterOnEnd ?? ext.get?.('notifyStarterOnEnd')),
+    globalLimitDayType: normDayType(ext.globalLimitDayType ?? ext.get?.('globalLimitDayType')),
+    globalLimitDays: readLimitDays(ext.globalLimitDays ?? ext.get?.('globalLimitDays'))
   };
 }
 
@@ -64,7 +92,8 @@ function isDefaultOff(model: ProcessAlertModel): boolean {
     !model.warnEnable &&
     !model.overdueEnable &&
     !model.lifecycleEnable &&
-    !model.notifyStarterOnEnd
+    !model.notifyStarterOnEnd &&
+    !hasGlobalLimit(model)
   );
 }
 
@@ -82,7 +111,7 @@ export function writeProcessAlert(
     return;
   }
   const ext = ensureChildExtension(bo, PROCESS_ALERT, moddle);
-  const next = {
+  const next: Record<string, string> = {
     remindMode: model.remindMode === 'fixed' ? 'fixed' : 'none',
     fixedHours: String(Math.max(1, Math.floor(model.fixedHours || DEFAULT_PROCESS_ALERT.fixedHours))),
     warnEnable: model.warnEnable ? 'true' : 'false',
@@ -93,7 +122,10 @@ export function writeProcessAlert(
     ),
     lifecycleEnable: model.lifecycleEnable ? 'true' : 'false',
     idleDays: String(Math.max(1, Math.floor(model.idleDays || DEFAULT_PROCESS_ALERT.idleDays))),
-    notifyStarterOnEnd: model.notifyStarterOnEnd ? 'true' : 'false'
+    notifyStarterOnEnd: model.notifyStarterOnEnd ? 'true' : 'false',
+    globalLimitDayType: model.globalLimitDayType === 'workday' ? 'workday' : 'calendar',
+    // 无限制时写空串，读侧视为 null，避免残留旧天数
+    globalLimitDays: hasGlobalLimit(model) ? String(Math.floor(model.globalLimitDays!)) : ''
   };
   Object.assign(ext, next);
   for (const [k, v] of Object.entries(next)) ext.set?.(k, v);
@@ -111,5 +143,12 @@ export function validateProcessAlert(model: ProcessAlertModel): string | null {
     return '预警小时须小于超期小时';
   }
   if (model.lifecycleEnable && !(model.idleDays > 0)) return '空闲天数须大于 0';
+  const days = model.globalLimitDays;
+  if (days != null && Number.isFinite(days) && days < 0) {
+    return '全局时限天数不能为负';
+  }
+  if (days != null && Number.isFinite(days) && days > 0 && !Number.isInteger(days)) {
+    return '全局时限天数须为整数';
+  }
   return null;
 }

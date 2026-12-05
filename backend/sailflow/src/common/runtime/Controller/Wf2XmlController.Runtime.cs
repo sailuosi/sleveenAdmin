@@ -1781,30 +1781,31 @@ public partial class Wf2XmlController
     }
 
     /// <summary>
-    /// 沟通：下发 AssigneeRole / ConsultPending，并按角色裁剪 ButtonsSetting。
-    /// 参与者仅留 Acknowledge；常规办理人待反馈时隐藏推进类按钮，保留沟通/收回/抄送。
+    /// 下发 AssigneeRole；按 <c>sf:button@roles</c> 裁剪工具栏；
+    /// 主办且沟通待反馈时叠加 ConsultPending 锁定推进类。
     /// </summary>
     void ApplyConsultWorkbenchState(ApprovalWorkbenchDto dto, TaskViewEntity task)
     {
         dto.AssigneeRole = task.AssigneeRole;
-        var isParticipant = task.AssigneeRole == (int)AssigneeRoleEnum.Participant;
+        var role = task.AssigneeRole ?? 0;
 
-        if (isParticipant)
+        dto.ButtonsSetting = SailButtonsCatalog.FilterByAssigneeRole(
+            dto.ButtonsSetting ?? SailButtonsCatalog.Merge(null),
+            role);
+
+        // 协办/知会：确保阅办可用；不跑沟通锁定
+        if (role == (int)AssigneeRoleEnum.Assist || role == (int)AssigneeRoleEnum.Inform
+            || role == (int)AssigneeRoleEnum.Participant)
         {
             dto.ConsultPending = false;
             dto.OpenParticipantCount = 0;
-            dto.ButtonsSetting = (dto.ButtonsSetting ?? SailButtonsCatalog.Merge(null))
-                .Where(b =>
-                    string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase)
-                    || SailButtonsCatalog.IsCustom(b))
-                .Select(b =>
-                {
-                    if (string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase))
-                        b.Enable = true;
-                    return b;
-                })
-                .ToList();
-            if (!dto.ButtonsSetting.Any(b =>
+            foreach (var b in dto.ButtonsSetting)
+            {
+                if (string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase))
+                    b.Enable = true;
+            }
+            if (role is (int)AssigneeRoleEnum.Assist or (int)AssigneeRoleEnum.Participant
+                && !dto.ButtonsSetting.Any(b =>
                     string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase)))
             {
                 dto.ButtonsSetting.Insert(
@@ -1817,7 +1818,8 @@ public partial class Wf2XmlController
                         Engine = "AcknowledgeProcess",
                         Priority = 1,
                         Sort = 10,
-                        Theme = "primary"
+                        Theme = "primary",
+                        Roles = "1"
                     });
             }
             return;
@@ -1839,7 +1841,6 @@ public partial class Wf2XmlController
         if (!dto.ConsultPending)
             return;
 
-        // 锁定推进类；保留沟通 / 收回 / 抄送
         var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Consult", "RecallConsult", "Copyto"
@@ -1851,7 +1852,6 @@ public partial class Wf2XmlController
                 b.Enable = true;
                 continue;
             }
-            // 推进/改责任类：显示但禁用由前端处理；此处直接关掉 enable 更稳
             if (IsConsultLockedButton(b.Id))
                 b.Enable = false;
         }

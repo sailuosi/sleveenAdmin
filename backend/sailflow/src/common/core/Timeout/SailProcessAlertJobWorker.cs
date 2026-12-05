@@ -139,6 +139,29 @@ public sealed class SailProcessAlertJobWorker(
             });
         }
 
+        // 全局时限：实例 DueAt 到期 → 超期通知（与小时超期共用 overdue 去重；不终止流程）
+        if (alert.HasGlobalLimit)
+        {
+            var dueUtc = ToUtc(ins.DueAt)
+                         ?? SailWorkdayCalculator.AddLimitDays(
+                             started,
+                             alert.GlobalLimitDays!.Value,
+                             alert.GlobalLimitDayType);
+            if (dueUtc <= nowUtc)
+            {
+                TryFire(kit, ins.ProcessInstanceId!, SailProcessAlertKinds.Overdue, () =>
+                {
+                    NotifyWaiting(
+                        sail,
+                        notify,
+                        ins,
+                        $"【全局时限】{ins.Title ?? ins.ProcessName}",
+                        "全局时限");
+                    return "global_limit";
+                });
+            }
+        }
+
         if (alert.LifecycleEnable)
         {
             var last = ResolveLastApprovalUtc(kit, ins) ?? started;

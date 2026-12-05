@@ -120,9 +120,31 @@
           :type="btnType('AddAssignee')"
           :style="{ order: btnOrder('AddAssignee') }"
           :loading="loading"
-          @click="openAddAssignee"
+          @click="openAddRole('AddAssignee')"
         >
           {{ btnLabel('AddAssignee') }}
+        </el-button>
+        <el-button
+          v-if="btnOn('AddAssist') && !consultPending && isOuterBtn('AddAssist')"
+          :plain="btnPlain('AddAssist')"
+          :link="isTextBtn('AddAssist')"
+          :type="btnType('AddAssist')"
+          :style="{ order: btnOrder('AddAssist') }"
+          :loading="loading"
+          @click="openAddRole('AddAssist')"
+        >
+          {{ btnLabel('AddAssist') }}
+        </el-button>
+        <el-button
+          v-if="btnOn('AddInform') && !consultPending && isOuterBtn('AddInform')"
+          :plain="btnPlain('AddInform')"
+          :link="isTextBtn('AddInform')"
+          :type="btnType('AddInform')"
+          :style="{ order: btnOrder('AddInform') }"
+          :loading="loading"
+          @click="openAddRole('AddInform')"
+        >
+          {{ btnLabel('AddInform') }}
         </el-button>
         <el-button
           v-if="btnOn('Urge') && !consultPending && isOuterBtn('Urge')"
@@ -748,10 +770,10 @@
       </template>
     </el-dialog>
 
-    <!-- 加人：扁节点增量追加 -->
+    <!-- 加人 / 协办 / 知会：扁节点增量追加席位 -->
     <el-dialog
       v-model="addVisible"
-      :title="btnLabel('AddAssignee')"
+      :title="btnLabel(addVerbId)"
       width="700px"
       align-center
       class="sf-op-verb-dialog"
@@ -761,30 +783,30 @@
       :close-on-press-escape="false"
     >
       <el-form label-width="100px">
-        <el-form-item v-if="btnNeedsPick('AddAssignee')" label="追加办理人" required>
+        <el-form-item v-if="btnNeedsPick(addVerbId)" :label="addRolePickerLabel" required>
           <SailScopePicker
             v-model="addPerformers"
             variant="box"
             multiple
-            :multiple-limit="btnMaxSelect('AddAssignee')"
-            placeholder="搜索要追加的办理人"
-            :exclude-ids="currentAssigneeIds"
-            :scope-type="verbScopeType('AddAssignee')"
-            :scope-params="verbScopeParams('AddAssignee')"
+            :multiple-limit="btnMaxSelect(addVerbId)"
+            :placeholder="addRolePickerPlaceholder"
+            :exclude-ids="addVerbId === 'AddAssignee' ? currentAssigneeIds : []"
+            :scope-type="verbScopeType(addVerbId)"
+            :scope-params="verbScopeParams(addVerbId)"
             :context="verbScopeContext"
           />
           <SailSelectedPerformersPanel
             v-if="addPerformers.length"
             v-model="addPerformers"
           />
-          <div class="sf-op-pop__hint">仅扁节点；按节点 Leave 计票，不压加签栈</div>
+          <div class="sf-op-pop__hint">{{ addRoleHint }}</div>
         </el-form-item>
         <el-alert
           v-else
           type="info"
           :closable="false"
           show-icon
-          title="按按钮 Fixed 范围自动追加办理人，无需手选"
+          title="按按钮 Fixed 范围自动追加，无需手选"
         />
         <el-form-item label="意见">
           <el-input v-model="addComment" type="textarea" :rows="2" placeholder="可选" />
@@ -792,7 +814,7 @@
       </el-form>
       <template #footer>
         <el-button @click="addVisible = false">取消</el-button>
-        <el-button type="primary" :loading="loading" @click="onAddAssignee">确认加人</el-button>
+        <el-button type="primary" :loading="loading" @click="onAddRole">{{ addRoleConfirmLabel }}</el-button>
       </template>
     </el-dialog>
 
@@ -1209,6 +1231,7 @@ import {
   SAIL_BUTTON_OUTER_PRIORITY_MAX,
   buttonDisplayName,
   buttonMatchesPlat,
+  buttonMatchesRole,
   buttonSettingOf,
   buttonSortOrder,
   buttonFlexOrder,
@@ -1356,8 +1379,37 @@ const changeVisible = ref(false);
 const changePerformers = ref<SailPerformer[]>([]);
 const changeComment = ref('');
 const addVisible = ref(false);
+const addVerbId = ref<'AddAssignee' | 'AddAssist' | 'AddInform'>('AddAssignee');
 const addPerformers = ref<SailPerformer[]>([]);
 const addComment = ref('');
+const addRolePickerLabel = computed(() =>
+  addVerbId.value === 'AddAssist'
+    ? '追加协办'
+    : addVerbId.value === 'AddInform'
+      ? '追加知会'
+      : '追加办理人'
+);
+const addRolePickerPlaceholder = computed(() =>
+  addVerbId.value === 'AddAssist'
+    ? '搜索要追加的协办人'
+    : addVerbId.value === 'AddInform'
+      ? '搜索要追加的知会人'
+      : '搜索要追加的办理人'
+);
+const addRoleHint = computed(() =>
+  addVerbId.value === 'AddAssist'
+    ? '仅扁节点；协办席不进 Leave、不锁主办'
+    : addVerbId.value === 'AddInform'
+      ? '仅扁节点；知会席无意见、不锁主办'
+      : '仅扁节点；按节点 Leave 计票，不压加签栈'
+);
+const addRoleConfirmLabel = computed(() =>
+  addVerbId.value === 'AddAssist'
+    ? '确认协办'
+    : addVerbId.value === 'AddInform'
+      ? '确认知会'
+      : '确认加人'
+);
 const urgeVisible = ref(false);
 const urgePerformers = ref<SailPerformer[]>([]);
 const signEnable = computed(() => !!props.signEnable);
@@ -1469,7 +1521,7 @@ const opinionGroupKey = computed(() =>
 const canWriteOpinion = computed(
   () =>
     !!props.canHandle &&
-    !isParticipant.value &&
+    assigneeRoleNum.value !== 2 &&
     !!opinionGroupKey.value &&
     !!(
       pickField(props.task, 'ActivityInstanceId', 'activityInstanceId') ||
@@ -1582,10 +1634,22 @@ const jumpActivityId = ref('');
 const jumpPerformers = ref<SailPerformer[]>([]);
 const jumpActivities = ref<Record<string, unknown>[]>([]);
 
-const buttons = computed(() =>
-  mergeButtonsSetting(props.buttonsSetting).filter(b => buttonMatchesPlat(b, 'pc'))
+const assigneeRoleNum = computed(() => {
+  const n = Number(props.assigneeRole ?? 0);
+  return Number.isFinite(n) ? n : 0;
+});
+const isHostSeat = computed(() => assigneeRoleNum.value === 0);
+const isAssistOrInform = computed(
+  () => assigneeRoleNum.value === 1 || assigneeRoleNum.value === 2
 );
-const priorityBuckets = computed(() => bucketByPriority(buttons.value));
+const buttons = computed(() =>
+  mergeButtonsSetting(props.buttonsSetting).filter(
+    b => buttonMatchesPlat(b, 'pc') && buttonMatchesRole(b, assigneeRoleNum.value)
+  )
+);
+const priorityBuckets = computed(() =>
+  bucketByPriority(buttons.value, { assigneeRole: assigneeRoleNum.value })
+);
 function btnOn(id: string) {
   return isButtonEnabled(buttons.value, id);
 }
@@ -1663,11 +1727,11 @@ function moreLabel(id: string) {
 }
 
 function isVerbVisibleForPage(id: string): boolean {
-  if (id === 'Acknowledge') return !!(props.canHandle && isParticipant.value && btnOn(id));
+  if (id === 'Acknowledge') return !!(props.canHandle && isAssistOrInform.value && btnOn(id));
   if (id === 'Approve' || id === 'VoteSubmit')
     return !!(
       props.canHandle &&
-      !isParticipant.value &&
+      isHostSeat.value &&
       props.showApprove &&
       btnOn(id) &&
       !consultPending.value &&
@@ -1676,35 +1740,37 @@ function isVerbVisibleForPage(id: string): boolean {
   if (id === 'Reject')
     return !!(
       props.canHandle &&
-      !isParticipant.value &&
+      isHostSeat.value &&
       btnOn(id) &&
       !consultPending.value &&
       !isVoteAttitudeModel.value
     );
   if (id === 'SendBack')
-    return !!(props.canHandle && !isParticipant.value && btnOn(id) && !consultPending.value);
+    return !!(props.canHandle && isHostSeat.value && btnOn(id) && !consultPending.value);
   if (
     id === 'SignForward' ||
     id === 'ChangeAssignee' ||
     id === 'AddAssignee' ||
+    id === 'AddAssist' ||
+    id === 'AddInform' ||
     id === 'Urge' ||
     id === 'Transfer' ||
     id === 'Delegate' ||
     id === 'Revise'
   )
-    return !!(props.canHandle && !isParticipant.value && btnOn(id) && !consultPending.value);
+    return !!(props.canHandle && isHostSeat.value && btnOn(id) && !consultPending.value);
   if (id === 'RemoveAssignee')
     return !!(
       props.canHandle &&
-      !isParticipant.value &&
+      isHostSeat.value &&
       btnOn(id) &&
       !consultPending.value &&
       removableAssignees.value.length
     );
   if (id === 'Consult' || id === 'Copyto')
-    return !!(props.canHandle && !isParticipant.value && btnOn(id));
+    return !!(props.canHandle && isHostSeat.value && btnOn(id));
   if (id === 'RecallConsult')
-    return !!(props.canHandle && !isParticipant.value && btnOn(id) && consultPending.value);
+    return !!(props.canHandle && isHostSeat.value && btnOn(id) && consultPending.value);
   if (id === 'Jump') return !!(props.showJump && btnOn(id));
   if (id === 'Withdraw') return !!(props.showWithdraw && btnOn(id));
   if (id === 'Resend') return !!(props.showResend && btnOn(id));
@@ -1773,7 +1839,9 @@ function openVerb(id: string) {
       openChangeAssignee();
       break;
     case 'AddAssignee':
-      openAddAssignee();
+    case 'AddAssist':
+    case 'AddInform':
+      openAddRole(id);
       break;
     case 'Urge':
       openUrge();
@@ -1855,9 +1923,8 @@ function ensureVerbSelectCount(id: string, count: number, label: string) {
   return true;
 }
 
-const isParticipant = computed(
-  () => Number(props.assigneeRole ?? 0) === 1
-);
+/** @deprecated 用 isAssistOrInform；保留别名避免模板漏改 */
+const isParticipant = isAssistOrInform;
 const consultPending = computed(() => !!props.consultPending);
 const openParticipantCount = computed(() => Number(props.openParticipantCount || 0));
 
@@ -2357,23 +2424,25 @@ async function onChangeAssignee() {
   }
 }
 
-function openAddAssignee() {
+function openAddRole(verbId: 'AddAssignee' | 'AddAssist' | 'AddInform' = 'AddAssignee') {
+  addVerbId.value = verbId;
   addPerformers.value = [];
   addComment.value = '';
   addVisible.value = true;
 }
 
-async function onAddAssignee() {
+async function onAddRole() {
+  const verbId = addVerbId.value;
   const activityId = String(
     pickField(props.task, 'ActivityId', 'activityId') || selectedActivityId.value || 'add'
   );
-  if (btnNeedsPick('AddAssignee')) {
-    if (!ensureVerbSelectCount('AddAssignee', addPerformers.value.length, btnLabel('AddAssignee'))) {
+  if (btnNeedsPick(verbId)) {
+    if (!ensureVerbSelectCount(verbId, addPerformers.value.length, btnLabel(verbId))) {
       return;
     }
   }
   const context = buildContext({
-    NextActivityPerformers: btnNeedsPick('AddAssignee')
+    NextActivityPerformers: btnNeedsPick(verbId)
       ? withPerformerList(activityId, addPerformers.value)
       : { [activityId]: [] }
   });
@@ -2383,7 +2452,9 @@ async function onAddAssignee() {
       comment: addComment.value.trim()
     };
   }
-  const ok = await execButton('AddAssignee', context, '已加人');
+  const doneMsg =
+    verbId === 'AddAssist' ? '已加协办' : verbId === 'AddInform' ? '已加知会' : '已加人';
+  const ok = await execButton(verbId, context, doneMsg);
   if (ok) {
     addVisible.value = false;
     addPerformers.value = [];

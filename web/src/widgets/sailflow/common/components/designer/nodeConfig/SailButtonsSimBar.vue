@@ -6,6 +6,11 @@
         <el-radio-button value="pc">PC</el-radio-button>
         <el-radio-button value="h5">H5</el-radio-button>
       </el-radio-group>
+      <el-radio-group v-model="previewRole" size="small">
+        <el-radio-button :value="0">主办</el-radio-button>
+        <el-radio-button :value="1">协办</el-radio-button>
+        <el-radio-button :value="2">知会</el-radio-button>
+      </el-radio-group>
       <span class="sf-btn-sim__tip">双击按钮打开完整配置</span>
     </div>
     <div class="sf-btn-sim__bar" :class="{ 'sf-btn-sim__bar--h5': previewPlat === 'h5' }">
@@ -66,9 +71,14 @@ const emit = defineEmits<{
 }>();
 
 const previewPlat = ref<SailButtonPlat>('pc');
+const previewRole = ref(0);
 
 const buckets = computed(() =>
-  bucketByPriority(props.buttons, { includeDisabled: true, plat: previewPlat.value })
+  bucketByPriority(props.buttons, {
+    includeDisabled: true,
+    plat: previewPlat.value,
+    assigneeRole: previewRole.value
+  })
 );
 
 const outerButtons = computed(() => [

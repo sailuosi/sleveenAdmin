@@ -179,10 +179,14 @@ public static class SailHostSchemaInitializer
             .createTable<SailProcessAlertLogEntity>();
         TryCreateIndex(kit, "IX_sf_preselect_pi_act", "sf_preselect_assignee",
             "process_instance_id", "activity_id");
+        TryCreateIndex(kit, "IX_sf_preselect_pi_act_role", "sf_preselect_assignee",
+            "process_instance_id", "activity_id", "assignee_role");
         TryCreateIndex(kit, "IX_sf_process_alert_log_pi_kind", "sf_process_alert_log",
             "process_instance_id", "kind", "fire_key");
         TryCreateIndex(kit, "IX_sf_picked_pi_act", "sf_picked_assignee",
             "process_instance_id", "activity_id");
+        TryCreateIndex(kit, "IX_sf_picked_pi_act_role", "sf_picked_assignee",
+            "process_instance_id", "activity_id", "assignee_role");
         TryCreateIndex(kit, "IX_sf_surrogate_grantor", "sf_surrogate",
             "grantor_id", "enabled", "process_id");
         TryCreateIndex(kit, "IX_sf_process_id_seq_pid_bucket", "sf_process_id_seq",

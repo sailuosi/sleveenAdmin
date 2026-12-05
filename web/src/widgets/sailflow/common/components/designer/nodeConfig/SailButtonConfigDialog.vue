@@ -59,6 +59,15 @@
         <p class="sf-btn-dlg__hint">不勾选 = 全平台</p>
       </el-form-item>
 
+      <el-form-item label="适用办理角色">
+        <el-checkbox-group v-model="roleChecks">
+          <el-checkbox :value="0">主办</el-checkbox>
+          <el-checkbox :value="1">协办</el-checkbox>
+          <el-checkbox :value="2">知会</el-checkbox>
+        </el-checkbox-group>
+        <p class="sf-btn-dlg__hint">不勾选 = 码表默认（推进类仅主办，阅办仅协办）</p>
+      </el-form-item>
+
       <el-row :gutter="12">
         <el-col :span="12">
           <el-form-item label="优先级">
@@ -181,9 +190,12 @@ import {
   SAIL_BUTTON_CATALOG,
   SAIL_BUTTON_OUTER_PRIORITY_MAX,
   SAIL_BUTTON_TYPE_CUSTOM,
+  defaultRolesFor,
   isCustomButton,
   normalizePlat,
+  normalizeRoles,
   parsePlat,
+  parseRoles,
   type SailButtonPlat,
   type SailButtonSetting
 } from '@sail/bpmn/buttonsCatalog';
@@ -214,6 +226,7 @@ const outerMax = SAIL_BUTTON_OUTER_PRIORITY_MAX;
 const visible = computed(() => props.modelValue);
 const draft = ref<SailButtonSetting | null>(null);
 const platChecks = ref<SailButtonPlat[]>([]);
+const roleChecks = ref<number[]>([]);
 const originalId = ref('');
 
 const isCustom = computed(() => isCustomButton(draft.value));
@@ -250,6 +263,7 @@ watch(
       theme: btn.theme || undefined,
       icon: btn.icon || undefined,
       plat: btn.plat || undefined,
+      roles: btn.roles || undefined,
       selectModel: btn.selectModel || undefined,
       scopeType: btn.scopeType || undefined,
       params: btn.params || undefined,
@@ -259,6 +273,8 @@ watch(
       attitudeRequire: !!btn.attitudeRequire
     };
     platChecks.value = [...parsePlat(btn.plat)];
+    const roleSet = parseRoles(btn.roles || defaultRolesFor(btn.id));
+    roleChecks.value = [...roleSet].sort((a, b) => a - b);
   },
   { immediate: true }
 );
@@ -285,6 +301,7 @@ function onConfirm() {
     displayName: (draft.value.displayName || id).trim() || id,
     type: isCustom.value ? SAIL_BUTTON_TYPE_CUSTOM : draft.value.type || undefined,
     plat: normalizePlat(platChecks.value),
+    roles: normalizeRoles(roleChecks.value),
     selectModel: draft.value.selectModel || undefined,
     scopeType: draft.value.scopeType || undefined,
     params: draft.value.params || undefined,

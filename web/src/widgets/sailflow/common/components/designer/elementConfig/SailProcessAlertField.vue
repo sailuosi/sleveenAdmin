@@ -1,5 +1,24 @@
 <template>
   <div class="sf-process-alert">
+    <el-form-item label="全局时限">
+      <div class="sf-process-alert__row">
+        <el-select v-model="model.globalLimitDayType" style="width: 110px">
+          <el-option label="自然日" value="calendar" />
+          <el-option label="工作日" value="workday" />
+        </el-select>
+        <el-input-number
+          v-model="model.globalLimitDays"
+          :min="0"
+          :max="3650"
+          :controls="false"
+          :value-on-clear="null"
+          placeholder="空"
+        />
+        <span>天</span>
+      </div>
+      <p class="sf-process-alert__hint">0 或空表示无时间限制；工作日跳过周六、周日</p>
+    </el-form-item>
+
     <el-form-item label="流程提醒">
       <el-checkbox-group v-model="remindChecks" class="sf-process-alert__checks">
         <el-checkbox value="none">无</el-checkbox>
@@ -104,6 +123,12 @@ const remindChecks = computed({
 }
 .sf-process-alert__inline {
   margin-top: 8px;
+}
+.sf-process-alert__hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.4;
 }
 .sf-process-alert :deep(.el-input-number) {
   width: 72px;

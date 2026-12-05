@@ -2,175 +2,220 @@
   <el-dialog
     v-model="visible"
     :title="title"
-    width="640px"
-    top="5vh"
+    :width="kind === 'gateway' ? '920px' : '640px'"
+    top="4vh"
     append-to-body
     destroy-on-close
     class="sf-el-config-dialog"
+    :class="{ 'sf-el-config-dialog--gateway': kind === 'gateway' }"
     @closed="onClosed"
   >
-    <el-form v-if="kind && model" label-width="120px" class="sf-el-config">
-      <el-card shadow="never" class="sf-el-config__card sf-el-config__card--meta">
-        <template #header><span class="sf-el-config__h">基本信息</span></template>
-        <el-form-item label="名称">
-          <el-input v-model="(model as any).name" clearable />
-        </el-form-item>
-        <el-form-item label="Id">
-          <el-input :model-value="(model as any).id" disabled />
-        </el-form-item>
-        <el-form-item label="文档说明">
-          <el-input v-model="(model as any).documentation" type="textarea" :rows="2" clearable />
-        </el-form-item>
-      </el-card>
+    <div
+      v-if="kind && model"
+      class="sf-el-config"
+      :class="{ 'sf-el-config--gateway': kind === 'gateway' }"
+    >
+      <navpanel
+        v-if="kind === 'gateway' && gateway"
+        class="sf-el-config__nav"
+        variant="flat"
+        :navs="gatewayNavItems"
+        :anchors="gatewayNavAnchors"
+        :default-nav="gatewayNavItems[0]?.anchor || gatewayNavItems[0]?.id"
+        height="100%"
+      >
+        <el-form label-width="120px" class="sf-el-config__form">
+          <el-card
+            id="sf-gw-basic"
+            shadow="never"
+            class="sf-el-config__card sf-el-config__card--meta"
+          >
+            <template #header><span class="sf-el-config__h">基本信息</span></template>
+            <el-form-item label="名称">
+              <el-input v-model="(model as any).name" clearable />
+            </el-form-item>
+            <el-form-item label="Id">
+              <el-input :model-value="(model as any).id" disabled />
+            </el-form-item>
+            <el-form-item label="文档说明">
+              <el-input v-model="(model as any).documentation" type="textarea" :rows="2" clearable />
+            </el-form-item>
+          </el-card>
 
-      <template v-if="kind === 'gateway' && gateway">
-        <el-card shadow="never" class="sf-el-config__card sf-el-config__card--gateway">
-          <template #header><span class="sf-el-config__h">网关扩展</span></template>
-          <el-form-item v-if="gateway.showSplit" label="扩展分支类型">
-            <el-select v-model="gateway.extraSplitType" style="width: 100%">
-              <el-option v-for="o in SPLIT_OPTS" :key="o.value" :label="o.label" :value="o.value" />
-            </el-select>
-          </el-form-item>
-          <el-form-item v-if="gateway.showJoin" label="扩展合并类型">
-            <el-select v-model="gateway.extraJoinType" style="width: 100%">
-              <el-option v-for="o in JOIN_OPTS" :key="o.value" :label="o.label" :value="o.value" />
-            </el-select>
-          </el-form-item>
-          <el-form-item v-if="gateway.showJoin" label="合并通过类型">
-            <el-select v-model="gateway.joinPassType" style="width: 100%">
-              <el-option v-for="o in PASS_OPTS" :key="o.value" :label="o.label" :value="o.value" />
-            </el-select>
-          </el-form-item>
-        </el-card>
-
-        <el-card
-          v-if="gateway.showJoin"
-          shadow="never"
-          class="sf-el-config__card sf-el-config__card--join-activate"
-        >
-          <template #header><span class="sf-el-config__h">合并激活（joinActivate）</span></template>
-          <el-form-item label="策略 Type">
-            <el-select v-model="gateway.joinActivate.type" clearable style="width: 100%">
-              <el-option
-                v-for="o in JOIN_POLICY_TYPE_OPTS"
-                :key="o.value || 'default'"
-                :label="o.label"
-                :value="o.value"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="threshold">
-            <el-input
-              v-model="gateway.joinActivate.threshold"
-              clearable
-              placeholder="空=全到齐；3 / 50%"
-            />
-          </el-form-item>
-          <el-form-item label="指定支">
-            <el-select
-              :model-value="branchIdsOf(gateway.joinActivate.branches)"
-              multiple
-              filterable
-              allow-create
-              default-first-option
-              clearable
-              style="width: 100%"
-              placeholder="入边 sequenceFlow id；空则用 threshold"
-              @update:model-value="(v) => setBranches(gateway.joinActivate, v)"
+          <el-card
+            id="sf-gw-ext"
+            shadow="never"
+            class="sf-el-config__card sf-el-config__card--gateway"
+          >
+            <template #header><span class="sf-el-config__h">网关扩展</span></template>
+            <el-form-item v-if="gateway.showSplit" label="扩展分支类型">
+              <el-select v-model="gateway.extraSplitType" style="width: 100%">
+                <el-option v-for="o in SPLIT_OPTS" :key="o.value" :label="o.label" :value="o.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="gateway.showJoin" label="扩展合并类型">
+              <el-select v-model="gateway.extraJoinType" style="width: 100%">
+                <el-option v-for="o in JOIN_OPTS" :key="o.value" :label="o.label" :value="o.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="gateway.showJoin" label="合并通过类型">
+              <el-select v-model="gateway.joinPassType" style="width: 100%">
+                <el-option v-for="o in PASS_OPTS" :key="o.value" :label="o.label" :value="o.value" />
+              </el-select>
+            </el-form-item>
+            <p
+              v-if="!gateway.showSplit && !gateway.showJoin"
+              class="sf-el-config__hint"
             >
-              <el-option
-                v-for="f in gateway.incomingFlows"
-                :key="f.id"
-                :label="f.name ? `${f.name} (${f.id})` : f.id"
-                :value="f.id"
+              请先连接入边/出边以识别分支或合并角色
+            </p>
+          </el-card>
+
+          <el-card
+            v-if="gateway.showJoin"
+            id="sf-gw-activate"
+            shadow="never"
+            class="sf-el-config__card sf-el-config__card--join-activate"
+          >
+            <template #header><span class="sf-el-config__h">合并激活（joinActivate）</span></template>
+            <el-form-item label="策略 Type">
+              <el-select v-model="gateway.joinActivate.type" clearable style="width: 100%">
+                <el-option
+                  v-for="o in JOIN_POLICY_TYPE_OPTS"
+                  :key="o.value || 'default'"
+                  :label="o.label"
+                  :value="o.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="threshold">
+              <el-input
+                v-model="gateway.joinActivate.threshold"
+                clearable
+                placeholder="空=全到齐；3 / 50%"
               />
-            </el-select>
-          </el-form-item>
-          <el-form-item v-if="gateway.joinActivate.branches" label="支模式">
-            <el-select v-model="gateway.joinActivate.branchMode" style="width: 100%">
-              <el-option
-                v-for="o in JOIN_BRANCH_MODE_OPTS"
-                :key="o.value"
-                :label="o.label"
-                :value="o.value"
+            </el-form-item>
+            <el-form-item label="指定支">
+              <el-select
+                :model-value="branchIdsOf(gateway.joinActivate.branches)"
+                multiple
+                filterable
+                allow-create
+                default-first-option
+                clearable
+                style="width: 100%"
+                placeholder="入边 sequenceFlow id；空则用 threshold"
+                @update:model-value="(v) => setBranches(gateway.joinActivate, v)"
+              >
+                <el-option
+                  v-for="f in gateway.incomingFlows"
+                  :key="f.id"
+                  :label="f.name ? `${f.name} (${f.id})` : f.id"
+                  :value="f.id"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="gateway.joinActivate.branches" label="支模式">
+              <el-select v-model="gateway.joinActivate.branchMode" style="width: 100%">
+                <el-option
+                  v-for="o in JOIN_BRANCH_MODE_OPTS"
+                  :key="o.value"
+                  :label="o.label"
+                  :value="o.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="取消余支">
+              <el-switch v-model="gateway.joinActivate.cancelRemaining" />
+            </el-form-item>
+          </el-card>
+
+          <el-card
+            v-if="gateway.showJoin"
+            id="sf-gw-leave"
+            shadow="never"
+            class="sf-el-config__card sf-el-config__card--join-leave"
+          >
+            <template #header><span class="sf-el-config__h">合并离开（joinLeave）</span></template>
+            <el-form-item label="策略 Type">
+              <el-select v-model="gateway.joinLeave.type" clearable style="width: 100%">
+                <el-option
+                  v-for="o in JOIN_POLICY_TYPE_OPTS"
+                  :key="o.value || 'default'"
+                  :label="o.label"
+                  :value="o.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="threshold">
+              <el-input
+                v-model="gateway.joinLeave.threshold"
+                clearable
+                placeholder="空=全到齐；3 / 50%"
               />
-            </el-select>
+            </el-form-item>
+            <el-form-item label="指定支">
+              <el-select
+                :model-value="branchIdsOf(gateway.joinLeave.branches)"
+                multiple
+                filterable
+                allow-create
+                default-first-option
+                clearable
+                style="width: 100%"
+                placeholder="入边 sequenceFlow id；空则用 threshold"
+                @update:model-value="(v) => setBranches(gateway.joinLeave, v)"
+              >
+                <el-option
+                  v-for="f in gateway.incomingFlows"
+                  :key="f.id"
+                  :label="f.name ? `${f.name} (${f.id})` : f.id"
+                  :value="f.id"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="gateway.joinLeave.branches" label="支模式">
+              <el-select v-model="gateway.joinLeave.branchMode" style="width: 100%">
+                <el-option
+                  v-for="o in JOIN_BRANCH_MODE_OPTS"
+                  :key="o.value"
+                  :label="o.label"
+                  :value="o.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="取消余支">
+              <el-switch v-model="gateway.joinLeave.cancelRemaining" />
+            </el-form-item>
+            <el-form-item label="迟到令牌">
+              <el-select v-model="gateway.joinLeave.lateArrival" style="width: 100%">
+                <el-option
+                  v-for="o in JOIN_LATE_ARRIVAL_OPTS"
+                  :key="o.value || 'reenter'"
+                  :label="o.label"
+                  :value="o.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-card>
+        </el-form>
+      </navpanel>
+
+      <el-form v-else label-width="120px" class="sf-el-config__form sf-el-config__form--scroll">
+        <el-card shadow="never" class="sf-el-config__card sf-el-config__card--meta">
+          <template #header><span class="sf-el-config__h">基本信息</span></template>
+          <el-form-item label="名称">
+            <el-input v-model="(model as any).name" clearable />
           </el-form-item>
-          <el-form-item label="取消余支">
-            <el-switch v-model="gateway.joinActivate.cancelRemaining" />
+          <el-form-item label="Id">
+            <el-input :model-value="(model as any).id" disabled />
+          </el-form-item>
+          <el-form-item label="文档说明">
+            <el-input v-model="(model as any).documentation" type="textarea" :rows="2" clearable />
           </el-form-item>
         </el-card>
 
-        <el-card
-          v-if="gateway.showJoin"
-          shadow="never"
-          class="sf-el-config__card sf-el-config__card--join-leave"
-        >
-          <template #header><span class="sf-el-config__h">合并离开（joinLeave）</span></template>
-          <el-form-item label="策略 Type">
-            <el-select v-model="gateway.joinLeave.type" clearable style="width: 100%">
-              <el-option
-                v-for="o in JOIN_POLICY_TYPE_OPTS"
-                :key="o.value || 'default'"
-                :label="o.label"
-                :value="o.value"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="threshold">
-            <el-input
-              v-model="gateway.joinLeave.threshold"
-              clearable
-              placeholder="空=全到齐；3 / 50%"
-            />
-          </el-form-item>
-          <el-form-item label="指定支">
-            <el-select
-              :model-value="branchIdsOf(gateway.joinLeave.branches)"
-              multiple
-              filterable
-              allow-create
-              default-first-option
-              clearable
-              style="width: 100%"
-              placeholder="入边 sequenceFlow id；空则用 threshold"
-              @update:model-value="(v) => setBranches(gateway.joinLeave, v)"
-            >
-              <el-option
-                v-for="f in gateway.incomingFlows"
-                :key="f.id"
-                :label="f.name ? `${f.name} (${f.id})` : f.id"
-                :value="f.id"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item v-if="gateway.joinLeave.branches" label="支模式">
-            <el-select v-model="gateway.joinLeave.branchMode" style="width: 100%">
-              <el-option
-                v-for="o in JOIN_BRANCH_MODE_OPTS"
-                :key="o.value"
-                :label="o.label"
-                :value="o.value"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="取消余支">
-            <el-switch v-model="gateway.joinLeave.cancelRemaining" />
-          </el-form-item>
-          <el-form-item label="迟到令牌">
-            <el-select v-model="gateway.joinLeave.lateArrival" style="width: 100%">
-              <el-option
-                v-for="o in JOIN_LATE_ARRIVAL_OPTS"
-                :key="o.value || 'reenter'"
-                :label="o.label"
-                :value="o.value"
-              />
-            </el-select>
-          </el-form-item>
-        </el-card>
-      </template>
-
-      <template v-else-if="kind === 'service' && service">
+        <template v-if="kind === 'service' && service">
         <el-card shadow="never" class="sf-el-config__card sf-el-config__card--service">
           <template #header><span class="sf-el-config__h">服务调用</span></template>
           <el-form-item label="调用类型">
@@ -306,7 +351,8 @@
           />
         </el-card>
       </template>
-    </el-form>
+      </el-form>
+    </div>
 
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
@@ -358,8 +404,39 @@ import {
   fetchProcessDefRows,
   type StaleSubBinding
 } from '@sail/bpmn/utils/subProcessVersionCheck';
+import navpanel from '@/ui/panels/navpanel.vue';
 
 defineOptions({ name: 'SailElementConfigDialog' });
+
+type NavItem = {
+  title: string;
+  id: string;
+  anchor: string;
+  color?: string;
+  titleColor?: string;
+  children?: NavItem[];
+};
+
+/** 与节点配置卡片色系对齐 */
+const NAV_TONE = {
+  meta: { color: '#3b82f6', titleColor: '#1e3a5f' },
+  policy: { color: '#ea580c', titleColor: '#9a3412' },
+  activate: { color: '#f97316', titleColor: '#c2410c' },
+  leave: { color: '#d97706', titleColor: '#92400e' }
+} as const;
+
+function navLeaf(
+  title: string,
+  id: string,
+  tone?: { color: string; titleColor: string }
+): NavItem {
+  return {
+    title,
+    id,
+    anchor: id,
+    ...(tone ? { color: tone.color, titleColor: tone.titleColor } : {})
+  };
+}
 
 const visible = ref(false);
 const saving = ref(false);
@@ -379,6 +456,34 @@ const model = ref<
 const gateway = computed(() => (kind.value === 'gateway' ? (model.value as SailGatewayModel) : null));
 const service = computed(() => (kind.value === 'service' ? (model.value as SailServiceModel) : null));
 
+const gatewayNavItems = computed((): NavItem[] => {
+  const g = gateway.value;
+  if (!g) return [];
+  const items: NavItem[] = [
+    navLeaf('基本信息', 'sf-gw-basic', NAV_TONE.meta),
+    navLeaf('网关扩展', 'sf-gw-ext', NAV_TONE.policy)
+  ];
+  if (g.showJoin) {
+    items.push(
+      navLeaf('合并激活', 'sf-gw-activate', NAV_TONE.activate),
+      navLeaf('合并离开', 'sf-gw-leave', NAV_TONE.leave)
+    );
+  }
+  return items;
+});
+
+const gatewayNavAnchors = computed(() => {
+  const ids: string[] = [];
+  const walk = (list: NavItem[]) => {
+    for (const n of list) {
+      ids.push(n.anchor);
+      if (n.children?.length) walk(n.children);
+    }
+  };
+  walk(gatewayNavItems.value);
+  return [...new Set(ids)];
+});
+
 function branchIdsOf(raw: string | undefined): string[] {
   if (!raw) return [];
   return String(raw)
@@ -392,6 +497,7 @@ function setBranches(phase: SailJoinPhaseModel, ids: string[] | unknown) {
   phase.branches = list.join(',');
   if (list.length && !phase.branchMode) phase.branchMode = 'All';
 }
+
 const script = computed(() => (kind.value === 'script' ? (model.value as SailScriptModel) : null));
 const rule = computed(() => (kind.value === 'rule' ? (model.value as SailRuleModel) : null));
 const sub = computed(() => (kind.value === 'subprocess' ? (model.value as SailSubProcessModel) : null));
@@ -562,14 +668,38 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .sf-el-config {
+  --sf-el-bg: #eef2f6;
+  --navbody-pad: 10px 12px 12px;
+  padding: 10px 2px 12px;
+  background: var(--sf-el-bg);
+  box-sizing: border-box;
+}
+/** 网关：与节点配置一致的 navpanel 页壳 */
+.sf-el-config--gateway {
+  height: min(72vh, 760px);
+  max-height: min(72vh, 760px);
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.sf-el-config__nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+.sf-el-config__nav :deep(.navbodyy) {
+  background: var(--sf-el-bg);
+}
+.sf-el-config__form {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.sf-el-config__form--scroll {
   max-height: min(70vh, 640px);
   overflow: auto;
-  padding: 10px 2px 12px;
-  background: #eef2f6;
-  box-sizing: border-box;
 }
 .sf-el-config :deep(.el-form-item) {
   margin-bottom: 12px;
@@ -596,6 +726,8 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: var(--sf-el-card-bg);
   box-shadow: 0 1px 2px rgba(15, 35, 70, 0.04);
+  height: auto;
+  overflow: visible;
 }
 .sf-el-config__card--meta {
   --sf-el-card-bg: #f3f7fc;
@@ -608,6 +740,18 @@ onBeforeUnmount(() => {
   --sf-el-card-border: rgba(234, 88, 12, 0.14);
   --sf-el-card-accent: #ea580c;
   --sf-el-card-title: #9a3412;
+}
+.sf-el-config__card--join-activate {
+  --sf-el-card-bg: #fff7ed;
+  --sf-el-card-border: rgba(249, 115, 22, 0.16);
+  --sf-el-card-accent: #f97316;
+  --sf-el-card-title: #c2410c;
+}
+.sf-el-config__card--join-leave {
+  --sf-el-card-bg: #fef3c7;
+  --sf-el-card-border: rgba(217, 119, 6, 0.16);
+  --sf-el-card-accent: #d97706;
+  --sf-el-card-title: #92400e;
 }
 .sf-el-config__card--service {
   --sf-el-card-bg: #f1faf4;
@@ -655,6 +799,8 @@ onBeforeUnmount(() => {
 }
 .sf-el-config__card :deep(.el-card__body) {
   padding: 4px 14px 12px;
+  height: auto;
+  overflow: visible;
 }
 .sf-el-config__h {
   position: relative;
@@ -684,6 +830,12 @@ onBeforeUnmount(() => {
 }
 .sf-el-config__stale {
   margin-bottom: 12px;
+}
+.sf-el-config__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.4;
 }
 </style>
 

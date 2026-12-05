@@ -43,6 +43,11 @@ export type SailButtonSetting = {
    * 空或缺省 = 全平台。
    */
   plat?: string;
+  /**
+   * 适用办理角色，如 `0` / `0,1` / `1,2`（主办/协办/知会）。
+   * 空或缺省 = 码表默认（见 defaultRolesFor）。
+   */
+  roles?: string;
   /** 批示意见必填（按钮级） */
   commentRequire?: boolean;
   /** 批示态度必选（按钮级） */
@@ -170,11 +175,72 @@ export function buttonMatchesPlat(
   return set.has(platform);
 }
 
+/** 码表默认适用角色（空配置回落）。0 主办 · 1 协办 · 2 知会 */
+export function defaultRolesFor(id: string): string {
+  const key = String(id || '').trim();
+  if (key === 'Acknowledge') return '1';
+  if (key === 'Save') return '0,1';
+  if (
+    key === 'Print' ||
+    key === 'Download' ||
+    key === 'Back' ||
+    key === 'Refresh' ||
+    key === 'Export' ||
+    key === 'RelateProcess'
+  )
+    return '0,1,2';
+  return '0';
+}
+
+export function parseRoles(roles: string | null | undefined): Set<number> {
+  const set = new Set<number>();
+  const raw = String(roles || '')
+    .split(/[,|;/\s]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  for (const p of raw) {
+    const lower = p.toLowerCase();
+    if (lower === 'host' || lower === 'approver' || p === '0') set.add(0);
+    else if (lower === 'assist' || lower === 'participant' || p === '1') set.add(1);
+    else if (lower === 'inform' || p === '2') set.add(2);
+    else {
+      const n = Number(p);
+      if (Number.isInteger(n) && n >= 0 && n <= 2) set.add(n);
+    }
+  }
+  return set;
+}
+
+export function normalizeRoles(roles: string | string[] | number[] | null | undefined): string | undefined {
+  const parts = Array.isArray(roles)
+    ? roles.map(String)
+    : String(roles || '')
+        .split(/[,|;/\s]+/)
+        .map(s => s.trim());
+  const set = parseRoles(parts.join(','));
+  if (!set.size) return undefined;
+  return [...set].sort((a, b) => a - b).join(',');
+}
+
+/** 空 roles → 码表默认；当前席须命中。 */
+export function buttonMatchesRole(
+  b: SailButtonSetting | null | undefined,
+  assigneeRole: number | null | undefined
+): boolean {
+  if (!b) return false;
+  const role = assigneeRole == null || Number.isNaN(Number(assigneeRole)) ? 0 : Number(assigneeRole);
+  const raw = normalizeRoles(b.roles) || defaultRolesFor(b.id);
+  const set = parseRoles(raw);
+  return set.has(role);
+}
+
 export type BucketByPriorityOptions = {
   /** 设计器仿真：含未启用按钮 */
   includeDisabled?: boolean;
   /** 按适用平台过滤；不传则不过滤 plat */
   plat?: SailButtonPlat;
+  /** 按办理角色过滤；不传则不过滤 roles */
+  assigneeRole?: number | null;
 };
 
 /** 按 priority 分桶；桶内按 sort。默认仅含 enable!==false。 */
@@ -189,6 +255,10 @@ export function bucketByPriority(
   if (options?.plat) {
     const plat = options.plat;
     list = list.filter(b => buttonMatchesPlat(b, plat));
+  }
+  if (options?.assigneeRole !== undefined && options?.assigneeRole !== null) {
+    const role = options.assigneeRole;
+    list = list.filter(b => buttonMatchesRole(b, role));
   }
   const sortInBucket = (arr: SailButtonSetting[]) =>
     [...arr].sort((a, b) => {
@@ -469,6 +539,7 @@ function normalizeButtonRow(raw: Record<string, unknown> | SailButtonSetting | n
     icon: (r.icon ?? r.Icon) as string | undefined,
     theme: (r.theme ?? r.Theme) as string | undefined,
     plat: normalizePlat((r.plat ?? r.Plat) as string | undefined),
+    roles: normalizeRoles((r.roles ?? r.Roles) as string | undefined),
     commentRequire:
       r.commentRequire != null
         ? !!(r.commentRequire as boolean)
@@ -525,6 +596,7 @@ export function mergeButtonsSetting(
       icon: hit?.icon,
       theme: hit?.theme,
       plat: normalizePlat(hit?.plat),
+      roles: normalizeRoles(hit?.roles) || defaultRolesFor(def.id),
       commentRequire: hit?.commentRequire,
       attitudeRequire: hit?.attitudeRequire ?? def.defaultAttitudeRequire
     };
@@ -547,6 +619,7 @@ export function mergeButtonsSetting(
       icon: hit.icon,
       theme: hit.theme,
       plat: normalizePlat(hit.plat),
+      roles: normalizeRoles(hit.roles) || defaultRolesFor(hit.id),
       commentRequire: hit.commentRequire,
       attitudeRequire: hit.attitudeRequire
     });

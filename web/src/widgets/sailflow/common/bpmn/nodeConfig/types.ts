@@ -96,6 +96,25 @@ export type SailOpinionPolicyModel = {
   attitudes: SailOpinionAttitude[];
 };
 
+/** 协办 / 知会席：父 assigneeResolve 下可选子块；enabled=false 不写 XML（无席） */
+export type SailSeatResolveModel = {
+  enabled: boolean;
+  selectModel: string;
+  resolveType: string;
+  resolveParams: string;
+};
+
+export function defaultSeatResolve(
+  selectModel = 'Pick'
+): SailSeatResolveModel {
+  return {
+    enabled: false,
+    selectModel,
+    resolveType: '',
+    resolveParams: ''
+  };
+}
+
 export type SailNodeConfigModel = {
   id: string;
   name: string;
@@ -105,10 +124,14 @@ export type SailNodeConfigModel = {
   /** BPMN multi-instance: '' | parallel | sequential */
   loopCharacteristics: string;
   loopCardinality: string;
-  /** 待办人：操作模式 selectModel + 人员范围 Scope */
+  /** 待办人：操作模式 selectModel + 人员范围 Scope（主办 Host） */
   assigneeSelectModel: string;
   assigneeResolveType: string;
   assigneeResolveParams: string;
+  /** 协办 sf:assist；未启用 = 无席 */
+  assist: SailSeatResolveModel;
+  /** 知会 sf:inform；未启用 = 无席 */
+  inform: SailSeatResolveModel;
   /** 运行时选人器（sf:CandidateSelector） */
   candidateSelectorType: string;
   candidateSelectorParams: string;

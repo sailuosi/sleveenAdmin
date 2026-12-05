@@ -22,27 +22,35 @@ public class SailPreselectAssigneeService
         _wf = wf ?? throw new ArgumentNullException(nameof(wf));
     }
 
-    public PerformerList Load(string processInstanceId, string activityId) =>
-        _store.Load(processInstanceId, activityId);
+    public PerformerList Load(string processInstanceId, string activityId, int assigneeRole = 0) =>
+        _store.Load(processInstanceId, activityId, assigneeRole);
 
-    public void Replace(string processInstanceId, string activityId, PerformerList performers) =>
-        _store.Replace(processInstanceId, activityId, performers);
+    public void Replace(
+        string processInstanceId,
+        string activityId,
+        PerformerList performers,
+        int assigneeRole = 0) =>
+        _store.Replace(processInstanceId, activityId, performers, assigneeRole);
 
-    public void Clear(string processInstanceId, string activityId) =>
-        _store.Clear(processInstanceId, activityId);
+    public void Clear(string processInstanceId, string activityId, int assigneeRole = 0) =>
+        _store.Clear(processInstanceId, activityId, assigneeRole);
+
+    public void ClearAllRoles(string processInstanceId, string activityId) =>
+        _store.ClearAllRoles(processInstanceId, activityId);
 
     public void ClearAll(string processInstanceId) =>
         _store.ClearAll(processInstanceId);
 
     /// <summary>
-    /// 整节点覆盖；校验 writer ∈ allowPreselectFrom 与 min/maxSelect。
+    /// 整节点按角色覆盖；校验 writer ∈ allowPreselectFrom 与 min/maxSelect。
     /// </summary>
     public int PersistFromPerformerMap(
         string? processInstanceId,
         IDictionary<string, PerformerList>? map,
         string? writerActivityId,
         string? processId,
-        string? version)
+        string? version,
+        int assigneeRole = 0)
     {
         if (string.IsNullOrWhiteSpace(processInstanceId) || map == null || map.Count == 0)
             return 0;
@@ -53,6 +61,7 @@ public class SailPreselectAssigneeService
                 + AssigneeReasonCodes.PreselectWriterNotAllowed);
 
         var xml = TryLoadXml(processId, version);
+        var role = NormalizeRole(assigneeRole);
         var n = 0;
         foreach (var kv in map)
         {
@@ -60,15 +69,15 @@ public class SailPreselectAssigneeService
                 continue;
             var activityId = kv.Key.Trim();
             var list = kv.Value ?? new PerformerList();
-            EnsureCanWrite(xml, activityId, writerActivityId.Trim(), list.Count);
-            _store.Replace(processInstanceId, activityId, list);
+            EnsureCanWrite(xml, activityId, writerActivityId.Trim(), list.Count, role);
+            _store.Replace(processInstanceId, activityId, list, role);
             n++;
         }
 
         return n;
     }
 
-    /// <summary>扫描流程定义中 selectModel=Preselect 的用户任务。</summary>
+    /// <summary>扫描流程定义中 selectModel=Preselect 的用户任务（含协办/知会子块）。</summary>
     public IList<PreselectTargetDto> ListTargets(string? processId, string? version)
     {
         if (string.IsNullOrWhiteSpace(processId))
@@ -82,6 +91,7 @@ public class SailPreselectAssigneeService
             {
                 ActivityId = t.ActivityId,
                 ActivityName = t.ActivityName,
+                AssigneeRole = t.AssigneeRole,
                 MinSelect = t.MinSelect,
                 MaxSelect = t.MaxSelect,
                 AllowPreselectFrom = t.AllowPreselectFrom?.ToList() ?? new List<string> { "Start" },
@@ -100,9 +110,14 @@ public class SailPreselectAssigneeService
         return _wf.GetProcessFile(processId.Trim(), ver)?.XmlContent;
     }
 
-    static void EnsureCanWrite(string? xml, string activityId, string writerActivityId, int count)
+    static void EnsureCanWrite(
+        string? xml,
+        string activityId,
+        string writerActivityId,
+        int count,
+        int assigneeRole)
     {
-        var target = SailPreselectTargetCatalog.Find(xml, activityId);
+        var target = SailPreselectTargetCatalog.Find(xml, activityId, assigneeRole);
         ConfigPair pair;
         if (target != null)
         {
@@ -128,18 +143,22 @@ public class SailPreselectAssigneeService
         string? processId,
         string? version,
         string? processInstanceId,
-        string? activityId)
+        string? activityId,
+        int assigneeRole = 0)
     {
+        var role = NormalizeRole(assigneeRole);
         var dto = new PreselectNextProbeDto
         {
-            ActivityId = activityId?.Trim() ?? ""
+            ActivityId = activityId?.Trim() ?? "",
+            AssigneeRole = role
         };
         if (string.IsNullOrWhiteSpace(activityId))
             return dto;
 
         var targets = ListTargets(processId, version);
         var hit = targets.FirstOrDefault(t =>
-            string.Equals(t.ActivityId, activityId.Trim(), StringComparison.OrdinalIgnoreCase));
+            string.Equals(t.ActivityId, activityId.Trim(), StringComparison.OrdinalIgnoreCase)
+            && t.AssigneeRole == role);
         if (hit == null)
             return dto;
 
@@ -147,10 +166,13 @@ public class SailPreselectAssigneeService
         if (string.IsNullOrWhiteSpace(processInstanceId))
             return dto;
 
-        var list = _store.Load(processInstanceId.Trim(), activityId.Trim());
+        var list = _store.Load(processInstanceId.Trim(), activityId.Trim(), role);
         dto.Performers = list.Select(PreselectPerformerDto.From).ToList();
         dto.HasPerformers = dto.Performers.Count > 0;
         dto.SkipManualPick = dto.HasPerformers;
         return dto;
     }
+
+    static int NormalizeRole(int assigneeRole) =>
+        assigneeRole is 1 or 2 ? assigneeRole : 0;
 }

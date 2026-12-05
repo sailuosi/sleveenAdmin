@@ -6,24 +6,27 @@ using SleveenAdmin.Sailflow.Utility;
 namespace SleveenAdmin.Sailflow.Assignee;
 
 /// <summary>
-/// 预选仓 kit 首参实现（表 <c>sf_preselect_assignee</c>；覆盖=物理删后插）。
+/// 预选仓 kit 首参实现（表 <c>sf_preselect_assignee</c>；覆盖=物理删后插；键含 assignee_role）。
 /// </summary>
 public class SleveenPreselectAssigneeStorage : IPreselectAssigneeStorage
 {
     public IReadOnlyList<AssigneeItemRow> ListByActivity(
         SQLBuilder kit,
         string processInstanceId,
-        string activityId)
+        string activityId,
+        int assigneeRole)
     {
         ArgumentNullException.ThrowIfNull(kit);
         if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
             return Array.Empty<AssigneeItemRow>();
 
         var piId = SailId.Require(processInstanceId, nameof(processInstanceId));
+        var role = NormalizeRole(assigneeRole);
         var clip = kit.useClip();
         clip.from<SailPreselectAssigneeEntity>(out var t);
         clip.where(() => t.ProcessInstanceId, piId);
         clip.where(() => t.ActivityId, activityId.Trim());
+        clip.where(() => t.AssigneeRole, role);
         clip.orderBy(() => t.SortNo);
         var rows = clip.select(t).queryList()?.ToList() ?? new List<SailPreselectAssigneeEntity>();
         return rows.Select(ToRow).ToList();
@@ -33,6 +36,7 @@ public class SleveenPreselectAssigneeStorage : IPreselectAssigneeStorage
         SQLBuilder kit,
         string processInstanceId,
         string activityId,
+        int assigneeRole,
         IReadOnlyList<AssigneeItemRow> rows)
     {
         ArgumentNullException.ThrowIfNull(kit);
@@ -41,7 +45,8 @@ public class SleveenPreselectAssigneeStorage : IPreselectAssigneeStorage
 
         var piId = SailId.Require(processInstanceId, nameof(processInstanceId));
         var aid = activityId.Trim();
-        ClearByActivity(kit, processInstanceId, aid);
+        var role = NormalizeRole(assigneeRole);
+        ClearByActivity(kit, processInstanceId, aid, role);
 
         if (rows == null || rows.Count == 0)
             return;
@@ -58,6 +63,7 @@ public class SleveenPreselectAssigneeStorage : IPreselectAssigneeStorage
                 Id = SailId.New(),
                 ProcessInstanceId = piId,
                 ActivityId = aid,
+                AssigneeRole = role,
                 UserId = r.UserId.Trim(),
                 UserName = string.IsNullOrWhiteSpace(r.UserName) ? r.UserId.Trim() : r.UserName.Trim(),
                 GroupId = NullIfEmpty(r.GroupId),
@@ -78,7 +84,23 @@ public class SleveenPreselectAssigneeStorage : IPreselectAssigneeStorage
         kit.useRepo<SailPreselectAssigneeEntity>().InsertRange(entities);
     }
 
-    public void ClearByActivity(SQLBuilder kit, string processInstanceId, string activityId)
+    public void ClearByActivity(
+        SQLBuilder kit,
+        string processInstanceId,
+        string activityId,
+        int assigneeRole)
+    {
+        ArgumentNullException.ThrowIfNull(kit);
+        if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
+            return;
+        var pi = SailId.Require(processInstanceId, nameof(processInstanceId));
+        var aid = activityId.Trim();
+        var role = NormalizeRole(assigneeRole);
+        kit.useRepo<SailPreselectAssigneeEntity>()
+            .Delete(x => x.ProcessInstanceId == pi && x.ActivityId == aid && x.AssigneeRole == role);
+    }
+
+    public void ClearAllRolesByActivity(SQLBuilder kit, string processInstanceId, string activityId)
     {
         ArgumentNullException.ThrowIfNull(kit);
         if (string.IsNullOrWhiteSpace(processInstanceId) || string.IsNullOrWhiteSpace(activityId))
@@ -98,6 +120,9 @@ public class SleveenPreselectAssigneeStorage : IPreselectAssigneeStorage
         kit.useRepo<SailPreselectAssigneeEntity>()
             .Delete(x => x.ProcessInstanceId == pi);
     }
+
+    static int NormalizeRole(int assigneeRole) =>
+        assigneeRole is 1 or 2 ? assigneeRole : 0;
 
     static AssigneeItemRow ToRow(SailPreselectAssigneeEntity e) => new()
     {

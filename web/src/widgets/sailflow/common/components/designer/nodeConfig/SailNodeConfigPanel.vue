@@ -118,7 +118,96 @@
             type="info"
             :closable="false"
             show-icon
-            title="selectModel=Fixed|Pick|Preselect；Scope 为人员集合码（空/AnyMan=任意选人）。发起自选用 Preselect+allowPreselectFrom含Start。"
+            title="主办（Host）定范围。selectModel=Fixed|Pick|Preselect；Scope 为空/AnyMan=任意选人。发起自选用 Preselect+allowPreselectFrom含Start。"
+          />
+        </el-card>
+
+        <!-- 3a 协办 / 知会（父 Resolve 可选子块；未启用=无席） -->
+        <el-card id="sf-nc-assignee-assist" shadow="never" class="sf-node-config__card sf-node-config__card--assignee">
+          <template #header>
+            <div class="sf-node-config__card-hd">
+              <span class="sf-node-config__h">协办 · Assist</span>
+              <el-switch v-model="model.assist.enabled" inline-prompt active-text="开" inactive-text="关" />
+            </div>
+          </template>
+          <template v-if="model.assist.enabled">
+            <el-form-item label="操作模式">
+              <el-select v-model="model.assist.selectModel" style="width: 100%">
+                <el-option
+                  v-for="o in selectModels"
+                  :key="o.value"
+                  :label="o.label"
+                  :value="o.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="人员范围">
+              <el-select v-model="model.assist.resolveType" filterable clearable style="width: 100%">
+                <el-option
+                  v-for="o in resolveTypes"
+                  :key="o.value"
+                  :label="o.label"
+                  :value="o.value"
+                />
+              </el-select>
+            </el-form-item>
+            <SailAssigneeParamsForm
+              v-model="model.assist.resolveParams"
+              kind="resolve"
+              :type="model.assist.resolveType"
+              :select-model="model.assist.selectModel"
+            />
+          </template>
+          <el-alert
+            v-else
+            type="info"
+            :closable="false"
+            show-icon
+            title="未启用 = 不写 sf:assist，运行时无协办席。"
+          />
+        </el-card>
+
+        <el-card id="sf-nc-assignee-inform" shadow="never" class="sf-node-config__card sf-node-config__card--assignee">
+          <template #header>
+            <div class="sf-node-config__card-hd">
+              <span class="sf-node-config__h">知会 · Inform</span>
+              <el-switch v-model="model.inform.enabled" inline-prompt active-text="开" inactive-text="关" />
+            </div>
+          </template>
+          <template v-if="model.inform.enabled">
+            <el-form-item label="操作模式">
+              <el-select v-model="model.inform.selectModel" style="width: 100%">
+                <el-option
+                  v-for="o in selectModels"
+                  :key="o.value"
+                  :label="o.label"
+                  :value="o.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="人员范围">
+              <el-select v-model="model.inform.resolveType" filterable clearable style="width: 100%">
+                <el-option
+                  v-for="o in resolveTypes"
+                  :key="o.value"
+                  :label="o.label"
+                  :value="o.value"
+                />
+              </el-select>
+            </el-form-item>
+            <SailAssigneeParamsForm
+              v-model="model.inform.resolveParams"
+              kind="resolve"
+              :type="model.inform.resolveType"
+              :select-model="model.inform.selectModel"
+            />
+          </template>
+          <el-alert
+            v-else
+            type="info"
+            :closable="false"
+            show-icon
+            title="未启用 = 不写 sf:inform，运行时无知会席。"
           />
         </el-card>
 
@@ -809,6 +898,8 @@ const navItems = computed((): NavItem[] => {
   if (isManualApprove.value) {
     const assigneeChildren = [
       navLeaf('定范围', 'sf-nc-assignee-scope'),
+      navLeaf('协办', 'sf-nc-assignee-assist'),
+      navLeaf('知会', 'sf-nc-assignee-inform'),
       navLeaf('选人器', 'sf-nc-assignee-picker'),
       navLeaf('办理模式', 'sf-nc-assignee-leave')
     ];

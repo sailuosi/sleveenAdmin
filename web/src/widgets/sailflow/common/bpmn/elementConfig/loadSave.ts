@@ -39,7 +39,6 @@ import {
   readProcessAlert,
   writeProcessAlert
 } from '../utils/processAlertUtil';
-import { ensureChildExtension } from '../utils/sfExtension';
 
 type Moddle = { create: (type: string, props?: object) => any };
 type Modeling = {
