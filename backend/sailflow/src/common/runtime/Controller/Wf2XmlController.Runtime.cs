@@ -150,6 +150,36 @@ public partial class Wf2XmlController
         }
     }
 
+    /// <summary>POST api/Wf2Xml/AddAssistProcess · 协办（扁节点追加协办席）</summary>
+    [HttpPost]
+    public async Task<ResponseResult> AddAssistProcess([FromBody] FlowCommandContext context)
+    {
+        try
+        {
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.AddAssistProcessAsync(context, HttpContext.RequestAborted));
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult.Error(ex.Message);
+        }
+    }
+
+    /// <summary>POST api/Wf2Xml/AddInformProcess · 知会（扁节点追加知会席）</summary>
+    [HttpPost]
+    public async Task<ResponseResult> AddInformProcess([FromBody] FlowCommandContext context)
+    {
+        try
+        {
+            SailAuthIdentity.BindContext(User, context);
+            return FromExecuted(await _workflowService.AddInformProcessAsync(context, HttpContext.RequestAborted));
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult.Error(ex.Message);
+        }
+    }
+
     /// <summary>POST api/Wf2Xml/UrgeProcess · 催办</summary>
     [HttpPost]
     public async Task<ResponseResult> UrgeProcess([FromBody] FlowCommandContext context)
@@ -1829,7 +1859,8 @@ public partial class Wf2XmlController
 
     static bool IsConsultLockedButton(string? id) =>
         id is "Approve" or "Reject" or "SendBack" or "SignForward" or "RemoveAssignee"
-            or "ChangeAssignee" or "AddAssignee" or "Urge" or "Transfer" or "Delegate"
+            or "ChangeAssignee" or "AddAssignee" or "AddAssist" or "AddInform"
+            or "Urge" or "Transfer" or "Delegate"
             or "Revise" or "Resend" or "Jump" or "Close";
 
     private static ResponseResult FromExecuted(WfExecutedResult wfResult)

@@ -56,6 +56,29 @@ function normalizeMergeType(raw: unknown) {
   return '0';
 }
 
+const ROLE_LEAVE_ACTIONS = new Set(['Cancel', 'Complete', 'Keep']);
+
+function normalizeRoleLeaveAction(raw: unknown, fallback: string) {
+  const s = str(raw).trim();
+  if (!s) return fallback;
+  const hit = [...ROLE_LEAVE_ACTIONS].find(a => a.toLowerCase() === s.toLowerCase());
+  return hit ?? fallback;
+}
+
+/** sf:roleLeave@assist/@inform → UI；缺省 Cancel / Keep */
+export function readRoleLeaveFromExtension(ext: {
+  assist?: unknown;
+  inform?: unknown;
+} | null | undefined): {
+  assist: string;
+  inform: string;
+} {
+  return {
+    assist: normalizeRoleLeaveAction(ext?.assist, 'Cancel'),
+    inform: normalizeRoleLeaveAction(ext?.inform, 'Keep')
+  };
+}
+
 function normalizeFieldPerm(p: {
   field?: string;
   title?: string;
@@ -136,6 +159,8 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
   const resolve = getExtension(bo, 'sf:AssigneeResolve');
   const candSel = getExtension(bo, 'sf:CandidateSelector');
   const leave = getExtension(bo, 'sf:LeaveJudge');
+  const roleLeave = getExtension(bo, 'sf:RoleLeave') || getExtension(bo, 'sf:roleLeave');
+  const roleLeaveParsed = readRoleLeaveFromExtension(roleLeave);
   const ms = getExtension(bo, 'sf:MultiSignDetail');
   const buttons = getExtension(bo, 'sf:ButtonsSetting');
   const policyExt = getExtension(bo, 'sf:NodePolicy');
@@ -193,6 +218,8 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     candidateSelectorParams: str(candSel?.params),
     leaveJudgeType: str(leave?.type),
     leaveJudgeParams: str(leave?.params),
+    roleLeaveAssist: roleLeaveParsed.assist,
+    roleLeaveInform: roleLeaveParsed.inform,
     multiSign: {
       complexType: str(ms?.complexType) || '0',
       mergeType: normalizeMergeType(ms?.mergeType),
@@ -348,6 +375,10 @@ export function saveNodeConfig(
   const leave = ensureChildExtension(bo, 'sf:LeaveJudge', moddle);
   leave.type = model.leaveJudgeType;
   leave.params = model.leaveJudgeParams;
+
+  const roleLeave = ensureChildExtension(bo, 'sf:RoleLeave', moddle);
+  roleLeave.assist = normalizeRoleLeaveAction(model.roleLeaveAssist, 'Cancel');
+  roleLeave.inform = normalizeRoleLeaveAction(model.roleLeaveInform, 'Keep');
 
   // 会签类 Leave + 串行 → SignTogether Sequence；并行默认扁平不写 MultiSign
   if (isCountersignLeave(String(model.leaveJudgeType ?? '')) && isSequenceMerge(model.multiSign?.mergeType ?? '')) {

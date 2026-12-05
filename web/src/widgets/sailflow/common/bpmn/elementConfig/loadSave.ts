@@ -108,13 +108,17 @@ function parseJoinPhase(ext: ModdleEl | undefined): SailJoinPhaseModel {
     phase.cancelRemaining =
       o.cancelRemaining === true ||
       String(o.cancelRemaining).toLowerCase() === 'true';
+    const late = String(o.lateArrival || '').trim();
+    if (/^ignore$/i.test(late)) phase.lateArrival = 'Ignore';
+    else if (/^reject$/i.test(late)) phase.lateArrival = 'Reject';
+    else if (/^reenter$/i.test(late)) phase.lateArrival = '';
   } catch {
     // 非法 JSON：留空字段
   }
   return phase;
 }
 
-function buildJoinParams(phase: SailJoinPhaseModel): string {
+function buildJoinParams(phase: SailJoinPhaseModel, includeLateArrival: boolean): string {
   const o: Record<string, unknown> = {};
   const th = (phase.threshold || '').trim();
   if (th) o.threshold = th;
@@ -127,15 +131,22 @@ function buildJoinParams(phase: SailJoinPhaseModel): string {
     o.branchMode = phase.branchMode === 'Any' ? 'Any' : 'All';
   }
   if (phase.cancelRemaining) o.cancelRemaining = true;
+  if (includeLateArrival) {
+    const late = (phase.lateArrival || '').trim();
+    if (/^ignore$/i.test(late)) o.lateArrival = 'Ignore';
+    else if (/^reject$/i.test(late)) o.lateArrival = 'Reject';
+  }
   return Object.keys(o).length ? JSON.stringify(o) : '';
 }
 
-function joinPhaseHasContent(phase: SailJoinPhaseModel): boolean {
+function joinPhaseHasContent(phase: SailJoinPhaseModel, includeLateArrival: boolean): boolean {
+  const late = includeLateArrival && /^(ignore|reject)$/i.test((phase.lateArrival || '').trim());
   return !!(
     (phase.type || '').trim() ||
     (phase.threshold || '').trim() ||
     (phase.branches || '').trim() ||
-    phase.cancelRemaining
+    phase.cancelRemaining ||
+    late
   );
 }
 
@@ -145,13 +156,14 @@ function writeJoinPhase(
   phase: SailJoinPhaseModel,
   moddle: Moddle
 ) {
-  if (!joinPhaseHasContent(phase)) {
+  const includeLateArrival = typeName === 'sf:JoinLeave';
+  if (!joinPhaseHasContent(phase, includeLateArrival)) {
     removeChildExtension(bo, typeName);
     return;
   }
   const ext = ensureChildExtension(bo, typeName, moddle);
   ext.type = (phase.type || '').trim() || undefined;
-  const params = buildJoinParams(phase);
+  const params = buildJoinParams(phase, includeLateArrival);
   ext.params = params || undefined;
 }
 

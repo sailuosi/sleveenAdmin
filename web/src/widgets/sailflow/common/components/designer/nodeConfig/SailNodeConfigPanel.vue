@@ -176,6 +176,32 @@
             show-icon
             title="Race=或签先过；Collaborate/GroupCollaborate=同意达阈才过，否决看 vetoPolicy（缺省 Any=一票否决；Threshold/Soft 见 Params）；Captain=关卡全拒才驳回（组员否决不算）"
           />
+          <el-form-item label="协办离开">
+            <el-select v-model="model.roleLeaveAssist" style="width: 100%">
+              <el-option
+                v-for="o in roleLeaveActions"
+                :key="'assist-' + o.value"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="知会离开">
+            <el-select v-model="model.roleLeaveInform" style="width: 100%">
+              <el-option
+                v-for="o in roleLeaveActions"
+                :key="'inform-' + o.value"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-alert
+            type="info"
+            :closable="false"
+            show-icon
+            title="节点离开后未办结席：Cancel=取消；Complete=系统代阅办结；Keep=保持可继续阅知。默认协办 Cancel、知会 Keep；沟通参与者跟随协办。"
+          />
         </el-card>
 
         <!-- 5 会签拓扑：仅会签类 Leave；并行扁平不写 MultiSign -->
@@ -740,6 +766,11 @@ const emit = defineEmits<{
 const selectModels = SELECT_MODEL_OPTIONS;
 const resolveTypes = RESOLVE_TYPE_OPTIONS;
 const leaveTypes = LEAVE_TYPE_OPTIONS;
+const roleLeaveActions = [
+  { value: 'Cancel', label: 'Cancel · 取消' },
+  { value: 'Complete', label: 'Complete · 系统代阅' },
+  { value: 'Keep', label: 'Keep · 保持待办' }
+];
 
 /** OrgRelative 默认 Fixed（相对规则固定派发） */
 watch(

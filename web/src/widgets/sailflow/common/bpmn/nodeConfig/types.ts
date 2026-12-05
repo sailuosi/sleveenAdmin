@@ -115,6 +115,13 @@ export type SailNodeConfigModel = {
   /** 办理模式 */
   leaveJudgeType: string;
   leaveJudgeParams: string;
+  /**
+   * 节点离开 · 协办处置（sf:roleLeave@assist）：Cancel | Complete | Keep；默认 Cancel。
+   * 沟通参与者跟随协办。
+   */
+  roleLeaveAssist: string;
+  /** 节点离开 · 知会处置（sf:roleLeave@inform）；默认 Keep */
+  roleLeaveInform: string;
   /** 会签 */
   multiSign: {
     complexType: string;

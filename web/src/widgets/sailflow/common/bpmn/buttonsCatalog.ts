@@ -273,6 +273,22 @@ export const SAIL_BUTTON_CATALOG: SailButtonDef[] = [
     note: '扁节点追加普通办理人（增量）；也可经加签对话框「普通加人」路由；不压加签栈'
   },
   {
+    id: 'AddAssist',
+    displayName: '协办',
+    engine: 'AddAssistProcess',
+    contexts: ['handle', 'admin'],
+    defaultEnable: false,
+    note: '扁节点追加协办席（role=1，无 ConsultSrc、不锁主办）；≠ 沟通'
+  },
+  {
+    id: 'AddInform',
+    displayName: '知会',
+    engine: 'AddInformProcess',
+    contexts: ['handle', 'admin'],
+    defaultEnable: false,
+    note: '扁节点追加知会席（role=2，无意见、不锁主办）；≠ 抄送'
+  },
+  {
     id: 'Urge',
     displayName: '催办',
     engine: 'UrgeProcess',

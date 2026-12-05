@@ -48,6 +48,8 @@ public static class SailButtonsCatalog
         new() { Id = "RemoveAssignee", DisplayName = "减签", Enable = true, Engine = "RemoveAssigneeProcess", Priority = 11, Sort = 30 },
         new() { Id = "ChangeAssignee", DisplayName = "改派", Enable = false, Engine = "ChangeAssigneeProcess", Priority = 11, Sort = 40 },
         new() { Id = "AddAssignee", DisplayName = "加人", Enable = false, Engine = "AddAssigneeProcess", Priority = 11, Sort = 50 },
+        new() { Id = "AddAssist", DisplayName = "协办", Enable = false, Engine = "AddAssistProcess", Priority = 11, Sort = 55 },
+        new() { Id = "AddInform", DisplayName = "知会", Enable = false, Engine = "AddInformProcess", Priority = 11, Sort = 58 },
         new() { Id = "Urge", DisplayName = "催办", Enable = false, Engine = "UrgeProcess", Priority = 11, Sort = 60 },
         new() { Id = "Transfer", DisplayName = "转办", Enable = true, Engine = "TransferProcess", Priority = 11, Sort = 70 },
         new() { Id = "Delegate", DisplayName = "委派", Enable = false, Engine = "DelegateProcess", Priority = 11, Sort = 80 },

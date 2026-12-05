@@ -18,6 +18,11 @@ export type SailJoinPhaseModel = {
   /** All=指定全部；Any=指定任一；空且无 branches 时忽略 */
   branchMode: '' | 'All' | 'Any';
   cancelRemaining: boolean;
+  /**
+   * 离开后迟到令牌（仅 joinLeave 有效）：空=Reenter；Ignore|Reject。
+   * @see 专题-汇聚离开后迟到令牌
+   */
+  lateArrival: '' | 'Reenter' | 'Ignore' | 'Reject';
 };
 
 export type SailGatewayModel = {
@@ -176,13 +181,21 @@ export const JOIN_BRANCH_MODE_OPTS = [
   { label: '指定任一（Any）', value: 'Any' }
 ];
 
+/** 汇聚离开后迟到令牌；空=可再入（不写 params） */
+export const JOIN_LATE_ARRIVAL_OPTS = [
+  { label: '可再入（默认）', value: '' },
+  { label: '静默丢弃', value: 'Ignore' },
+  { label: '明确拒绝', value: 'Reject' }
+];
+
 export function emptyJoinPhase(): SailJoinPhaseModel {
   return {
     type: '',
     threshold: '',
     branches: '',
     branchMode: 'All',
-    cancelRemaining: false
+    cancelRemaining: false,
+    lateArrival: ''
   };
 }
 

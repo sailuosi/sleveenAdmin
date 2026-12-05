@@ -157,6 +157,16 @@
           <el-form-item label="取消余支">
             <el-switch v-model="gateway.joinLeave.cancelRemaining" />
           </el-form-item>
+          <el-form-item label="迟到令牌">
+            <el-select v-model="gateway.joinLeave.lateArrival" style="width: 100%">
+              <el-option
+                v-for="o in JOIN_LATE_ARRIVAL_OPTS"
+                :key="o.value || 'reenter'"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
         </el-card>
       </template>
 
@@ -327,6 +337,7 @@ import {
   AI_OPTS,
   HTTP_OPTS,
   JOIN_BRANCH_MODE_OPTS,
+  JOIN_LATE_ARRIVAL_OPTS,
   JOIN_OPTS,
   JOIN_POLICY_TYPE_OPTS,
   METHOD_OPTS,

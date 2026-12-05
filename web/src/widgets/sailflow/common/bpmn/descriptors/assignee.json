@@ -38,6 +38,22 @@
       ]
     },
     {
+      "name": "RoleLeave",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "assist",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "inform",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
       "name": "CandidateSelector",
       "superClass": ["Element"],
       "properties": [
