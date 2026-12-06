@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -13,7 +12,7 @@ public static class MooSqlSetup
 {
     public const int DefaultPosition = 0;
 
-    public static IServiceCollection AddMooSql(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddMooSQL(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<DBCoonfigOptions>(configuration.GetSection(DBCoonfigOptions.SectionName));
         services.AddSingleton<DBInsCash>(sp => CreateCash(sp));
@@ -28,8 +27,7 @@ public static class MooSqlSetup
             throw new InvalidOperationException("DBCoonfig:Connections 不能为空。");
 
         var env = sp.GetService<IHostEnvironment>();
-        // 先加载实体程序集以触发 ModuleInitializer，再装入 Client（读侧有则自动用，不必 useAotMode）
-        EnsureAdminAssembliesLoaded();
+        // 只读配置建 Client；物化器由各模块加载时 ModuleInitializer 写入，此处 Apply（不扫 DLL）
         var cash = new DBClientBuilder()
             .registerGeneratedMaterializers()
             .doBuild();
@@ -100,43 +98,6 @@ public static class MooSqlSetup
         }
 
         return changed ? string.Join(';', rebuilt) : connectString;
-    }
-
-    /// <summary>
-    /// 加载入口程序集已引用的 SleveenAdmin.*，确保 SG ModuleInitializer 已写入引导表后再 RegisterGenerated*。
-    /// </summary>
-    internal static void EnsureAdminAssembliesLoaded()
-    {
-        var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            var n = asm.GetName().Name;
-            if (!string.IsNullOrEmpty(n))
-                loaded.Add(n);
-        }
-
-        var entry = Assembly.GetEntryAssembly();
-        if (entry == null)
-            return;
-
-        foreach (var name in entry.GetReferencedAssemblies())
-        {
-            if (name.Name == null
-                || !name.Name.StartsWith("SleveenAdmin.", StringComparison.OrdinalIgnoreCase)
-                || name.Name.Equals("SleveenAdmin.Foundation", StringComparison.OrdinalIgnoreCase)
-                || name.Name.Equals("SleveenAdmin.Generators", StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (loaded.Contains(name.Name))
-                continue;
-            try
-            {
-                Assembly.Load(name);
-            }
-            catch
-            {
-                // 可选模块未部署时忽略
-            }
-        }
     }
 }
 

@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using sailflow.hosting;
+using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Integration.UnifiedReport;
 namespace SleveenAdmin.Sailflow.Timeout;
 
 /// <summary>流程预警 / 结束后通知发起人：走门户日程通道（与引擎无关）。</summary>
 public sealed class SailProcessAlertNotify(
+    SailClient sail,
     UnifiedReportClient portal,
     IOptions<UnifiedReportOptions> portalOpts,
     ILogger<SailProcessAlertNotify> logger)
@@ -25,6 +27,12 @@ public sealed class SailProcessAlertNotify(
         if (!opts.Enabled)
         {
             logger.LogDebug("ProcessAlert portal disabled, skip notify pi={Pi}", processInstanceId);
+            return;
+        }
+
+        if (sail.IsProcessDebugByInstance(processInstanceId))
+        {
+            logger.LogDebug("ProcessAlert skip for debug_mode pi={Pi} title={Title}", processInstanceId, title);
             return;
         }
 

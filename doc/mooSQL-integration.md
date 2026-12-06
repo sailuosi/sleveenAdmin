@@ -93,7 +93,7 @@ my/                                 # 仓库�?
 - 产出读侧 Materializer + 写侧 Accessor（`ReadValue`/`WriteValue`/`IsNull`）+ `Xxx_EntityMeta.Create`（编译期 `EntityInfo` 工厂）。
 - ModuleInitializer 只 `GeneratedClientBootstrap.Add(c => { c.RegisterEntityFactory(...); c.RegisterMaterializer(...); c.RegisterAccessor(...); })`，**不写** `MaterializerRegistry` 静态查找表。
 - 首次 `getEntityInfo` 若 Client 已注册工厂则跳过 `MooEntityAnalyser` 特性反射；未命中仍走解析器。
-- [`MooSqlSetup`](../backend/core/SleveenAdmin.Foundation/src/Data/MooSqlSetup.cs)：先加载 `SleveenAdmin.*`，再 `registerGeneratedMaterializers()`（Apply 安装器到 Client）；**不必** `useAotMode`。
+- [`MooSqlSetup`](../backend/core/SleveenAdmin.Foundation/src/Data/MooSqlSetup.cs)：只读 `DBCoonfig` 建 Client，并 `registerGeneratedMaterializers()`（Apply 已加载模块的安装器）；**不扫 DLL**；**不必** `useAotMode`。模块由宿主 Setup / ApplicationPart 正常加载时触发 ModuleInitializer。
 
 ---
 
@@ -159,13 +159,12 @@ builder.Services.AddMooSql(builder.Configuration);
 ### 3.3 构建 DBInsCash 流程
 
 ```csharp
-EnsureAdminAssembliesLoaded(); // 触发各实体程序集 ModuleInitializer
 var cash = new DBClientBuilder()
-    .registerGeneratedMaterializers() // EntityInfo 工厂 + 物化器 + Accessor 装入 Client；不必 useAotMode
+    .registerGeneratedMaterializers() // Apply 已加载模块的 EntityInfo / 物化器 / Accessor；不必 useAotMode
     .doBuild();
 // 未注册工厂的类型仍走 InternalEntityParser / MooEntityAnalyser 解析 [SooTable] / [SooColumn]
 
-cash.addConfig(options.Connections);
+cash.addConfig(options.Connections); // 只读配置
 ```
 
 开发环境下附加 `MooSqlQueryWatchor`：SQL 执行异常时写�?`log/moosql/errSql{yyyyMMdd}.txt`�?

@@ -1243,6 +1243,7 @@ public partial class Wf2XmlController
                 }
 
                 ApplyConsultWorkbenchState(dto, task);
+                ApplyTakeOnWorkbenchState(dto, task);
 
                 // 批示墙：仅有效开启时 Enabled=true（空组也保留）
                 try
@@ -1857,11 +1858,50 @@ public partial class Wf2XmlController
         }
     }
 
+    /// <summary>
+    /// 与引擎 <c>ConsultPendingGuard.LockedOperations</c> 对齐的办理条裁剪。
+    /// VoteSubmit≡Run；不含 Urge/Consult/Acknowledge/RecallConsult。
+    /// </summary>
     static bool IsConsultLockedButton(string? id) =>
-        id is "Approve" or "Reject" or "SendBack" or "SignForward" or "RemoveAssignee"
-            or "ChangeAssignee" or "AddAssignee" or "AddAssist" or "AddInform"
-            or "Urge" or "Transfer" or "Delegate"
+        id is "Approve" or "VoteSubmit" or "Reject" or "SendBack" or "SignForward"
+            or "RemoveAssignee" or "ChangeAssignee" or "AddAssignee" or "AddAssist" or "AddInform"
+            or "TakeOn" or "Transfer" or "Delegate"
             or "Revise" or "Resend" or "Jump" or "Close";
+
+    /// <summary>认领：仅 Leave=Race/GroupRace 且存在同伴打开待办时启用 TakeOn。</summary>
+    void ApplyTakeOnWorkbenchState(ApprovalWorkbenchDto dto, TaskViewEntity task)
+    {
+        try
+        {
+            using var kit = _sail.UseRunSQL();
+            var peers = _sail.ManagerFactory.Tasks.ListTakeOnPeersToClose(
+                kit,
+                task.TaskId,
+                out var leaveType);
+            dto.LeaveJudgeType = leaveType;
+            dto.TakeOnPeerCount = peers?.Count ?? 0;
+
+            var allow = TakeOnPeerHelper.IsTakeOnLeaveAllowed(leaveType)
+                        && dto.TakeOnPeerCount > 0
+                        && !AssigneeRoleHelper.IsParticipant(task.AssigneeRole);
+
+            foreach (var b in dto.ButtonsSetting ?? [])
+            {
+                if (!string.Equals(b.Id, "TakeOn", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                b.Enable = allow && b.Enable;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "ApplyTakeOnWorkbenchState failed");
+            foreach (var b in dto.ButtonsSetting ?? [])
+            {
+                if (string.Equals(b.Id, "TakeOn", StringComparison.OrdinalIgnoreCase))
+                    b.Enable = false;
+            }
+        }
+    }
 
     private static ResponseResult FromExecuted(WfExecutedResult wfResult)
     {

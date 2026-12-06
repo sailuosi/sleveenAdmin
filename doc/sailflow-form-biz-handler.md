@@ -1,6 +1,7 @@
 # 业务表单生命周期 Handler（§H）
 
-> 一业务一类：`ISailFormBizHandler`。流转仍走 OA 按钮 → 引擎命令；Handler 只做业务单读写与状态。
+> 一业务一类：`ISailFormBizHandler`。流转仍走 OA 按钮 → 引擎命令；Handler 只做业务单读写与状态。  
+> 产品专题（业务状态回写）：sailflow 仓 `doc/sail/OA/专题-业务状态回写.md`。
 
 ## 契约
 

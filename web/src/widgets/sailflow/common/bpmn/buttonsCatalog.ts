@@ -78,11 +78,19 @@ export function isCustomButton(b: SailButtonSetting | null | undefined): boolean
  */
 export const SAIL_BUTTON_OUTER_PRIORITY_MAX = 10;
 
-/** 未配 priority：Approve/Acknowledge/Resend/Save→1，SendBack/Print→2，Back/Refresh/RelateProcess→3，其余→11 */
+/** 未配 priority：Approve/Acknowledge/Resend/TakeOn/Save→1，SendBack/Print→2，Back/Refresh/RelateProcess→3，其余→11 */
 export function defaultPriorityFor(id: string): number {
   const key = String(id || '').trim();
   // Resend：有 BackSrc 时作「返送退回人」，与通过同级外露（§G）
-  if (key === 'Approve' || key === 'Acknowledge' || key === 'Resend' || key === 'Save') return 1;
+  // TakeOn：或签认领，priority=1 外露
+  if (
+    key === 'Approve' ||
+    key === 'Acknowledge' ||
+    key === 'Resend' ||
+    key === 'TakeOn' ||
+    key === 'Save'
+  )
+    return 1;
   if (key === 'SendBack' || key === 'Print') return 2;
   if (key === 'Back' || key === 'Refresh' || key === 'RelateProcess') return 3;
   return 11;
@@ -90,12 +98,13 @@ export function defaultPriorityFor(id: string): number {
 
 /**
  * 未配 sort 时的默认序（越小越靠前）。
- * Approve/VoteSubmit→10，Resend→15（仅次于通过），其余回落码表序。
+ * Approve/VoteSubmit→10，Resend→15，TakeOn→25，其余回落码表序。
  */
 export function defaultSortFor(id: string): number | null {
   const key = String(id || '').trim();
   if (key === 'Approve' || key === 'VoteSubmit') return 10;
   if (key === 'Resend') return 15;
+  if (key === 'TakeOn') return 25;
   return null;
 }
 
@@ -436,6 +445,14 @@ export const SAIL_BUTTON_CATALOG: SailButtonDef[] = [
     contexts: ['handle', 'done'],
     defaultEnable: true,
     note: '有 BackSrc 时作「返送退回人」（§G）；默认 priority=1、sort=15（仅次于通过）；文案由办理台覆盖'
+  },
+  {
+    id: 'TakeOn',
+    displayName: '认领',
+    engine: 'TakeOnProcess',
+    contexts: ['handle'],
+    defaultEnable: true,
+    note: '仅 Leave=Race/GroupRace 且有同伴打开待办时启用；sort 默认 25，排在返送之后'
   },
   {
     id: 'Jump',

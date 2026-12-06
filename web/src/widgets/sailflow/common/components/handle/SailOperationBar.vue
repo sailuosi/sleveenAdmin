@@ -157,6 +157,17 @@
         >
           {{ btnLabel('Urge') }}
         </el-button>
+        <el-button
+          v-if="btnOn('TakeOn') && !consultPending && isOuterBtn('TakeOn')"
+          :plain="btnPlain('TakeOn')"
+          :link="isTextBtn('TakeOn')"
+          :type="btnType('TakeOn', 'primary')"
+          :style="{ order: btnOrder('TakeOn') }"
+          :loading="loading"
+          @click="onTakeOn"
+        >
+          {{ btnLabel('TakeOn') }}
+        </el-button>
         <!-- 批示区内直录，工具栏不再提供「写批示」弹窗入口 -->
         <el-button
           v-if="btnOn('Transfer') && !consultPending && isOuterBtn('Transfer')"
@@ -1754,6 +1765,7 @@ function isVerbVisibleForPage(id: string): boolean {
     id === 'AddAssist' ||
     id === 'AddInform' ||
     id === 'Urge' ||
+    id === 'TakeOn' ||
     id === 'Transfer' ||
     id === 'Delegate' ||
     id === 'Revise'
@@ -1845,6 +1857,9 @@ function openVerb(id: string) {
       break;
     case 'Urge':
       openUrge();
+      break;
+    case 'TakeOn':
+      onTakeOn();
       break;
     case 'Transfer':
       transferVisible.value = true;
@@ -2480,6 +2495,19 @@ async function onUrge() {
     urgeVisible.value = false;
     urgePerformers.value = [];
   }
+}
+
+async function onTakeOn() {
+  try {
+    await ElMessageBox.confirm(
+      '认领后将旁关本节点其他打开待办，仅保留你一人办理，且不自动流转。确认认领？',
+      btnLabel('TakeOn'),
+      { type: 'warning' }
+    );
+  } catch {
+    return;
+  }
+  await execButton('TakeOn', buildContext(), '已认领');
 }
 
 function openWriteOpinion(replyTo?: string, replyHint?: string) {

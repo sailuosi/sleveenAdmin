@@ -4,6 +4,7 @@ using sailflow.data;
 using sailflow.hosting;
 using sailflow.hooks;
 using sailflow.msg.SideEffect;
+using SleveenAdmin.Sailflow.Hosting;
 
 namespace SleveenAdmin.Sailflow.Integration.UnifiedReport;
 
@@ -48,6 +49,15 @@ public sealed class PortalScheduleTaskNotifier : ReliableTaskNotifierBase
         if (ctx.Kind is not (TaskNotifyKind.Created or TaskNotifyKind.Completed
                 or TaskNotifyKind.Cancelled or TaskNotifyKind.Urged or TaskNotifyKind.Entrusted))
             return;
+
+        // 定义调试态：跳过门户推送，不抛异常（避免 Outbox 死信）
+        if (_sail.IsProcessDebugByInstance(ctx.ProcessInstanceId))
+        {
+            _logger.LogDebug(
+                "[PortalSchedule] skip for debug_mode pi={Pi} task={TaskId} kind={Kind}",
+                ctx.ProcessInstanceId, ctx.TaskId, ctx.Kind);
+            return;
+        }
 
         var taskInfo = BuildTaskInfo(ctx);
         // Entrusted（委派建受托待办）与 Created 一样推新日程
