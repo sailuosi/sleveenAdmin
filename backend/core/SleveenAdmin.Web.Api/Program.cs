@@ -48,7 +48,7 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true);
 
 builder.Services.AddMooProjectOptions(builder.Configuration);
-builder.Services.AddMooSql(builder.Configuration);
+builder.Services.AddMooSQL(builder.Configuration);
 builder.Services.AddSleveenAdminFoundationServices();
 builder.Services.AddSailflowHost(builder.Configuration);
 builder.Services.AddSleveenAdminSystem(builder.Configuration);

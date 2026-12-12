@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>SleveenAdmin.Sailflow</RootNamespace>
     <AssemblyName>SleveenAdmin.Sailflow</AssemblyName>
-    <Description>Sailflow host thin layer for SleveenAdmin (controllers + DI); engine via local ProjectReference sailflow.biz</Description>
+    <Description>Sailflow host thin layer for SleveenAdmin (controllers + DI); engine via NuGet sailflow.biz</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,8 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 开发期：对接本地 sailflow 源（含 Weight/ProxySignId/EndType）；发布再切回 NuGet -->
-    <ProjectReference Include="..\..\..\sailflow\src\biz\host\sailflow.biz.csproj" />
+    <PackageReference Include="sailflow.biz" Version="$(SailflowBizPackageVersion)" />
     <ProjectReference Include="..\core\SleveenAdmin.Foundation\SleveenAdmin.Foundation.csproj" />
     <ProjectReference Include="..\generators\SleveenAdmin.Generators\SleveenAdmin.Generators.csproj"
                       OutputItemType="Analyzer"
