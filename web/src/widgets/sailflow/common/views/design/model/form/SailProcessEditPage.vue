@@ -307,7 +307,7 @@
           </ul>
 
           <p class="sf-model-edit__help-tip">
-            建议先「保存」再「发布」。分步保存只校验当前步骤；发布会校验全部必填项。节点发布前请确认：取人方式、办理模式、启用的操作按钮均已配齐。
+            建议先「保存」再「发布」。保存与切换步骤不校验必填；仅「发布」会校验全部必填项。节点发布前请确认：取人方式、办理模式、启用的操作按钮均已配齐。
           </p>
         </div>
       </div>
@@ -545,32 +545,6 @@ function buildSavePayload() {
   };
 }
 
-async function validateCurrentStep() {
-  if (currentStep.value === 0) {
-    try {
-      await validateBasic();
-    } catch {
-      throw new Error('请完善基本信息');
-    }
-    return;
-  }
-  if (currentStep.value === 1) {
-    try {
-      await validateForm();
-    } catch {
-      throw new Error('请完善表单设计信息');
-    }
-    return;
-  }
-  if (currentStep.value === 2 && formData.value.processId) {
-    try {
-      await validateProcess();
-    } catch (e: any) {
-      throw new Error(e?.message || '请设计流程');
-    }
-  }
-}
-
 async function validateAllSteps() {
   try {
     await validateBasic();
@@ -597,8 +571,7 @@ async function validateAllSteps() {
 async function handleSave() {
   saving.value = true;
   try {
-    // 保存只校验当前步骤，便于分步填写；发布时再全量校验
-    await validateCurrentStep();
+    // 保存不校验必填；仅发布走全量校验
     // 流程设计步：先让 iframe 内设计器落库 BPMN，再写元数据
     if (currentStep.value === 2 && formData.value.processId) {
       const ok = await processDesignRef.value?.saveDesigner?.();
@@ -630,7 +603,7 @@ async function handleSave() {
       });
     }
   } catch (e: unknown) {
-    ElMessage.warning(e instanceof Error ? e.message : '请完善必填信息');
+    ElMessage.error(e instanceof Error ? e.message : '保存失败');
   } finally {
     saving.value = false;
   }
@@ -675,23 +648,15 @@ async function handleDeploy() {
 }
 
 async function handleStepClick(index: number) {
-  try {
-    if (index > 0) await validateBasic();
-    if (index > 1) await validateForm();
-    if (index > 2 && formData.value.processId) {
-      // 流程设计软校验：未保存可不阻断切到更多设置
-    }
-    currentStep.value = index;
-    if (index === 2) {
-      await nextTick();
-      processDesignRef.value?.refresh?.();
-    }
-    if (index === 3) {
-      await nextTick();
-      extraSettingsRef.value?.initData?.();
-    }
-  } catch {
-    ElMessage.warning('请先完善当前步骤必填信息');
+  // 步骤切换不校验必填，便于分步编辑；仅「发布」做全量校验
+  currentStep.value = index;
+  if (index === 2) {
+    await nextTick();
+    processDesignRef.value?.refresh?.();
+  }
+  if (index === 3) {
+    await nextTick();
+    extraSettingsRef.value?.initData?.();
   }
 }
 

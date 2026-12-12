@@ -54,47 +54,46 @@ declare module "@elegant-router/types" {
     "_views_portal_config": "/views/portal/config";
     "_views_portal_design": "/views/portal/design";
     "_views_portal_page": "/views/portal/page";
+    "_widgets_oa_views_mail_OaExternalMailPage": "/widgets/oa/views/mail/OaExternalMailPage";
+    "_widgets_oa_views_mail_OaInternalMailPage": "/widgets/oa/views/mail/OaInternalMailPage";
+    "_widgets_oa_views_meeting_OaMeetingHubPage": "/widgets/oa/views/meeting/OaMeetingHubPage";
+    "_widgets_oa_views_plan_OaPlanHubPage": "/widgets/oa/views/plan/OaPlanHubPage";
+    "_widgets_oa_views_task_OaTaskHubPage": "/widgets/oa/views/task/OaTaskHubPage";
     "_widgets_officeman_views_ebook_category_Page_Biz_Sa_EbCataList": "/widgets/officeman/views/ebook/category/Page/Biz_Sa_EbCataList";
     "_widgets_officeman_views_ebook_material_Page_Biz_Sa_EbMatList": "/widgets/officeman/views/ebook/material/Page/Biz_Sa_EbMatList";
     "_widgets_officeman_views_ebook_note_Page_Biz_Sa_EbNoteList": "/widgets/officeman/views/ebook/note/Page/Biz_Sa_EbNoteList";
     "_widgets_officeman_views_ebook_topic_Page_Biz_Sa_EbTopicList": "/widgets/officeman/views/ebook/topic/Page/Biz_Sa_EbTopicList";
     "_widgets_portaldesign_views_designPage": "/widgets/portaldesign/views/designPage";
-  | "_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList"
-  | "_widgets_sailflow_common_views_design_form_SailFormEditorPage"
-  | "_widgets_sailflow_common_views_design_form_SailFormListPage"
-  | "_widgets_sailflow_common_views_design_form_VC_ListVC_VC_Sail_FormList"
-  | "_widgets_sailflow_common_views_design_model_form_BasicInfo"
-  | "_widgets_sailflow_common_views_design_model_form_ExtraSettings"
-  | "_widgets_sailflow_common_views_design_model_form_FormDesign"
-  | "_widgets_sailflow_common_views_design_model_form_ProcessDesign"
-  | "_widgets_sailflow_common_views_design_model_form_SailProcessEditPage"
-  | "_widgets_sailflow_common_views_design_SailAiModelPage"
-  | "_widgets_sailflow_common_views_design_SailDesignerPage"
-  | "_widgets_sailflow_common_views_design_SailDesignerVuePage"
-  | "_widgets_sailflow_common_views_design_SailKnowledgeBasePage"
-  | "_widgets_sailflow_common_views_design_SailRuleSetPage"
-  | "_widgets_sailflow_common_views_design_SailTemplateGalleryPage"
-  | "_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage"
-  | "_widgets_sailflow_common_views_manager_ops_SailCategoryPage"
-  | "_widgets_sailflow_common_views_manager_ops_SailOutboxPage"
-  | "_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage"
-  | "_widgets_sailflow_common_views_manager_ops_SailReportPage"
-  | "_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList"
-  | "_widgets_sailflow_common_views_manager_process_SailProcessListPage"
-  | "_widgets_sailflow_common_views_manager_process_SailProcessManagerPage"
-  | "_widgets_sailflow_common_views_manager_process_VC_ListVC_VC_Sail_ProcessList"
-  | "_widgets_sailflow_common_views_manager_task_SailTaskManagerPage"
-  | "_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage"
-  | "_widgets_sailflow_common_views_mine_demo_SailLeavePage"
-  | "_widgets_sailflow_common_views_mine_process_SailProcessCreatePage"
-  | "_widgets_sailflow_common_views_mine_process_SailProcessDetailPage"
-  | "_widgets_sailflow_common_views_mine_process_SailProcessMyPage"
-  | "_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage"
-  | "_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage"
-  | "_widgets_sailflow_common_views_mine_task_SailSurrogatePage"
-  | "_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage"
-  | "_widgets_sailflow_common_views_mine_task_SailTaskDonePage"
-  | "_widgets_sailflow_common_views_mine_task_SailTaskTodoPage"
+    "_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList": "/widgets/sailflow/common/views/design/form/Page/Biz_Sail_FormList";
+    "_widgets_sailflow_common_views_design_form_SailFormEditorPage": "/widgets/sailflow/common/views/design/form/SailFormEditorPage";
+    "_widgets_sailflow_common_views_design_form_SailFormListPage": "/widgets/sailflow/common/views/design/form/SailFormListPage";
+    "_widgets_sailflow_common_views_design_model_form_SailProcessEditPage": "/widgets/sailflow/common/views/design/model/form/SailProcessEditPage";
+    "_widgets_sailflow_common_views_design_SailAiModelPage": "/widgets/sailflow/common/views/design/SailAiModelPage";
+    "_widgets_sailflow_common_views_design_SailDesignerPage": "/widgets/sailflow/common/views/design/SailDesignerPage";
+    "_widgets_sailflow_common_views_design_SailDesignerVuePage": "/widgets/sailflow/common/views/design/SailDesignerVuePage";
+    "_widgets_sailflow_common_views_design_SailKnowledgeBasePage": "/widgets/sailflow/common/views/design/SailKnowledgeBasePage";
+    "_widgets_sailflow_common_views_design_SailRuleSetPage": "/widgets/sailflow/common/views/design/SailRuleSetPage";
+    "_widgets_sailflow_common_views_design_SailTemplateGalleryPage": "/widgets/sailflow/common/views/design/SailTemplateGalleryPage";
+    "_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage": "/widgets/sailflow/common/views/manager/debug/SailFlowDebugHubPage";
+    "_widgets_sailflow_common_views_manager_ops_SailCategoryPage": "/widgets/sailflow/common/views/manager/ops/SailCategoryPage";
+    "_widgets_sailflow_common_views_manager_ops_SailOutboxPage": "/widgets/sailflow/common/views/manager/ops/SailOutboxPage";
+    "_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage": "/widgets/sailflow/common/views/manager/ops/SailPortalPushLogPage";
+    "_widgets_sailflow_common_views_manager_ops_SailReportPage": "/widgets/sailflow/common/views/manager/ops/SailReportPage";
+    "_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList": "/widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList";
+    "_widgets_sailflow_common_views_manager_process_SailProcessListPage": "/widgets/sailflow/common/views/manager/process/SailProcessListPage";
+    "_widgets_sailflow_common_views_manager_process_SailProcessManagerPage": "/widgets/sailflow/common/views/manager/process/SailProcessManagerPage";
+    "_widgets_sailflow_common_views_manager_task_SailTaskManagerPage": "/widgets/sailflow/common/views/manager/task/SailTaskManagerPage";
+    "_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage": "/widgets/sailflow/common/views/mine/demo/SailLeaveDetailPage";
+    "_widgets_sailflow_common_views_mine_demo_SailLeavePage": "/widgets/sailflow/common/views/mine/demo/SailLeavePage";
+    "_widgets_sailflow_common_views_mine_process_SailProcessCreatePage": "/widgets/sailflow/common/views/mine/process/SailProcessCreatePage";
+    "_widgets_sailflow_common_views_mine_process_SailProcessDetailPage": "/widgets/sailflow/common/views/mine/process/SailProcessDetailPage";
+    "_widgets_sailflow_common_views_mine_process_SailProcessMyPage": "/widgets/sailflow/common/views/mine/process/SailProcessMyPage";
+    "_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage": "/widgets/sailflow/common/views/mine/process/SailProcessStartHubPage";
+    "_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage": "/widgets/sailflow/common/views/mine/task/SailApprovalPhrasePage";
+    "_widgets_sailflow_common_views_mine_task_SailSurrogatePage": "/widgets/sailflow/common/views/mine/task/SailSurrogatePage";
+    "_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage": "/widgets/sailflow/common/views/mine/task/SailTaskCopytoPage";
+    "_widgets_sailflow_common_views_mine_task_SailTaskDonePage": "/widgets/sailflow/common/views/mine/task/SailTaskDonePage";
+    "_widgets_sailflow_common_views_mine_task_SailTaskTodoPage": "/widgets/sailflow/common/views/mine/task/SailTaskTodoPage";
     "_widgets_sysext_views_AuthBag_pages_authitemlistPage": "/widgets/sysext/views/AuthBag/pages/authitemlistPage";
     "_widgets_sysext_views_ccflow_CCFlowBizPage": "/widgets/sysext/views/ccflow/CCFlowBizPage";
     "_widgets_sysext_views_ccflow_CCGeneFlowPage": "/widgets/sysext/views/ccflow/CCGeneFlowPage";
@@ -207,4 +206,3 @@ declare module "@elegant-router/types" {
    */
   export type AutoRouterRoute = AutoRouterSingleView | AutoRouterRedirect;
 }
-

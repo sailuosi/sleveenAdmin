@@ -39,6 +39,11 @@ const routePathMap: RoutePathMap = {
   "_views_portal_config": "/views/portal/config",
   "_views_portal_design": "/views/portal/design",
   "_views_portal_page": "/views/portal/page",
+  "_widgets_oa_views_mail_OaExternalMailPage": "/widgets/oa/views/mail/OaExternalMailPage",
+  "_widgets_oa_views_mail_OaInternalMailPage": "/widgets/oa/views/mail/OaInternalMailPage",
+  "_widgets_oa_views_meeting_OaMeetingHubPage": "/widgets/oa/views/meeting/OaMeetingHubPage",
+  "_widgets_oa_views_plan_OaPlanHubPage": "/widgets/oa/views/plan/OaPlanHubPage",
+  "_widgets_oa_views_task_OaTaskHubPage": "/widgets/oa/views/task/OaTaskHubPage",
   "_widgets_officeman_views_ebook_category_Page_Biz_Sa_EbCataList": "/widgets/officeman/views/ebook/category/Page/Biz_Sa_EbCataList",
   "_widgets_officeman_views_ebook_material_Page_Biz_Sa_EbMatList": "/widgets/officeman/views/ebook/material/Page/Biz_Sa_EbMatList",
   "_widgets_officeman_views_ebook_note_Page_Biz_Sa_EbNoteList": "/widgets/officeman/views/ebook/note/Page/Biz_Sa_EbNoteList",
@@ -47,11 +52,6 @@ const routePathMap: RoutePathMap = {
   "_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList": "/widgets/sailflow/common/views/design/form/Page/Biz_Sail_FormList",
   "_widgets_sailflow_common_views_design_form_SailFormEditorPage": "/widgets/sailflow/common/views/design/form/SailFormEditorPage",
   "_widgets_sailflow_common_views_design_form_SailFormListPage": "/widgets/sailflow/common/views/design/form/SailFormListPage",
-  "_widgets_sailflow_common_views_design_form_VC_ListVC_VC_Sail_FormList": "/widgets/sailflow/common/views/design/form/VC/ListVC/VC_Sail_FormList",
-  "_widgets_sailflow_common_views_design_model_form_BasicInfo": "/widgets/sailflow/common/views/design/model/form/BasicInfo",
-  "_widgets_sailflow_common_views_design_model_form_ExtraSettings": "/widgets/sailflow/common/views/design/model/form/ExtraSettings",
-  "_widgets_sailflow_common_views_design_model_form_FormDesign": "/widgets/sailflow/common/views/design/model/form/FormDesign",
-  "_widgets_sailflow_common_views_design_model_form_ProcessDesign": "/widgets/sailflow/common/views/design/model/form/ProcessDesign",
   "_widgets_sailflow_common_views_design_model_form_SailProcessEditPage": "/widgets/sailflow/common/views/design/model/form/SailProcessEditPage",
   "_widgets_sailflow_common_views_design_SailAiModelPage": "/widgets/sailflow/common/views/design/SailAiModelPage",
   "_widgets_sailflow_common_views_design_SailDesignerPage": "/widgets/sailflow/common/views/design/SailDesignerPage",
@@ -67,7 +67,6 @@ const routePathMap: RoutePathMap = {
   "_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList": "/widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList",
   "_widgets_sailflow_common_views_manager_process_SailProcessListPage": "/widgets/sailflow/common/views/manager/process/SailProcessListPage",
   "_widgets_sailflow_common_views_manager_process_SailProcessManagerPage": "/widgets/sailflow/common/views/manager/process/SailProcessManagerPage",
-  "_widgets_sailflow_common_views_manager_process_VC_ListVC_VC_Sail_ProcessList": "/widgets/sailflow/common/views/manager/process/VC/ListVC/VC_Sail_ProcessList",
   "_widgets_sailflow_common_views_manager_task_SailTaskManagerPage": "/widgets/sailflow/common/views/manager/task/SailTaskManagerPage",
   "_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage": "/widgets/sailflow/common/views/mine/demo/SailLeaveDetailPage",
   "_widgets_sailflow_common_views_mine_demo_SailLeavePage": "/widgets/sailflow/common/views/mine/demo/SailLeavePage",
@@ -139,4 +138,3 @@ export function getRoutePath(key: RouteKey) {
 export function isAutoRouterRedirect(route: AutoRouterRoute): route is AutoRouterRedirect {
   return 'redirect' in route;
 }
-

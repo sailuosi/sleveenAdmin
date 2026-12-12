@@ -7,756 +7,719 @@
 
 import type { AutoRouterRoute } from '@elegant-router/types';
 
-export const routes: AutoRouterRoute[
-] = [
-    {
-      name: '_views__builtin_403_403Page',
-      path: '/views/_builtin/403/403Page',
-      layout: 'base',
-      component: '_views__builtin_403_403Page',
-    },
-    {
-      name: '_views__builtin_404_404Page',
-      path: '/views/_builtin/404/404Page',
-      layout: 'base',
-      component: '_views__builtin_404_404Page',
-    },
-    {
-      name: '_views__builtin_500_500Page',
-      path: '/views/_builtin/500/500Page',
-      layout: 'base',
-      component: '_views__builtin_500_500Page',
-    },
-    {
-      name: '_views__builtin_login_loginPage',
-      path: '/views/_builtin/login/loginPage',
-      layout: 'base',
-      component: '_views__builtin_login_loginPage',
-    },
-    {
-      name: '_views__builtin_ssojump_ssojumpPage',
-      path: '/views/_builtin/ssojump/ssojumpPage',
-      layout: 'base',
-      component: '_views__builtin_ssojump_ssojumpPage',
-    },
-    {
-      name: '_views_ai_assistant',
-      path: '/views/ai/assistant',
-      layout: 'base',
-      component: '_views_ai_assistant',
-    },
-    {
-      name: '_views_home',
-      path: '/views/home',
-      layout: 'base',
-      component: '_views_home',
-    },
-    {
-      name: '_views_home_framePage',
-      path: '/views/home/framePage',
-      layout: 'base',
-      component: '_views_home_framePage',
-    },
-    {
-      name: '_views_home_homePage',
-      path: '/views/home/homePage',
-      layout: 'base',
-      component: '_views_home_homePage',
-    },
-    {
-      name: '_views_infra_file',
-      path: '/views/infra/file',
-      layout: 'base',
-      component: '_views_infra_file',
-    },
-    {
-      name: '_views_infra_log_op',
-      path: '/views/infra/log_op',
-      layout: 'base',
-      component: '_views_infra_log_op',
-    },
-    {
-      name: '_views_infra_log_vis',
-      path: '/views/infra/log_vis',
-      layout: 'base',
-      component: '_views_infra_log_vis',
-    },
-    {
-      name: '_views_infra_redis',
-      path: '/views/infra/redis',
-      layout: 'base',
-      component: '_views_infra_redis',
-    },
-    {
-      name: '_views_infra_server',
-      path: '/views/infra/server',
-      layout: 'base',
-      component: '_views_infra_server',
-    },
-    {
-      name: '_views_manage_auth_bag',
-      path: '/views/manage/auth-bag',
-      layout: 'base',
-      component: '_views_manage_auth_bag',
-    },
-    {
-      name: '_views_manage_config',
-      path: '/views/manage/config',
-      layout: 'base',
-      component: '_views_manage_config',
-    },
-    {
-      name: '_views_manage_dict',
-      path: '/views/manage/dict',
-      layout: 'base',
-      component: '_views_manage_dict',
-    },
-    {
-      name: '_views_manage_menu',
-      path: '/views/manage/menu',
-      layout: 'base',
-      component: '_views_manage_menu',
-    },
-    {
-      name: '_views_manage_org',
-      path: '/views/manage/org',
-      layout: 'base',
-      component: '_views_manage_org',
-    },
-    {
-      name: '_views_manage_user',
-      path: '/views/manage/user',
-      layout: 'base',
-      component: '_views_manage_user',
-    },
-    {
-      name: '_views_p1_hangfire',
-      path: '/views/p1/hangfire',
-      layout: 'base',
-      component: '_views_p1_hangfire',
-    },
-    {
-      name: '_views_p1_notice',
-      path: '/views/p1/notice',
-      layout: 'base',
-      component: '_views_p1_notice',
-    },
-    {
-      name: '_views_p1_notice_inbox',
-      path: '/views/p1/notice-inbox',
-      layout: 'base',
-      component: '_views_p1_notice_inbox',
-    },
-    {
-      name: '_views_p1_online_user',
-      path: '/views/p1/online-user',
-      layout: 'base',
-      component: '_views_p1_online_user',
-    },
-    {
-      name: '_views_p1_tenant',
-      path: '/views/p1/tenant',
-      layout: 'base',
-      component: '_views_p1_tenant',
-    },
-    {
-      name: '_views_portal_applet',
-      path: '/views/portal/applet',
-      layout: 'base',
-      component: '_views_portal_applet',
-    },
-    {
-      name: '_views_portal_config',
-      path: '/views/portal/config',
-      layout: 'base',
-      component: '_views_portal_config',
-    },
-    {
-      name: '_views_portal_design',
-      path: '/views/portal/design',
-      layout: 'base',
-      component: '_views_portal_design',
-    },
-    {
-      name: '_views_portal_page',
-      path: '/views/portal/page',
-      layout: 'base',
-      component: '_views_portal_page',
-    },
-    {
-      name: '_widgets_officeman_views_ebook_category_Page_Biz_Sa_EbCataList',
-      path: '/widgets/officeman/views/ebook/category/Page/Biz_Sa_EbCataList',
-      layout: 'base',
-      component: '_widgets_officeman_views_ebook_category_Page_Biz_Sa_EbCataList',
-    },
-    {
-      name: '_widgets_officeman_views_ebook_material_Page_Biz_Sa_EbMatList',
-      path: '/widgets/officeman/views/ebook/material/Page/Biz_Sa_EbMatList',
-      layout: 'base',
-      component: '_widgets_officeman_views_ebook_material_Page_Biz_Sa_EbMatList',
-    },
-    {
-      name: '_widgets_officeman_views_ebook_note_Page_Biz_Sa_EbNoteList',
-      path: '/widgets/officeman/views/ebook/note/Page/Biz_Sa_EbNoteList',
-      layout: 'base',
-      component: '_widgets_officeman_views_ebook_note_Page_Biz_Sa_EbNoteList',
-    },
-    {
-      name: '_widgets_officeman_views_ebook_topic_Page_Biz_Sa_EbTopicList',
-      path: '/widgets/officeman/views/ebook/topic/Page/Biz_Sa_EbTopicList',
-      layout: 'base',
-      component: '_widgets_officeman_views_ebook_topic_Page_Biz_Sa_EbTopicList',
-    },
-    {
-      name: '_widgets_portaldesign_views_designPage',
-      path: '/widgets/portaldesign/views/designPage',
-      layout: 'base',
-      component: '_widgets_portaldesign_views_designPage',
-    },
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
-    {
+export const routes: AutoRouterRoute[] = [
   {
-      name: '_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList',
-      path: '/widgets/sailflow/common/views/design/form/Page/Biz_Sail_FormList',
-      component: '_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList',
-      meta: { title: '_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList' }
+    name: '_views__builtin_403_403Page',
+    path: '/views/_builtin/403/403Page',
+    layout: 'base',
+    component: '_views__builtin_403_403Page',
   },
   {
-      name: '_widgets_sailflow_common_views_design_form_SailFormEditorPage',
-      path: '/widgets/sailflow/common/views/design/form/SailFormEditorPage',
-      component: '_widgets_sailflow_common_views_design_form_SailFormEditorPage',
-      meta: { title: '_widgets_sailflow_common_views_design_form_SailFormEditorPage' }
+    name: '_views__builtin_404_404Page',
+    path: '/views/_builtin/404/404Page',
+    layout: 'base',
+    component: '_views__builtin_404_404Page',
   },
   {
-      name: '_widgets_sailflow_common_views_design_form_SailFormListPage',
-      path: '/widgets/sailflow/common/views/design/form/SailFormListPage',
-      component: '_widgets_sailflow_common_views_design_form_SailFormListPage',
-      meta: { title: '_widgets_sailflow_common_views_design_form_SailFormListPage' }
+    name: '_views__builtin_500_500Page',
+    path: '/views/_builtin/500/500Page',
+    layout: 'base',
+    component: '_views__builtin_500_500Page',
   },
   {
-      name: '_widgets_sailflow_common_views_design_form_VC_ListVC_VC_Sail_FormList',
-      path: '/widgets/sailflow/common/views/design/form/VC/ListVC/VC_Sail_FormList',
-      component: '_widgets_sailflow_common_views_design_form_VC_ListVC_VC_Sail_FormList',
-      meta: { title: '_widgets_sailflow_common_views_design_form_VC_ListVC_VC_Sail_FormList' }
+    name: '_views__builtin_login_loginPage',
+    path: '/views/_builtin/login/loginPage',
+    layout: 'base',
+    component: '_views__builtin_login_loginPage',
   },
   {
-      name: '_widgets_sailflow_common_views_design_model_form_BasicInfo',
-      path: '/widgets/sailflow/common/views/design/model/form/BasicInfo',
-      component: '_widgets_sailflow_common_views_design_model_form_BasicInfo',
-      meta: { title: '_widgets_sailflow_common_views_design_model_form_BasicInfo' }
+    name: '_views__builtin_ssojump_ssojumpPage',
+    path: '/views/_builtin/ssojump/ssojumpPage',
+    layout: 'base',
+    component: '_views__builtin_ssojump_ssojumpPage',
   },
   {
-      name: '_widgets_sailflow_common_views_design_model_form_ExtraSettings',
-      path: '/widgets/sailflow/common/views/design/model/form/ExtraSettings',
-      component: '_widgets_sailflow_common_views_design_model_form_ExtraSettings',
-      meta: { title: '_widgets_sailflow_common_views_design_model_form_ExtraSettings' }
+    name: '_views_ai_assistant',
+    path: '/views/ai/assistant',
+    layout: 'base',
+    component: '_views_ai_assistant',
   },
   {
-      name: '_widgets_sailflow_common_views_design_model_form_FormDesign',
-      path: '/widgets/sailflow/common/views/design/model/form/FormDesign',
-      component: '_widgets_sailflow_common_views_design_model_form_FormDesign',
-      meta: { title: '_widgets_sailflow_common_views_design_model_form_FormDesign' }
+    name: '_views_home',
+    path: '/views/home',
+    layout: 'base',
+    component: '_views_home',
   },
   {
-      name: '_widgets_sailflow_common_views_design_model_form_ProcessDesign',
-      path: '/widgets/sailflow/common/views/design/model/form/ProcessDesign',
-      component: '_widgets_sailflow_common_views_design_model_form_ProcessDesign',
-      meta: { title: '_widgets_sailflow_common_views_design_model_form_ProcessDesign' }
+    name: '_views_home_framePage',
+    path: '/views/home/framePage',
+    layout: 'base',
+    component: '_views_home_framePage',
   },
   {
-      name: '_widgets_sailflow_common_views_design_model_form_SailProcessEditPage',
-      path: '/widgets/sailflow/common/views/design/model/form/SailProcessEditPage',
-      component: '_widgets_sailflow_common_views_design_model_form_SailProcessEditPage',
-      meta: { title: '_widgets_sailflow_common_views_design_model_form_SailProcessEditPage' }
+    name: '_views_home_homePage',
+    path: '/views/home/homePage',
+    layout: 'base',
+    component: '_views_home_homePage',
   },
   {
-      name: '_widgets_sailflow_common_views_design_SailAiModelPage',
-      path: '/widgets/sailflow/common/views/design/SailAiModelPage',
-      component: '_widgets_sailflow_common_views_design_SailAiModelPage',
-      meta: { title: '_widgets_sailflow_common_views_design_SailAiModelPage' }
+    name: '_views_infra_file',
+    path: '/views/infra/file',
+    layout: 'base',
+    component: '_views_infra_file',
   },
   {
-      name: '_widgets_sailflow_common_views_design_SailDesignerPage',
-      path: '/widgets/sailflow/common/views/design/SailDesignerPage',
-      component: '_widgets_sailflow_common_views_design_SailDesignerPage',
-      meta: { title: '_widgets_sailflow_common_views_design_SailDesignerPage' }
+    name: '_views_infra_log_op',
+    path: '/views/infra/log_op',
+    layout: 'base',
+    component: '_views_infra_log_op',
   },
   {
-      name: '_widgets_sailflow_common_views_design_SailDesignerVuePage',
-      path: '/widgets/sailflow/common/views/design/SailDesignerVuePage',
-      component: '_widgets_sailflow_common_views_design_SailDesignerVuePage',
-      meta: { title: '_widgets_sailflow_common_views_design_SailDesignerVuePage' }
+    name: '_views_infra_log_vis',
+    path: '/views/infra/log_vis',
+    layout: 'base',
+    component: '_views_infra_log_vis',
   },
   {
-      name: '_widgets_sailflow_common_views_design_SailKnowledgeBasePage',
-      path: '/widgets/sailflow/common/views/design/SailKnowledgeBasePage',
-      component: '_widgets_sailflow_common_views_design_SailKnowledgeBasePage',
-      meta: { title: '_widgets_sailflow_common_views_design_SailKnowledgeBasePage' }
+    name: '_views_infra_redis',
+    path: '/views/infra/redis',
+    layout: 'base',
+    component: '_views_infra_redis',
   },
   {
-      name: '_widgets_sailflow_common_views_design_SailRuleSetPage',
-      path: '/widgets/sailflow/common/views/design/SailRuleSetPage',
-      component: '_widgets_sailflow_common_views_design_SailRuleSetPage',
-      meta: { title: '_widgets_sailflow_common_views_design_SailRuleSetPage' }
+    name: '_views_infra_server',
+    path: '/views/infra/server',
+    layout: 'base',
+    component: '_views_infra_server',
   },
   {
-      name: '_widgets_sailflow_common_views_design_SailTemplateGalleryPage',
-      path: '/widgets/sailflow/common/views/design/SailTemplateGalleryPage',
-      component: '_widgets_sailflow_common_views_design_SailTemplateGalleryPage',
-      meta: { title: '_widgets_sailflow_common_views_design_SailTemplateGalleryPage' }
+    name: '_views_manage_auth_bag',
+    path: '/views/manage/auth-bag',
+    layout: 'base',
+    component: '_views_manage_auth_bag',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage',
-      path: '/widgets/sailflow/common/views/manager/debug/SailFlowDebugHubPage',
-      component: '_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage',
-      meta: { title: '_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage' }
+    name: '_views_manage_config',
+    path: '/views/manage/config',
+    layout: 'base',
+    component: '_views_manage_config',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_ops_SailCategoryPage',
-      path: '/widgets/sailflow/common/views/manager/ops/SailCategoryPage',
-      component: '_widgets_sailflow_common_views_manager_ops_SailCategoryPage',
-      meta: { title: '_widgets_sailflow_common_views_manager_ops_SailCategoryPage' }
+    name: '_views_manage_dict',
+    path: '/views/manage/dict',
+    layout: 'base',
+    component: '_views_manage_dict',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_ops_SailOutboxPage',
-      path: '/widgets/sailflow/common/views/manager/ops/SailOutboxPage',
-      component: '_widgets_sailflow_common_views_manager_ops_SailOutboxPage',
-      meta: { title: '_widgets_sailflow_common_views_manager_ops_SailOutboxPage' }
+    name: '_views_manage_menu',
+    path: '/views/manage/menu',
+    layout: 'base',
+    component: '_views_manage_menu',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage',
-      path: '/widgets/sailflow/common/views/manager/ops/SailPortalPushLogPage',
-      component: '_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage',
-      meta: { title: '_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage' }
+    name: '_views_manage_org',
+    path: '/views/manage/org',
+    layout: 'base',
+    component: '_views_manage_org',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_ops_SailReportPage',
-      path: '/widgets/sailflow/common/views/manager/ops/SailReportPage',
-      component: '_widgets_sailflow_common_views_manager_ops_SailReportPage',
-      meta: { title: '_widgets_sailflow_common_views_manager_ops_SailReportPage' }
+    name: '_views_manage_user',
+    path: '/views/manage/user',
+    layout: 'base',
+    component: '_views_manage_user',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList',
-      path: '/widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList',
-      component: '_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList',
-      meta: { title: '_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList' }
+    name: '_views_p1_hangfire',
+    path: '/views/p1/hangfire',
+    layout: 'base',
+    component: '_views_p1_hangfire',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_process_SailProcessListPage',
-      path: '/widgets/sailflow/common/views/manager/process/SailProcessListPage',
-      component: '_widgets_sailflow_common_views_manager_process_SailProcessListPage',
-      meta: { title: '_widgets_sailflow_common_views_manager_process_SailProcessListPage' }
+    name: '_views_p1_notice',
+    path: '/views/p1/notice',
+    layout: 'base',
+    component: '_views_p1_notice',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_process_SailProcessManagerPage',
-      path: '/widgets/sailflow/common/views/manager/process/SailProcessManagerPage',
-      component: '_widgets_sailflow_common_views_manager_process_SailProcessManagerPage',
-      meta: { title: '_widgets_sailflow_common_views_manager_process_SailProcessManagerPage' }
+    name: '_views_p1_notice_inbox',
+    path: '/views/p1/notice-inbox',
+    layout: 'base',
+    component: '_views_p1_notice_inbox',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_process_VC_ListVC_VC_Sail_ProcessList',
-      path: '/widgets/sailflow/common/views/manager/process/VC/ListVC/VC_Sail_ProcessList',
-      component: '_widgets_sailflow_common_views_manager_process_VC_ListVC_VC_Sail_ProcessList',
-      meta: { title: '_widgets_sailflow_common_views_manager_process_VC_ListVC_VC_Sail_ProcessList' }
+    name: '_views_p1_online_user',
+    path: '/views/p1/online-user',
+    layout: 'base',
+    component: '_views_p1_online_user',
   },
   {
-      name: '_widgets_sailflow_common_views_manager_task_SailTaskManagerPage',
-      path: '/widgets/sailflow/common/views/manager/task/SailTaskManagerPage',
-      component: '_widgets_sailflow_common_views_manager_task_SailTaskManagerPage',
-      meta: { title: '_widgets_sailflow_common_views_manager_task_SailTaskManagerPage' }
+    name: '_views_p1_tenant',
+    path: '/views/p1/tenant',
+    layout: 'base',
+    component: '_views_p1_tenant',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage',
-      path: '/widgets/sailflow/common/views/mine/demo/SailLeaveDetailPage',
-      component: '_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage',
-      meta: { title: '_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage' }
+    name: '_views_portal_applet',
+    path: '/views/portal/applet',
+    layout: 'base',
+    component: '_views_portal_applet',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_demo_SailLeavePage',
-      path: '/widgets/sailflow/common/views/mine/demo/SailLeavePage',
-      component: '_widgets_sailflow_common_views_mine_demo_SailLeavePage',
-      meta: { title: '_widgets_sailflow_common_views_mine_demo_SailLeavePage' }
+    name: '_views_portal_config',
+    path: '/views/portal/config',
+    layout: 'base',
+    component: '_views_portal_config',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_process_SailProcessCreatePage',
-      path: '/widgets/sailflow/common/views/mine/process/SailProcessCreatePage',
-      component: '_widgets_sailflow_common_views_mine_process_SailProcessCreatePage',
-      meta: { title: '_widgets_sailflow_common_views_mine_process_SailProcessCreatePage' }
+    name: '_views_portal_design',
+    path: '/views/portal/design',
+    layout: 'base',
+    component: '_views_portal_design',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_process_SailProcessDetailPage',
-      path: '/widgets/sailflow/common/views/mine/process/SailProcessDetailPage',
-      component: '_widgets_sailflow_common_views_mine_process_SailProcessDetailPage',
-      meta: { title: '_widgets_sailflow_common_views_mine_process_SailProcessDetailPage' }
+    name: '_views_portal_page',
+    path: '/views/portal/page',
+    layout: 'base',
+    component: '_views_portal_page',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_process_SailProcessMyPage',
-      path: '/widgets/sailflow/common/views/mine/process/SailProcessMyPage',
-      component: '_widgets_sailflow_common_views_mine_process_SailProcessMyPage',
-      meta: { title: '_widgets_sailflow_common_views_mine_process_SailProcessMyPage' }
+    name: '_widgets_oa_views_mail_OaExternalMailPage',
+    path: '/widgets/oa/views/mail/OaExternalMailPage',
+    layout: 'base',
+    component: '_widgets_oa_views_mail_OaExternalMailPage',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage',
-      path: '/widgets/sailflow/common/views/mine/process/SailProcessStartHubPage',
-      component: '_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage',
-      meta: { title: '_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage' }
+    name: '_widgets_oa_views_mail_OaInternalMailPage',
+    path: '/widgets/oa/views/mail/OaInternalMailPage',
+    layout: 'base',
+    component: '_widgets_oa_views_mail_OaInternalMailPage',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage',
-      path: '/widgets/sailflow/common/views/mine/task/SailApprovalPhrasePage',
-      component: '_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage',
-      meta: { title: '_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage' }
+    name: '_widgets_oa_views_meeting_OaMeetingHubPage',
+    path: '/widgets/oa/views/meeting/OaMeetingHubPage',
+    layout: 'base',
+    component: '_widgets_oa_views_meeting_OaMeetingHubPage',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_task_SailSurrogatePage',
-      path: '/widgets/sailflow/common/views/mine/task/SailSurrogatePage',
-      component: '_widgets_sailflow_common_views_mine_task_SailSurrogatePage',
-      meta: { title: '_widgets_sailflow_common_views_mine_task_SailSurrogatePage' }
+    name: '_widgets_oa_views_plan_OaPlanHubPage',
+    path: '/widgets/oa/views/plan/OaPlanHubPage',
+    layout: 'base',
+    component: '_widgets_oa_views_plan_OaPlanHubPage',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage',
-      path: '/widgets/sailflow/common/views/mine/task/SailTaskCopytoPage',
-      component: '_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage',
-      meta: { title: '_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage' }
+    name: '_widgets_oa_views_task_OaTaskHubPage',
+    path: '/widgets/oa/views/task/OaTaskHubPage',
+    layout: 'base',
+    component: '_widgets_oa_views_task_OaTaskHubPage',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_task_SailTaskDonePage',
-      path: '/widgets/sailflow/common/views/mine/task/SailTaskDonePage',
-      component: '_widgets_sailflow_common_views_mine_task_SailTaskDonePage',
-      meta: { title: '_widgets_sailflow_common_views_mine_task_SailTaskDonePage' }
+    name: '_widgets_officeman_views_ebook_category_Page_Biz_Sa_EbCataList',
+    path: '/widgets/officeman/views/ebook/category/Page/Biz_Sa_EbCataList',
+    layout: 'base',
+    component: '_widgets_officeman_views_ebook_category_Page_Biz_Sa_EbCataList',
   },
   {
-      name: '_widgets_sailflow_common_views_mine_task_SailTaskTodoPage',
-      path: '/widgets/sailflow/common/views/mine/task/SailTaskTodoPage',
-      component: '_widgets_sailflow_common_views_mine_task_SailTaskTodoPage',
-      meta: { title: '_widgets_sailflow_common_views_mine_task_SailTaskTodoPage' }
+    name: '_widgets_officeman_views_ebook_material_Page_Biz_Sa_EbMatList',
+    path: '/widgets/officeman/views/ebook/material/Page/Biz_Sa_EbMatList',
+    layout: 'base',
+    component: '_widgets_officeman_views_ebook_material_Page_Biz_Sa_EbMatList',
   },
-      name: '_widgets_sysext_views_AuthBag_pages_authitemlistPage',
-      path: '/widgets/sysext/views/AuthBag/pages/authitemlistPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_AuthBag_pages_authitemlistPage',
-    },
-    {
-      name: '_widgets_sysext_views_ccflow_CCFlowBizPage',
-      path: '/widgets/sysext/views/ccflow/CCFlowBizPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_ccflow_CCFlowBizPage',
-    },
-    {
-      name: '_widgets_sysext_views_ccflow_CCGeneFlowPage',
-      path: '/widgets/sysext/views/ccflow/CCGeneFlowPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_ccflow_CCGeneFlowPage',
-    },
-    {
-      name: '_widgets_sysext_views_ccflow_DeptFlowConfigPage',
-      path: '/widgets/sysext/views/ccflow/DeptFlowConfigPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_ccflow_DeptFlowConfigPage',
-    },
-    {
-      name: '_widgets_sysext_views_DivWorker_Page_Biz_AuthAdminDirectory',
-      path: '/widgets/sysext/views/DivWorker/Page/Biz_AuthAdminDirectory',
-      layout: 'base',
-      component: '_widgets_sysext_views_DivWorker_Page_Biz_AuthAdminDirectory',
-    },
-    {
-      name: '_widgets_sysext_views_DivWorker_Page_Biz_HH_DivWorkerList',
-      path: '/widgets/sysext/views/DivWorker/Page/Biz_HH_DivWorkerList',
-      layout: 'base',
-      component: '_widgets_sysext_views_DivWorker_Page_Biz_HH_DivWorkerList',
-    },
-    {
-      name: '_widgets_sysext_views_DivWorker_Page_Biz_HH_DutyItemCheck',
-      path: '/widgets/sysext/views/DivWorker/Page/Biz_HH_DutyItemCheck',
-      layout: 'base',
-      component: '_widgets_sysext_views_DivWorker_Page_Biz_HH_DutyItemCheck',
-    },
-    {
-      name: '_widgets_sysext_views_DivWorker_Page_Biz_HumanAuthEdit',
-      path: '/widgets/sysext/views/DivWorker/Page/Biz_HumanAuthEdit',
-      layout: 'base',
-      component: '_widgets_sysext_views_DivWorker_Page_Biz_HumanAuthEdit',
-    },
-    {
-      name: '_widgets_sysext_views_DivWorker_Page_Biz_HumanList',
-      path: '/widgets/sysext/views/DivWorker/Page/Biz_HumanList',
-      layout: 'base',
-      component: '_widgets_sysext_views_DivWorker_Page_Biz_HumanList',
-    },
-    {
-      name: '_widgets_sysext_views_DivWorker_Page_Biz_WorkorTypeSet',
-      path: '/widgets/sysext/views/DivWorker/Page/Biz_WorkorTypeSet',
-      layout: 'base',
-      component: '_widgets_sysext_views_DivWorker_Page_Biz_WorkorTypeSet',
-    },
-    {
-      name: '_widgets_sysext_views_DivWorker_Page_Biz_WorkTypersCheck',
-      path: '/widgets/sysext/views/DivWorker/Page/Biz_WorkTypersCheck',
-      layout: 'base',
-      component: '_widgets_sysext_views_DivWorker_Page_Biz_WorkTypersCheck',
-    },
-    {
-      name: '_widgets_sysext_views_menu_menuPage',
-      path: '/widgets/sysext/views/menu/menuPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_menu_menuPage',
-    },
-    {
-      name: '_widgets_sysext_views_org_orglistPage',
-      path: '/widgets/sysext/views/org/orglistPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_org_orglistPage',
-    },
-    {
-      name: '_widgets_sysext_views_paotalconfig_page_ptpagePage',
-      path: '/widgets/sysext/views/paotalconfig/page/ptpagePage',
-      layout: 'base',
-      component: '_widgets_sysext_views_paotalconfig_page_ptpagePage',
-    },
-    {
-      name: '_widgets_sysext_views_paotalconfig_paotallistPage',
-      path: '/widgets/sysext/views/paotalconfig/paotallistPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_paotalconfig_paotallistPage',
-    },
-    {
-      name: '_widgets_sysext_views_paotalconfig_ptappletPage',
-      path: '/widgets/sysext/views/paotalconfig/ptappletPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_paotalconfig_ptappletPage',
-    },
-    {
-      name: '_widgets_sysext_views_paotalconfig_ptpagelistPage',
-      path: '/widgets/sysext/views/paotalconfig/ptpagelistPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_paotalconfig_ptpagelistPage',
-    },
-    {
-      name: '_widgets_sysext_views_paotalconfig_ptpageviewPage',
-      path: '/widgets/sysext/views/paotalconfig/ptpageviewPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_paotalconfig_ptpageviewPage',
-    },
-    {
-      name: '_widgets_sysext_views_portal_applet_Page_Biz_Sys_AppletList',
-      path: '/widgets/sysext/views/portal/applet/Page/Biz_Sys_AppletList',
-      layout: 'base',
-      component: '_widgets_sysext_views_portal_applet_Page_Biz_Sys_AppletList',
-    },
-    {
-      name: '_widgets_sysext_views_portal_appletcata_Page_Biz_Sys_AppletCataList',
-      path: '/widgets/sysext/views/portal/appletcata/Page/Biz_Sys_AppletCataList',
-      layout: 'base',
-      component: '_widgets_sysext_views_portal_appletcata_Page_Biz_Sys_AppletCataList',
-    },
-    {
-      name: '_widgets_sysext_views_portal_portal_Page_Biz_Sys_PortalList',
-      path: '/widgets/sysext/views/portal/portal/Page/Biz_Sys_PortalList',
-      layout: 'base',
-      component: '_widgets_sysext_views_portal_portal_Page_Biz_Sys_PortalList',
-    },
-    {
-      name: '_widgets_sysext_views_portal_portcell_Page_Biz_Sys_PortCellList',
-      path: '/widgets/sysext/views/portal/portcell/Page/Biz_Sys_PortCellList',
-      layout: 'base',
-      component: '_widgets_sysext_views_portal_portcell_Page_Biz_Sys_PortCellList',
-    },
-    {
-      name: '_widgets_sysext_views_portal_portcelllink_Page_Biz_Sys_PortCellLinkList',
-      path: '/widgets/sysext/views/portal/portcelllink/Page/Biz_Sys_PortCellLinkList',
-      layout: 'base',
-      component: '_widgets_sysext_views_portal_portcelllink_Page_Biz_Sys_PortCellLinkList',
-    },
-    {
-      name: '_widgets_sysext_views_portal_portpage_Page_Biz_Sys_PortPageList',
-      path: '/widgets/sysext/views/portal/portpage/Page/Biz_Sys_PortPageList',
-      layout: 'base',
-      component: '_widgets_sysext_views_portal_portpage_Page_Biz_Sys_PortPageList',
-    },
-    {
-      name: '_widgets_sysext_views_sys_cache_cachePage',
-      path: '/widgets/sysext/views/sys/cache/cachePage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_cache_cachePage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_config_configPage',
-      path: '/widgets/sysext/views/sys/config/configPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_config_configPage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_config_Page_Biz_Sys_ConfigList',
-      path: '/widgets/sysext/views/sys/config/Page/Biz_Sys_ConfigList',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_config_Page_Biz_Sys_ConfigList',
-    },
-    {
-      name: '_widgets_sysext_views_sys_dict_dictPage',
-      path: '/widgets/sysext/views/sys/dict/dictPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_dict_dictPage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_dicttype_Page_Biz_Sys_DictTypeList',
-      path: '/widgets/sysext/views/sys/dicttype/Page/Biz_Sys_DictTypeList',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_dicttype_Page_Biz_Sys_DictTypeList',
-    },
-    {
-      name: '_widgets_sysext_views_sys_job_jobPage',
-      path: '/widgets/sysext/views/sys/job/jobPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_job_jobPage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_menu_Page_Biz_Sys_MenuList',
-      path: '/widgets/sysext/views/sys/menu/Page/Biz_Sys_MenuList',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_menu_Page_Biz_Sys_MenuList',
-    },
-    {
-      name: '_widgets_sysext_views_sys_notice_blankPage',
-      path: '/widgets/sysext/views/sys/notice/blankPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_notice_blankPage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_notice_noticePage',
-      path: '/widgets/sysext/views/sys/notice/noticePage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_notice_noticePage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_notice_Page_Biz_Sys_NoticeList',
-      path: '/widgets/sysext/views/sys/notice/Page/Biz_Sys_NoticeList',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_notice_Page_Biz_Sys_NoticeList',
-    },
-    {
-      name: '_widgets_sysext_views_sys_org_orgPage',
-      path: '/widgets/sysext/views/sys/org/orgPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_org_orgPage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_org_Page_Biz_Sys_OrgList',
-      path: '/widgets/sysext/views/sys/org/Page/Biz_Sys_OrgList',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_org_Page_Biz_Sys_OrgList',
-    },
-    {
-      name: '_widgets_sysext_views_sys_pos_posPage',
-      path: '/widgets/sysext/views/sys/pos/posPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_pos_posPage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_region_regionPage',
-      path: '/widgets/sysext/views/sys/region/regionPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_region_regionPage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_server_servePage',
-      path: '/widgets/sysext/views/sys/server/servePage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_server_servePage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_tenant_Page_Biz_Sys_TenantList',
-      path: '/widgets/sysext/views/sys/tenant/Page/Biz_Sys_TenantList',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_tenant_Page_Biz_Sys_TenantList',
-    },
-    {
-      name: '_widgets_sysext_views_sys_user_component_userCenterPage',
-      path: '/widgets/sysext/views/sys/user/component/userCenterPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_user_component_userCenterPage',
-    },
-    {
-      name: '_widgets_sysext_views_sys_user_Page_Biz_Sys_UserList',
-      path: '/widgets/sysext/views/sys/user/Page/Biz_Sys_UserList',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_user_Page_Biz_Sys_UserList',
-    },
-    {
-      name: '_widgets_sysext_views_sys_user_userPage',
-      path: '/widgets/sysext/views/sys/user/userPage',
-      layout: 'base',
-      component: '_widgets_sysext_views_sys_user_userPage',
-    },
-    {
-      name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_DutyCheck',
-      path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_DutyCheck',
-      layout: 'base',
-      component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_DutyCheck',
-    },
-    {
-      name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostAuthEdit',
-      path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostAuthEdit',
-      layout: 'base',
-      component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostAuthEdit',
-    },
-    {
-      name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostDirectory',
-      path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostDirectory',
-      layout: 'base',
-      component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostDirectory',
-    },
-    {
-      name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostList',
-      path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostList',
-      layout: 'base',
-      component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostList',
-    },
-    {
-      name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostTypeCheck',
-      path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostTypeCheck',
-      layout: 'base',
-      component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostTypeCheck',
-    },
-    {
-      name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostTypeSet',
-      path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostTypeSet',
-      layout: 'base',
-      component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostTypeSet',
-    },
-    {
-      name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_UserList',
-      path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_UserList',
-      layout: 'base',
-      component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_UserList',
-    }
-  ];
-
+  {
+    name: '_widgets_officeman_views_ebook_note_Page_Biz_Sa_EbNoteList',
+    path: '/widgets/officeman/views/ebook/note/Page/Biz_Sa_EbNoteList',
+    layout: 'base',
+    component: '_widgets_officeman_views_ebook_note_Page_Biz_Sa_EbNoteList',
+  },
+  {
+    name: '_widgets_officeman_views_ebook_topic_Page_Biz_Sa_EbTopicList',
+    path: '/widgets/officeman/views/ebook/topic/Page/Biz_Sa_EbTopicList',
+    layout: 'base',
+    component: '_widgets_officeman_views_ebook_topic_Page_Biz_Sa_EbTopicList',
+  },
+  {
+    name: '_widgets_portaldesign_views_designPage',
+    path: '/widgets/portaldesign/views/designPage',
+    layout: 'base',
+    component: '_widgets_portaldesign_views_designPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList',
+    path: '/widgets/sailflow/common/views/design/form/Page/Biz_Sail_FormList',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_form_Page_Biz_Sail_FormList',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_form_SailFormEditorPage',
+    path: '/widgets/sailflow/common/views/design/form/SailFormEditorPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_form_SailFormEditorPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_form_SailFormListPage',
+    path: '/widgets/sailflow/common/views/design/form/SailFormListPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_form_SailFormListPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_model_form_SailProcessEditPage',
+    path: '/widgets/sailflow/common/views/design/model/form/SailProcessEditPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_model_form_SailProcessEditPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_SailAiModelPage',
+    path: '/widgets/sailflow/common/views/design/SailAiModelPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_SailAiModelPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_SailDesignerPage',
+    path: '/widgets/sailflow/common/views/design/SailDesignerPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_SailDesignerPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_SailDesignerVuePage',
+    path: '/widgets/sailflow/common/views/design/SailDesignerVuePage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_SailDesignerVuePage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_SailKnowledgeBasePage',
+    path: '/widgets/sailflow/common/views/design/SailKnowledgeBasePage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_SailKnowledgeBasePage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_SailRuleSetPage',
+    path: '/widgets/sailflow/common/views/design/SailRuleSetPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_SailRuleSetPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_design_SailTemplateGalleryPage',
+    path: '/widgets/sailflow/common/views/design/SailTemplateGalleryPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_design_SailTemplateGalleryPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage',
+    path: '/widgets/sailflow/common/views/manager/debug/SailFlowDebugHubPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_debug_SailFlowDebugHubPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_manager_ops_SailCategoryPage',
+    path: '/widgets/sailflow/common/views/manager/ops/SailCategoryPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_ops_SailCategoryPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_manager_ops_SailOutboxPage',
+    path: '/widgets/sailflow/common/views/manager/ops/SailOutboxPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_ops_SailOutboxPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage',
+    path: '/widgets/sailflow/common/views/manager/ops/SailPortalPushLogPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_manager_ops_SailReportPage',
+    path: '/widgets/sailflow/common/views/manager/ops/SailReportPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_ops_SailReportPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList',
+    path: '/widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList',
+  },
+  {
+    name: '_widgets_sailflow_common_views_manager_process_SailProcessListPage',
+    path: '/widgets/sailflow/common/views/manager/process/SailProcessListPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_process_SailProcessListPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_manager_process_SailProcessManagerPage',
+    path: '/widgets/sailflow/common/views/manager/process/SailProcessManagerPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_process_SailProcessManagerPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_manager_task_SailTaskManagerPage',
+    path: '/widgets/sailflow/common/views/manager/task/SailTaskManagerPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_task_SailTaskManagerPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage',
+    path: '/widgets/sailflow/common/views/mine/demo/SailLeaveDetailPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_demo_SailLeavePage',
+    path: '/widgets/sailflow/common/views/mine/demo/SailLeavePage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_demo_SailLeavePage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_process_SailProcessCreatePage',
+    path: '/widgets/sailflow/common/views/mine/process/SailProcessCreatePage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_process_SailProcessCreatePage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_process_SailProcessDetailPage',
+    path: '/widgets/sailflow/common/views/mine/process/SailProcessDetailPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_process_SailProcessDetailPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_process_SailProcessMyPage',
+    path: '/widgets/sailflow/common/views/mine/process/SailProcessMyPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_process_SailProcessMyPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage',
+    path: '/widgets/sailflow/common/views/mine/process/SailProcessStartHubPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage',
+    path: '/widgets/sailflow/common/views/mine/task/SailApprovalPhrasePage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_task_SailSurrogatePage',
+    path: '/widgets/sailflow/common/views/mine/task/SailSurrogatePage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_task_SailSurrogatePage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage',
+    path: '/widgets/sailflow/common/views/mine/task/SailTaskCopytoPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_task_SailTaskDonePage',
+    path: '/widgets/sailflow/common/views/mine/task/SailTaskDonePage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_task_SailTaskDonePage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_task_SailTaskTodoPage',
+    path: '/widgets/sailflow/common/views/mine/task/SailTaskTodoPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_task_SailTaskTodoPage',
+  },
+  {
+    name: '_widgets_sysext_views_AuthBag_pages_authitemlistPage',
+    path: '/widgets/sysext/views/AuthBag/pages/authitemlistPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_AuthBag_pages_authitemlistPage',
+  },
+  {
+    name: '_widgets_sysext_views_ccflow_CCFlowBizPage',
+    path: '/widgets/sysext/views/ccflow/CCFlowBizPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_ccflow_CCFlowBizPage',
+  },
+  {
+    name: '_widgets_sysext_views_ccflow_CCGeneFlowPage',
+    path: '/widgets/sysext/views/ccflow/CCGeneFlowPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_ccflow_CCGeneFlowPage',
+  },
+  {
+    name: '_widgets_sysext_views_ccflow_DeptFlowConfigPage',
+    path: '/widgets/sysext/views/ccflow/DeptFlowConfigPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_ccflow_DeptFlowConfigPage',
+  },
+  {
+    name: '_widgets_sysext_views_DivWorker_Page_Biz_AuthAdminDirectory',
+    path: '/widgets/sysext/views/DivWorker/Page/Biz_AuthAdminDirectory',
+    layout: 'base',
+    component: '_widgets_sysext_views_DivWorker_Page_Biz_AuthAdminDirectory',
+  },
+  {
+    name: '_widgets_sysext_views_DivWorker_Page_Biz_HH_DivWorkerList',
+    path: '/widgets/sysext/views/DivWorker/Page/Biz_HH_DivWorkerList',
+    layout: 'base',
+    component: '_widgets_sysext_views_DivWorker_Page_Biz_HH_DivWorkerList',
+  },
+  {
+    name: '_widgets_sysext_views_DivWorker_Page_Biz_HH_DutyItemCheck',
+    path: '/widgets/sysext/views/DivWorker/Page/Biz_HH_DutyItemCheck',
+    layout: 'base',
+    component: '_widgets_sysext_views_DivWorker_Page_Biz_HH_DutyItemCheck',
+  },
+  {
+    name: '_widgets_sysext_views_DivWorker_Page_Biz_HumanAuthEdit',
+    path: '/widgets/sysext/views/DivWorker/Page/Biz_HumanAuthEdit',
+    layout: 'base',
+    component: '_widgets_sysext_views_DivWorker_Page_Biz_HumanAuthEdit',
+  },
+  {
+    name: '_widgets_sysext_views_DivWorker_Page_Biz_HumanList',
+    path: '/widgets/sysext/views/DivWorker/Page/Biz_HumanList',
+    layout: 'base',
+    component: '_widgets_sysext_views_DivWorker_Page_Biz_HumanList',
+  },
+  {
+    name: '_widgets_sysext_views_DivWorker_Page_Biz_WorkorTypeSet',
+    path: '/widgets/sysext/views/DivWorker/Page/Biz_WorkorTypeSet',
+    layout: 'base',
+    component: '_widgets_sysext_views_DivWorker_Page_Biz_WorkorTypeSet',
+  },
+  {
+    name: '_widgets_sysext_views_DivWorker_Page_Biz_WorkTypersCheck',
+    path: '/widgets/sysext/views/DivWorker/Page/Biz_WorkTypersCheck',
+    layout: 'base',
+    component: '_widgets_sysext_views_DivWorker_Page_Biz_WorkTypersCheck',
+  },
+  {
+    name: '_widgets_sysext_views_menu_menuPage',
+    path: '/widgets/sysext/views/menu/menuPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_menu_menuPage',
+  },
+  {
+    name: '_widgets_sysext_views_org_orglistPage',
+    path: '/widgets/sysext/views/org/orglistPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_org_orglistPage',
+  },
+  {
+    name: '_widgets_sysext_views_paotalconfig_page_ptpagePage',
+    path: '/widgets/sysext/views/paotalconfig/page/ptpagePage',
+    layout: 'base',
+    component: '_widgets_sysext_views_paotalconfig_page_ptpagePage',
+  },
+  {
+    name: '_widgets_sysext_views_paotalconfig_paotallistPage',
+    path: '/widgets/sysext/views/paotalconfig/paotallistPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_paotalconfig_paotallistPage',
+  },
+  {
+    name: '_widgets_sysext_views_paotalconfig_ptappletPage',
+    path: '/widgets/sysext/views/paotalconfig/ptappletPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_paotalconfig_ptappletPage',
+  },
+  {
+    name: '_widgets_sysext_views_paotalconfig_ptpagelistPage',
+    path: '/widgets/sysext/views/paotalconfig/ptpagelistPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_paotalconfig_ptpagelistPage',
+  },
+  {
+    name: '_widgets_sysext_views_paotalconfig_ptpageviewPage',
+    path: '/widgets/sysext/views/paotalconfig/ptpageviewPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_paotalconfig_ptpageviewPage',
+  },
+  {
+    name: '_widgets_sysext_views_portal_applet_Page_Biz_Sys_AppletList',
+    path: '/widgets/sysext/views/portal/applet/Page/Biz_Sys_AppletList',
+    layout: 'base',
+    component: '_widgets_sysext_views_portal_applet_Page_Biz_Sys_AppletList',
+  },
+  {
+    name: '_widgets_sysext_views_portal_appletcata_Page_Biz_Sys_AppletCataList',
+    path: '/widgets/sysext/views/portal/appletcata/Page/Biz_Sys_AppletCataList',
+    layout: 'base',
+    component: '_widgets_sysext_views_portal_appletcata_Page_Biz_Sys_AppletCataList',
+  },
+  {
+    name: '_widgets_sysext_views_portal_portal_Page_Biz_Sys_PortalList',
+    path: '/widgets/sysext/views/portal/portal/Page/Biz_Sys_PortalList',
+    layout: 'base',
+    component: '_widgets_sysext_views_portal_portal_Page_Biz_Sys_PortalList',
+  },
+  {
+    name: '_widgets_sysext_views_portal_portcell_Page_Biz_Sys_PortCellList',
+    path: '/widgets/sysext/views/portal/portcell/Page/Biz_Sys_PortCellList',
+    layout: 'base',
+    component: '_widgets_sysext_views_portal_portcell_Page_Biz_Sys_PortCellList',
+  },
+  {
+    name: '_widgets_sysext_views_portal_portcelllink_Page_Biz_Sys_PortCellLinkList',
+    path: '/widgets/sysext/views/portal/portcelllink/Page/Biz_Sys_PortCellLinkList',
+    layout: 'base',
+    component: '_widgets_sysext_views_portal_portcelllink_Page_Biz_Sys_PortCellLinkList',
+  },
+  {
+    name: '_widgets_sysext_views_portal_portpage_Page_Biz_Sys_PortPageList',
+    path: '/widgets/sysext/views/portal/portpage/Page/Biz_Sys_PortPageList',
+    layout: 'base',
+    component: '_widgets_sysext_views_portal_portpage_Page_Biz_Sys_PortPageList',
+  },
+  {
+    name: '_widgets_sysext_views_sys_cache_cachePage',
+    path: '/widgets/sysext/views/sys/cache/cachePage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_cache_cachePage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_config_configPage',
+    path: '/widgets/sysext/views/sys/config/configPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_config_configPage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_config_Page_Biz_Sys_ConfigList',
+    path: '/widgets/sysext/views/sys/config/Page/Biz_Sys_ConfigList',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_config_Page_Biz_Sys_ConfigList',
+  },
+  {
+    name: '_widgets_sysext_views_sys_dict_dictPage',
+    path: '/widgets/sysext/views/sys/dict/dictPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_dict_dictPage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_dicttype_Page_Biz_Sys_DictTypeList',
+    path: '/widgets/sysext/views/sys/dicttype/Page/Biz_Sys_DictTypeList',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_dicttype_Page_Biz_Sys_DictTypeList',
+  },
+  {
+    name: '_widgets_sysext_views_sys_job_jobPage',
+    path: '/widgets/sysext/views/sys/job/jobPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_job_jobPage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_menu_Page_Biz_Sys_MenuList',
+    path: '/widgets/sysext/views/sys/menu/Page/Biz_Sys_MenuList',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_menu_Page_Biz_Sys_MenuList',
+  },
+  {
+    name: '_widgets_sysext_views_sys_notice_blankPage',
+    path: '/widgets/sysext/views/sys/notice/blankPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_notice_blankPage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_notice_noticePage',
+    path: '/widgets/sysext/views/sys/notice/noticePage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_notice_noticePage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_notice_Page_Biz_Sys_NoticeList',
+    path: '/widgets/sysext/views/sys/notice/Page/Biz_Sys_NoticeList',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_notice_Page_Biz_Sys_NoticeList',
+  },
+  {
+    name: '_widgets_sysext_views_sys_org_orgPage',
+    path: '/widgets/sysext/views/sys/org/orgPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_org_orgPage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_org_Page_Biz_Sys_OrgList',
+    path: '/widgets/sysext/views/sys/org/Page/Biz_Sys_OrgList',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_org_Page_Biz_Sys_OrgList',
+  },
+  {
+    name: '_widgets_sysext_views_sys_pos_posPage',
+    path: '/widgets/sysext/views/sys/pos/posPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_pos_posPage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_region_regionPage',
+    path: '/widgets/sysext/views/sys/region/regionPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_region_regionPage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_server_servePage',
+    path: '/widgets/sysext/views/sys/server/servePage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_server_servePage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_tenant_Page_Biz_Sys_TenantList',
+    path: '/widgets/sysext/views/sys/tenant/Page/Biz_Sys_TenantList',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_tenant_Page_Biz_Sys_TenantList',
+  },
+  {
+    name: '_widgets_sysext_views_sys_user_component_userCenterPage',
+    path: '/widgets/sysext/views/sys/user/component/userCenterPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_user_component_userCenterPage',
+  },
+  {
+    name: '_widgets_sysext_views_sys_user_Page_Biz_Sys_UserList',
+    path: '/widgets/sysext/views/sys/user/Page/Biz_Sys_UserList',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_user_Page_Biz_Sys_UserList',
+  },
+  {
+    name: '_widgets_sysext_views_sys_user_userPage',
+    path: '/widgets/sysext/views/sys/user/userPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_sys_user_userPage',
+  },
+  {
+    name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_DutyCheck',
+    path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_DutyCheck',
+    layout: 'base',
+    component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_DutyCheck',
+  },
+  {
+    name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostAuthEdit',
+    path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostAuthEdit',
+    layout: 'base',
+    component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostAuthEdit',
+  },
+  {
+    name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostDirectory',
+    path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostDirectory',
+    layout: 'base',
+    component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostDirectory',
+  },
+  {
+    name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostList',
+    path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostList',
+    layout: 'base',
+    component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostList',
+  },
+  {
+    name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostTypeCheck',
+    path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostTypeCheck',
+    layout: 'base',
+    component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostTypeCheck',
+  },
+  {
+    name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostTypeSet',
+    path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_PostTypeSet',
+    layout: 'base',
+    component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_PostTypeSet',
+  },
+  {
+    name: '_widgets_sysext_views_SysPost_Page_Biz_Sys_UserList',
+    path: '/widgets/sysext/views/SysPost/Page/Biz_Sys_UserList',
+    layout: 'base',
+    component: '_widgets_sysext_views_SysPost_Page_Biz_Sys_UserList',
+  }
+];
