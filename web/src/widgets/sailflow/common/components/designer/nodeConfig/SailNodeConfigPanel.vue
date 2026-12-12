@@ -33,6 +33,56 @@
         <el-form-item label="文档说明">
           <el-input v-model="model.documentation" type="textarea" :rows="2" clearable />
         </el-form-item>
+        <el-form-item>
+          <template #label>
+            <span class="sf-nc-label-tip">
+              阶段
+              <el-tooltip
+                content="节点业务阶段标识（sf:bizStage）。引擎不解释；宿主 Hook / 业务可按阶段分支，类似实例 BizPK 的业务自用字段。"
+                placement="top"
+              >
+                <el-icon class="sf-nc-tip-icon"><WarningFilled /></el-icon>
+              </el-tooltip>
+            </span>
+          </template>
+          <el-input v-model="model.bizStage" clearable placeholder="sf:bizStage" />
+        </el-form-item>
+        <el-form-item>
+          <template #label>
+            <span class="sf-nc-label-tip">
+              状态值
+              <el-tooltip
+                content="节点业务状态码（整型，sf:bizState）。引擎不解释；宿主自读，常用于业务字典映射。"
+                placement="top"
+              >
+                <el-icon class="sf-nc-tip-icon"><WarningFilled /></el-icon>
+              </el-tooltip>
+            </span>
+          </template>
+          <el-input-number
+            v-model="model.bizState"
+            :step="1"
+            :precision="0"
+            controls-position="right"
+            clearable
+            style="width: 100%"
+            placeholder="sf:bizState"
+          />
+        </el-form-item>
+        <el-form-item>
+          <template #label>
+            <span class="sf-nc-label-tip">
+              业务编码
+              <el-tooltip
+                content="节点业务编码（sf:bizCode）。引擎不解释；与流程实例上的 BizCode（单据编码）不同命名空间，勿混用。"
+                placement="top"
+              >
+                <el-icon class="sf-nc-tip-icon"><WarningFilled /></el-icon>
+              </el-tooltip>
+            </span>
+          </template>
+          <el-input v-model="model.bizCode" clearable placeholder="sf:bizCode" />
+        </el-form-item>
       </el-card>
 
       <el-card id="sf-nc-loop" shadow="never" class="sf-node-config__card sf-node-config__card--meta">
@@ -780,6 +830,7 @@ import SailButtonConfigDialog from '@sail/components/designer/nodeConfig/SailBut
 import SailButtonsConfigEditor from '@sail/components/designer/nodeConfig/SailButtonsConfigEditor.vue';
 import SailButtonsSimBar from '@sail/components/designer/nodeConfig/SailButtonsSimBar.vue';
 import { SAIL_FIELD_MODE_OPTIONS } from '@sail/utils/fieldModes';
+import { WarningFilled } from '@element-plus/icons-vue';
 import navpanel from '@/ui/panels/navpanel.vue';
 import { computed, ref, watch } from 'vue';
 
@@ -1292,5 +1343,15 @@ function addAction() {
   gap: 6px;
   align-items: center;
   margin-bottom: 6px;
+}
+.sf-nc-label-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sf-nc-tip-icon {
+  color: var(--el-color-warning);
+  cursor: help;
+  font-size: 14px;
 }
 </style>

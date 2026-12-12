@@ -431,7 +431,15 @@ export function createVueModelingBridge(store: DiagramStore) {
           continue;
         }
         if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
-          const attrKey = k === 'code' || k === 'url' || k === 'version' ? `sf:${k}` : k;
+          const attrKey =
+            k === 'code' ||
+            k === 'url' ||
+            k === 'version' ||
+            k === 'bizStage' ||
+            k === 'bizState' ||
+            k === 'bizCode'
+              ? `sf:${k}`
+              : k;
           opaqueAttrs[attrKey] = String(v);
           view.businessObject[k] = v;
           view.businessObject.set(k, v);

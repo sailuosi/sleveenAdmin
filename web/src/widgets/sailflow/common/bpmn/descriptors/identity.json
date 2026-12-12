@@ -16,6 +16,21 @@
         "type": "String"
       },
       {
+        "name": "bizStage",
+        "isAttr": true,
+        "type": "String"
+      },
+      {
+        "name": "bizState",
+        "isAttr": true,
+        "type": "String"
+      },
+      {
+        "name": "bizCode",
+        "isAttr": true,
+        "type": "String"
+      },
+      {
         "name": "uuid",
         "isAttr": true,
         "type": "String"

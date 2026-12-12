@@ -121,6 +121,12 @@ export type SailNodeConfigModel = {
   code: string;
   url: string;
   documentation: string;
+  /** 节点业务阶段（sf:bizStage；引擎不解释） */
+  bizStage: string;
+  /** 节点业务状态码（sf:bizState；引擎不解释）；空=未设 */
+  bizState: number | null;
+  /** 节点业务编码（sf:bizCode；与实例 BizCode 不同命名空间） */
+  bizCode: string;
   /** BPMN multi-instance: '' | parallel | sequential */
   loopCharacteristics: string;
   loopCardinality: string;

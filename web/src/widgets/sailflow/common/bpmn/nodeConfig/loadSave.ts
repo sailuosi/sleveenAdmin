@@ -153,6 +153,9 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     name?: string;
     code?: string;
     url?: string;
+    bizStage?: string;
+    bizState?: string | number;
+    bizCode?: string;
     documentation?: unknown;
     loopCharacteristics?: unknown;
     loopCardinality?: unknown;
@@ -205,12 +208,22 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     loopCharacteristics = '';
   }
 
+  const bizStateRaw = str(bo.bizState).trim();
+  let bizState: number | null = null;
+  if (bizStateRaw !== '') {
+    const n = Number.parseInt(bizStateRaw, 10);
+    if (Number.isFinite(n)) bizState = n;
+  }
+
   return {
     id: str(bo.id || (element as any)?.id),
     name: str(bo.name),
     code: str(bo.code),
     url: str(bo.url),
     documentation: readDoc(bo),
+    bizStage: str(bo.bizStage),
+    bizState,
+    bizCode: str(bo.bizCode),
     loopCharacteristics,
     loopCardinality: str(bo.loopCardinality),
     assigneeSelectModel: str(resolve?.selectModel) || 'Pick',
@@ -394,12 +407,19 @@ export function saveNodeConfig(
 ) {
   const bo = getBo(element);
 
-  // 基本属性 + BPMN 文档 / 多实例
+  // 基本属性 + BPMN 文档 / 多实例 / 节点 biz*（引擎不解释）
+  const bizState =
+    model.bizState == null || Number.isNaN(Number(model.bizState))
+      ? undefined
+      : String(Math.trunc(Number(model.bizState)));
   modeling.updateProperties(element, {
     name: model.name,
     code: model.code || undefined,
     url: model.url || undefined,
     documentation: model.documentation || undefined,
+    bizStage: model.bizStage?.trim() || undefined,
+    bizState,
+    bizCode: model.bizCode?.trim() || undefined,
     loopCharacteristics: model.loopCharacteristics || undefined,
     isSequential: model.loopCharacteristics === 'sequential',
     loopCardinality: model.loopCardinality || undefined,
