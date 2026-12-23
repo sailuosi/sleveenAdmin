@@ -6,6 +6,7 @@ using mooSQL.data;
 using sailflow.biz.query;
 using sailflow.data;
 using sailflow.utils;
+using sailflow.biz.Command;
 using sailflow.result;
 using sailflow.hub.Form;
 using sailflow.xml;
@@ -26,11 +27,11 @@ public partial class Wf2XmlController
 {
     /// <summary>POST api/Wf2Xml/StartProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> StartProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> StartProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request, ensureInstanceIds: false);
             var exec = await _workflowService.StartProcessAsync(context, HttpContext.RequestAborted);
             PersistContextConditions(context, exec);
             // 预选办理人：独立 api/WfPreselect，由发起页组件在 Start 成功后写入
@@ -44,12 +45,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/RunProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> RunProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> RunProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
-            EnsureContextActivityInstanceId(context);
+            var context = MapTaskRunner(request);
             var exec = await _workflowService.RunProcessAsync(context, HttpContext.RequestAborted);
             PersistContextConditions(context, exec);
             return FromExecuted(exec);
@@ -62,11 +62,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/SignForwardProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> SignForwardProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> SignForwardProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.SignForwardProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -77,11 +77,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/TransferProcess · 转办（本节点交人，不流转）</summary>
     [HttpPost]
-    public async Task<ResponseResult> TransferProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> TransferProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.TransferProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -92,11 +92,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/DelegateProcess · 委派（办完自动回转原人）</summary>
     [HttpPost]
-    public async Task<ResponseResult> DelegateProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> DelegateProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.DelegateProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -107,11 +107,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/RemoveAssigneeProcess · 减签</summary>
     [HttpPost]
-    public async Task<ResponseResult> RemoveAssigneeProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> RemoveAssigneeProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.RemoveAssigneeProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -122,11 +122,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/ChangeAssigneeProcess · 改派（新全集）</summary>
     [HttpPost]
-    public async Task<ResponseResult> ChangeAssigneeProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> ChangeAssigneeProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.ChangeAssigneeProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -137,11 +137,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/AddAssigneeProcess · 加人（扁节点增量）</summary>
     [HttpPost]
-    public async Task<ResponseResult> AddAssigneeProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> AddAssigneeProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.AddAssigneeProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -152,11 +152,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/AddAssistProcess · 协办（扁节点追加协办席）</summary>
     [HttpPost]
-    public async Task<ResponseResult> AddAssistProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> AddAssistProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.AddAssistProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -167,11 +167,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/AddInformProcess · 知会（扁节点追加知会席）</summary>
     [HttpPost]
-    public async Task<ResponseResult> AddInformProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> AddInformProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.AddInformProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -182,11 +182,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/UrgeProcess · 催办</summary>
     [HttpPost]
-    public async Task<ResponseResult> UrgeProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> UrgeProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.UrgeProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -206,34 +206,33 @@ public partial class Wf2XmlController
             if (req.Context == null)
                 return ResponseResult.Error("context is required.");
 
-            SailAuthIdentity.BindContext(User, req.Context);
-            EnsureContextActivityInstanceId(req.Context);
+            var context = MapTaskRunner(req.Context);
             var sendMentions = NormalizeMentions(req.Mentions);
             if (sendMentions.Count > 0)
             {
-                req.Context.Conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                req.Context.Conditions[TrackContextKeys.Mentions] =
+                context.Conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                context.Conditions[TrackContextKeys.Mentions] =
                     System.Text.Json.JsonSerializer.Serialize(sendMentions);
             }
             var result = await _operationDispatcher.ExecuteAsync(new SailOperationContext
             {
                 ButtonId = req.ButtonId.Trim(),
-                Context = req.Context
+                Context = context
             });
-            PersistContextConditions(req.Context, result);
+            PersistContextConditions(context, result);
             if (result.Status == WfExecutedStatus.Success)
             {
-                var wallTrackId = TryBindSendOpinionAttaches(req);
+                var wallTrackId = TryBindSendOpinionAttaches(req, context);
                 if (sendMentions.Count > 0)
                 {
                     _opinionMention.Notify(
                         sendMentions,
-                        req.Context.UserId,
-                        req.Context.UserName,
-                        req.Context.ProcessInstanceId,
+                        context.UserId,
+                        context.UserName,
+                        context.ProcessInstanceId,
                         trackId: wallTrackId,
-                        msgPreview: req.Context.Conditions != null
-                            && req.Context.Conditions.TryGetValue(TrackContextKeys.Comment, out var cmt)
+                        msgPreview: context.Conditions != null
+                            && context.Conditions.TryGetValue(TrackContextKeys.Comment, out var cmt)
                             ? cmt
                             : null);
                 }
@@ -289,11 +288,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/JumpProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> JumpProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> JumpProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.JumpProcessAsync(context, cancellationToken: HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -304,11 +303,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/ReviseProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> ReviseProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> ReviseProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.ReviseProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -319,11 +318,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/SendBackProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> SendBackProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> SendBackProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.SendBackProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -334,11 +333,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/WithdrawProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> WithdrawProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> WithdrawProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             var gated = SailExtraOperationGate.TryReject("Withdraw", context, _workflowService, _processExtra);
             if (gated != null)
                 return FromExecuted(gated);
@@ -407,8 +406,8 @@ public partial class Wf2XmlController
             if (req == null)
                 return ResponseResult.Error("请求体不能为空");
 
-            var context = new FlowCommandContext();
-            SailAuthIdentity.BindContext(User, context);
+            SailAuthIdentity.BindCreator(User, out var userId, out var userName);
+            var context = new FlowCommandContext { UserId = userId, UserName = userName };
 
             string? activityInstanceId = req.ActivityInstanceId?.Trim();
             string? processInstanceId = req.ProcessInstanceId?.Trim();
@@ -629,11 +628,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/ResendProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> ResendProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> ResendProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.ResendProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -644,11 +643,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/RejectProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> RejectProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> RejectProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.RejectProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -659,11 +658,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/CloseProcess</summary>
     [HttpPost]
-    public async Task<ResponseResult> CloseProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> CloseProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             var gated = SailExtraOperationGate.TryReject("Close", context, _workflowService, _processExtra);
             if (gated != null)
                 return FromExecuted(gated);
@@ -677,13 +676,14 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/TerminateProcess · §B 终止运行实例（运维门禁 + 审计）</summary>
     [HttpPost]
-    public ResponseResult TerminateProcess([FromBody] FlowCommandContext context)
+    public ResponseResult TerminateProcess([FromBody] SailFlowCommandRequest request)
     {
         string? account = null;
         string? display = null;
+        FlowCommandContext? context = null;
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            context = MapTaskRunner(request);
             SailAuthIdentity.BindCreator(User, out account, out display);
             _instanceOps.RequireSensitiveOp(User, context?.ProcessId, context?.Version);
 
@@ -733,11 +733,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/DiscardProcess · §B 作废实例</summary>
     [HttpPost]
-    public ResponseResult DiscardProcess([FromBody] FlowCommandContext context)
+    public ResponseResult DiscardProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(_workflowService.DiscardProcess(context));
         }
         catch (Exception ex)
@@ -776,46 +776,46 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/AdminDiscardProcess · 运维作废</summary>
     [HttpPost]
-    public ResponseResult AdminDiscardProcess([FromBody] FlowCommandContext context)
-        => RunAdminOp(SailAdminOpTypes.AdminDiscard, context, c => _workflowService.DiscardProcess(c));
+    public ResponseResult AdminDiscardProcess([FromBody] SailFlowCommandRequest request)
+        => RunAdminOp(SailAdminOpTypes.AdminDiscard, request, c => _workflowService.DiscardProcess(c));
 
     /// <summary>POST api/Wf2Xml/AdminJumpProcess · 运维跳转</summary>
     [HttpPost]
-    public async Task<ResponseResult> AdminJumpProcess([FromBody] FlowCommandContext context)
-        => await RunAdminOpAsync(SailAdminOpTypes.AdminJump, context,
+    public async Task<ResponseResult> AdminJumpProcess([FromBody] SailFlowCommandRequest request)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminJump, request,
             c => _workflowService.JumpProcessAsync(c, cancellationToken: HttpContext.RequestAborted));
 
     /// <summary>POST api/Wf2Xml/AdminTransferProcess · 运维转办（AdminOps 跳过「仅本人待办」）</summary>
     [HttpPost]
-    public async Task<ResponseResult> AdminTransferProcess([FromBody] FlowCommandContext context)
-        => await RunAdminOpAsync(SailAdminOpTypes.AdminTransfer, context,
+    public async Task<ResponseResult> AdminTransferProcess([FromBody] SailFlowCommandRequest request)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminTransfer, request,
             c => _workflowService.TransferProcessAsync(c, HttpContext.RequestAborted));
 
     /// <summary>POST api/Wf2Xml/AdminChangeAssigneeProcess · 运维改派</summary>
     [HttpPost]
-    public async Task<ResponseResult> AdminChangeAssigneeProcess([FromBody] FlowCommandContext context)
-        => await RunAdminOpAsync(SailAdminOpTypes.AdminChangeAssignee, context,
+    public async Task<ResponseResult> AdminChangeAssigneeProcess([FromBody] SailFlowCommandRequest request)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminChangeAssignee, request,
             c => _workflowService.ChangeAssigneeProcessAsync(c, HttpContext.RequestAborted));
 
     /// <summary>POST api/Wf2Xml/AdminSendBackProcess · 运维退回</summary>
     [HttpPost]
-    public async Task<ResponseResult> AdminSendBackProcess([FromBody] FlowCommandContext context)
-        => await RunAdminOpAsync(SailAdminOpTypes.AdminSendBack, context,
+    public async Task<ResponseResult> AdminSendBackProcess([FromBody] SailFlowCommandRequest request)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminSendBack, request,
             c => _workflowService.SendBackProcessAsync(c, HttpContext.RequestAborted));
 
     /// <summary>POST api/Wf2Xml/AdminWithdrawProcess · 运维撤回</summary>
     [HttpPost]
-    public async Task<ResponseResult> AdminWithdrawProcess([FromBody] FlowCommandContext context)
-        => await RunAdminOpAsync(SailAdminOpTypes.AdminWithdraw, context,
+    public async Task<ResponseResult> AdminWithdrawProcess([FromBody] SailFlowCommandRequest request)
+        => await RunAdminOpAsync(SailAdminOpTypes.AdminWithdraw, request,
             c => _workflowService.WithdrawProcessAsync(c, HttpContext.RequestAborted));
 
     /// <summary>POST api/Wf2Xml/ReverseProcess · 反转（与退回语义不同）</summary>
     [HttpPost]
-    public async Task<ResponseResult> ReverseProcess([FromBody] FlowCommandContext context)
+    public async Task<ResponseResult> ReverseProcess([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             return FromExecuted(await _workflowService.ReverseProcessAsync(context, HttpContext.RequestAborted));
         }
         catch (Exception ex)
@@ -929,11 +929,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/GetNextActivityRoleUserTree</summary>
     [HttpPost]
-    public ResponseResult<List<NextActivityNodeDto>> GetNextActivityRoleUserTree([FromBody] FlowCommandContext context)
+    public ResponseResult<List<NextActivityNodeDto>> GetNextActivityRoleUserTree([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             var list = _workflowService.GetNextActivityRoleUserTree(context, context?.Conditions)?.ToList()
                        ?? new List<NodeView>();
             // R3：对齐 Account；Users≤100；空名单 → anyselect（不再全表回填）
@@ -958,9 +958,7 @@ public partial class Wf2XmlController
         try
         {
             req ??= new LoadOpinionConditionsRequest();
-            var context = req.Context ?? new FlowCommandContext();
-            SailAuthIdentity.BindContext(User, context);
-            EnsureContextActivityInstanceId(context);
+            var context = MapTaskRunner(req.Context);
             context.Conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             var attitude = req.Attitude?.Trim();
@@ -1048,11 +1046,11 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/GetPreviousActivityTree · 退回候选节点</summary>
     [HttpPost]
-    public ResponseResult<List<NodeView>> GetPreviousActivityTree([FromBody] FlowCommandContext context)
+    public ResponseResult<List<NodeView>> GetPreviousActivityTree([FromBody] SailFlowCommandRequest request)
     {
         try
         {
-            SailAuthIdentity.BindContext(User, context);
+            var context = MapTaskRunner(request);
             var list = _workflowService.GetPreviousActivityTree(context)?.ToList() ?? new List<NodeView>();
             return ResponseResult<List<NodeView>>.Success(list);
         }
@@ -1523,9 +1521,8 @@ public partial class Wf2XmlController
     /// 不限动词 Id（bindVerb 可能改到 SendBack 等）；无墙轨则跳过。
     /// </summary>
     /// <returns>解析到的墙轨 Id（无附件或未找到时仍尽量返回，供 @ Notify）。</returns>
-    string? TryBindSendOpinionAttaches(SailButtonsOperationRequest req)
+    string? TryBindSendOpinionAttaches(SailButtonsOperationRequest req, FlowCommandContext context)
     {
-        var context = req.Context;
         if (context == null)
             return null;
 
@@ -1679,6 +1676,46 @@ public partial class Wf2XmlController
         SailProcessVariableHelper.PersistConditions(_workflowService, context, piId, _logger);
     }
 
+    FlowCommandContext MapTaskRunner(SailFlowCommandRequest? request, bool ensureInstanceIds = true)
+    {
+        SailAuthIdentity.BindCreator(User, out var userId, out var userName);
+        var context = (request ?? new SailFlowCommandRequest()).ToTaskContext(userId, userName);
+        if (ensureInstanceIds)
+        {
+            EnsureContextActivityInstanceId(context);
+            EnsureContextProcessInstanceId(context);
+        }
+        return context;
+    }
+
+    FlowCommandContext MapManageRunner(SailFlowCommandRequest? request)
+    {
+        SailAuthIdentity.BindCreator(User, out var userId, out var userName);
+        var context = (request ?? new SailFlowCommandRequest()).ToManageContext(userId, userName);
+        EnsureContextActivityInstanceId(context);
+        EnsureContextProcessInstanceId(context);
+        return context;
+    }
+
+    /// <summary>办理补齐 ProcessInstanceId（优先 context，否则 TaskView）。</summary>
+    void EnsureContextProcessInstanceId(FlowCommandContext? context)
+    {
+        if (context == null || !string.IsNullOrWhiteSpace(context.ProcessInstanceId))
+            return;
+        if (string.IsNullOrWhiteSpace(context.TaskId))
+            return;
+        try
+        {
+            var pi = _workflowService.GetTaskView(context.TaskId)?.ProcessInstanceId;
+            if (!string.IsNullOrWhiteSpace(pi))
+                context.ProcessInstanceId = pi.Trim();
+        }
+        catch
+        {
+            /* ignore */
+        }
+    }
+
     /// <summary>写意见 act 键前补齐 ActivityInstanceId（优先 context，否则办结前 TaskView）。</summary>
     void EnsureContextActivityInstanceId(FlowCommandContext? context)
     {
@@ -1805,8 +1842,7 @@ public partial class Wf2XmlController
                 if (string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase))
                     b.Enable = true;
             }
-            if (role is (int)AssigneeRoleEnum.Assist or (int)AssigneeRoleEnum.Participant
-                && !dto.ButtonsSetting.Any(b =>
+            if (!dto.ButtonsSetting.Any(b =>
                     string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase)))
             {
                 dto.ButtonsSetting.Insert(
@@ -1820,7 +1856,7 @@ public partial class Wf2XmlController
                         Priority = 1,
                         Sort = 10,
                         Theme = "primary",
-                        Roles = "1"
+                        Roles = "1,2"
                     });
             }
             return;
@@ -1933,16 +1969,16 @@ public partial class Wf2XmlController
 
     ResponseResult RunAdminOp(
         string opType,
-        FlowCommandContext? context,
+        SailFlowCommandRequest? request,
         Func<FlowCommandContext, WfExecutedResult> exec)
     {
         string? account = null;
         string? display = null;
+        FlowCommandContext? context = null;
         try
         {
-            context ??= new FlowCommandContext();
-            SailAuthIdentity.BindContext(User, context);
             SailAuthIdentity.BindCreator(User, out account, out display);
+            context = MapManageRunner(request);
             EnrichAdminRunner(context);
             _instanceOps.RequireSensitiveOp(User, context.ProcessId, context.Version);
 
@@ -1965,16 +2001,16 @@ public partial class Wf2XmlController
 
     async Task<ResponseResult> RunAdminOpAsync(
         string opType,
-        FlowCommandContext? context,
+        SailFlowCommandRequest? request,
         Func<FlowCommandContext, Task<WfExecutedResult>> exec)
     {
         string? account = null;
         string? display = null;
+        FlowCommandContext? context = null;
         try
         {
-            context ??= new FlowCommandContext();
-            SailAuthIdentity.BindContext(User, context);
             SailAuthIdentity.BindCreator(User, out account, out display);
+            context = MapManageRunner(request);
             EnrichAdminRunner(context);
             _instanceOps.RequireSensitiveOp(User, context.ProcessId, context.Version);
 

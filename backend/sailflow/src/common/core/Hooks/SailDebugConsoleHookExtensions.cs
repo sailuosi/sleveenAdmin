@@ -24,6 +24,7 @@ public static class SailDebugConsoleHookExtensions
         EventFireTypeEnum.OnProcessJumped,
         EventFireTypeEnum.OnProcessSignForwarded,
         EventFireTypeEnum.OnTaskCreated,
+        EventFireTypeEnum.OnTaskReopened,
         EventFireTypeEnum.OnTaskCompleted
     ];
 
@@ -44,7 +45,8 @@ public static class SailDebugConsoleHookExtensions
             TaskNotifyKind.Completed,
             TaskNotifyKind.Cancelled,
             TaskNotifyKind.Entrusted,
-            TaskNotifyKind.Urged
+            TaskNotifyKind.Urged,
+            TaskNotifyKind.Reopened
         ];
     }
 

@@ -187,7 +187,7 @@ export function buttonMatchesPlat(
 /** 码表默认适用角色（空配置回落）。0 主办 · 1 协办 · 2 知会 */
 export function defaultRolesFor(id: string): string {
   const key = String(id || '').trim();
-  if (key === 'Acknowledge') return '1';
+  if (key === 'Acknowledge') return '1,2';
   if (key === 'Save') return '0,1';
   if (
     key === 'Print' ||

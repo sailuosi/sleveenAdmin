@@ -185,7 +185,8 @@ public sealed class SailProcessExtraHttpTriggerHook : BestEffortFlowHookBase<Sai
             EventFireTypeEnum.OnProcessStarted => extra.ProcessBeforeTriggerSetting,
             EventFireTypeEnum.OnProcessCompleted
                 or EventFireTypeEnum.OnProcessClosed => extra.ProcessAfterTriggerSetting,
-            EventFireTypeEnum.OnTaskCreated => extra.TaskBeforeTriggerSetting,
+            EventFireTypeEnum.OnTaskCreated
+                or EventFireTypeEnum.OnTaskReopened => extra.TaskBeforeTriggerSetting,
             EventFireTypeEnum.OnTaskCompleted => extra.TaskAfterTriggerSetting,
             _ => null
         };

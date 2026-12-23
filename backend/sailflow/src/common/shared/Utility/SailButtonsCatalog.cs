@@ -140,7 +140,7 @@ public static class SailButtonsCatalog
     public static string DefaultRolesFor(string? id)
     {
         if (string.Equals(id, "Acknowledge", StringComparison.OrdinalIgnoreCase))
-            return "1";
+            return "1,2";
         if (string.Equals(id, "Save", StringComparison.OrdinalIgnoreCase))
             return "0,1";
         if (string.Equals(id, "Print", StringComparison.OrdinalIgnoreCase)

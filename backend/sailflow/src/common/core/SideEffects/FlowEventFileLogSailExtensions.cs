@@ -15,6 +15,7 @@ public static class FlowEventFileLogSailExtensions
         EventFireTypeEnum.OnProcessCompleted,
         EventFireTypeEnum.OnProcessClosed,
         EventFireTypeEnum.OnTaskCreated,
+        EventFireTypeEnum.OnTaskReopened,
         EventFireTypeEnum.OnTaskCompleted
     ];
 

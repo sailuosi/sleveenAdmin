@@ -94,6 +94,7 @@ public static class SailProcessExtraHostingExtensions
                         EventFireTypeEnum.OnProcessCompleted,
                         EventFireTypeEnum.OnProcessClosed,
                         EventFireTypeEnum.OnTaskCreated,
+                        EventFireTypeEnum.OnTaskReopened,
                         EventFireTypeEnum.OnTaskCompleted));
             }
         });

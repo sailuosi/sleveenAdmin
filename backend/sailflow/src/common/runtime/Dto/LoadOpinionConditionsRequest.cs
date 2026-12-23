@@ -1,4 +1,4 @@
-using sailflow.utils;
+using sailflow.biz.Command;
 
 namespace SleveenAdmin.Sailflow.Dto;
 
@@ -7,7 +7,7 @@ namespace SleveenAdmin.Sailflow.Dto;
 /// </summary>
 public sealed class LoadOpinionConditionsRequest
 {
-    public FlowCommandContext? Context { get; set; }
+    public SailFlowCommandRequest? Context { get; set; }
     /// <summary>态度短码；写入 sail.attitude / opinionAttitude（或 AttitudeVarKey）。</summary>
     public string? Attitude { get; set; }
     /// <summary>态度条件键；缺省 opinionAttitude。</summary>

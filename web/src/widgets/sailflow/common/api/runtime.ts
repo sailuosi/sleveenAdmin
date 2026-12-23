@@ -3,6 +3,7 @@
  */
 import request from '@/utils/requestAPI6.js';
 
+/** HTTP 命令载荷：对齐 SailFlowCommandRequest（身份由服务端登录态投影，勿传 AdminOps）。 */
 export type FlowCommandContextPayload = {
   UserId?: string;
   UserName?: string;

@@ -36,7 +36,8 @@ public static class SailNodePolicyTimeoutHostingExtensions
                     [
                         EventFireTypeEnum.OnActivityCreated,
                         EventFireTypeEnum.OnActivityReady,
-                        EventFireTypeEnum.OnTaskCreated
+                        EventFireTypeEnum.OnTaskCreated,
+                        EventFireTypeEnum.OnTaskReopened
                     ];
                 });
             }

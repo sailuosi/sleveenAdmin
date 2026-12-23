@@ -109,7 +109,10 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
         try
         {
             var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
-            return new WorkflowService(sail).GetProcessFile(processId.Trim(), ver)?.XmlContent;
+            var wf = new WorkflowService(sail);
+            return kit != null
+                ? wf.GetProcessFile(kit, processId.Trim(), ver)?.XmlContent
+                : wf.GetProcessFile(processId.Trim(), ver)?.XmlContent;
         }
         catch
         {

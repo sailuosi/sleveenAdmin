@@ -2102,12 +2102,11 @@ function buildContext(extra?: Partial<FlowCommandContextPayload>): FlowCommandCo
     conditions['opinionAttitude'] = attitude.value;
   }
   return {
-    UserId: userId.value,
-    UserName: userName.value,
     BizChannel: String(pickField(t, 'BizChannel', 'bizChannel') || ''),
     BizPK: String(pickField(t, 'BizPK', 'bizPK') || ''),
     ProcessId: String(pickField(t, 'ProcessId', 'processId') || ''),
     Version: String(pickField(t, 'Version', 'version') || '1'),
+    ProcessInstanceId: approveProcessInstanceId.value || null,
     TaskId: String(pickField(t, 'TaskId', 'taskId', 'Id', 'id') || '').trim() || null,
     ActivityInstanceId:
       String(pickField(t, 'ActivityInstanceId', 'activityInstanceId') || '').trim() || null,

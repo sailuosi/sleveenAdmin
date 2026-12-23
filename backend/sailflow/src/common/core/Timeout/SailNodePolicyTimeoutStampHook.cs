@@ -25,14 +25,15 @@ public sealed class SailNodePolicyTimeoutStampHook(SailClient sail) : FlowHookBa
         if (ctx.EventType is not (
             EventFireTypeEnum.OnActivityCreated
             or EventFireTypeEnum.OnActivityReady
-            or EventFireTypeEnum.OnTaskCreated))
+            or EventFireTypeEnum.OnTaskCreated
+            or EventFireTypeEnum.OnTaskReopened))
             return;
         if (string.IsNullOrWhiteSpace(ctx.ProcessId))
             return;
 
         try
         {
-            if (ctx.EventType == EventFireTypeEnum.OnTaskCreated)
+            if (ctx.EventType is EventFireTypeEnum.OnTaskCreated or EventFireTypeEnum.OnTaskReopened)
                 StampOnTaskCreated(ctx);
             else
                 StampOnActivity(ctx);
@@ -98,13 +99,15 @@ public sealed class SailNodePolicyTimeoutStampHook(SailClient sail) : FlowHookBa
         if (policy == null || !policy.TimeoutHandlerEnable)
             return;
 
-        // 转办/委托新人：从创建时刻起算；普通创建且 AI 已 Ready 亦同
+        // 转办/委托新人、重开席：从可办时刻起算。普通创建仍与已有截止取更严。
         var activated = DateTime.UtcNow;
         var due = SailNodePolicyTimeout.ComputeOverdue(activated, policy);
         if (due == null) return;
 
         task.ActiveAt = activated;
-        task.DueAt = PickEarlier(task.DueAt, due.Value);
+        task.DueAt = ctx.EventType == EventFireTypeEnum.OnTaskReopened
+            ? due.Value
+            : PickEarlier(task.DueAt, due.Value);
         kit.useRepo<TaskEntity>().Update(task);
         ApplyActivityOverdue(kit, inst, due.Value);
     }
